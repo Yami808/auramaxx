@@ -1,0 +1,333 @@
+import http from 'node:http';
+import { Server } from 'socket.io';
+import { io as connect } from 'socket.io-client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_MEDIA_MB, MIN_MEDIA_MB, mediaLimit, registerRoomHandlers, sanitizeGame } from '../server/rooms.js';
+
+const GAME = {
+  participants: ['Alice', 'Bob', 'Chloé'],
+  rounds: [
+    { author: 'Bob', text: 'j’ai oublié les clés dans le frigo', previous: { author: 'Alice', text: 'qui ferme ?' }, reactions: [{ actor: 'Alice', emoji: '😂' }], laughs: [{ author: 'Chloé', text: 'mdr', delayMs: 4000 }] },
+    { author: 'Chloé', text: 'le chat a mangé mon devoir encore une fois', previous: null, reactions: [], laughs: [] },
+  ],
+};
+
+describe('sanitizeGame', () => {
+  it('écarte les manches invalides et tronque les textes', () => {
+    const g = sanitizeGame({
+      participants: ['Alice', 'Bob', 'Bob', 42],
+      rounds: [
+        { author: 'Inconnu', text: 'x' },
+        { author: 'Bob', text: 'a'.repeat(5000), reactions: [{ actor: 'Alice', emoji: '😂' }, { nope: 1 }], laughs: 'pas une liste' },
+        null,
+      ],
+    });
+    expect(g.participants).toEqual(['Alice', 'Bob']);
+    expect(g.rounds).toHaveLength(1);
+    expect(g.rounds[0].text).toHaveLength(1500);
+    expect(g.rounds[0].reactions).toEqual([{ actor: 'Alice', emoji: '😂' }]);
+    expect(g.rounds[0].laughs).toEqual([]);
+  });
+
+  it('refuse une partie vide', () => {
+    expect(sanitizeGame({ participants: ['A', 'B'], rounds: [] })).toBeNull();
+    expect(sanitizeGame(null)).toBeNull();
+  });
+});
+
+describe('salon', () => {
+  let server, io, handlers, url;
+  const clients = [];
+
+  beforeEach(async () => {
+    server = http.createServer();
+    io = new Server(server, { maxHttpBufferSize: 8_000_000 }); // comme server/index.js
+    handlers = registerRoomHandlers(io, { voteMs: 2000, revealMs: 60_000, allVotedMs: 10 });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    url = `http://127.0.0.1:${server.address().port}`;
+  });
+
+  afterEach(async () => {
+    clients.splice(0).forEach((c) => c.disconnect());
+    handlers.close();
+    io.close();
+  });
+
+  // Un joueur simulé qui garde le dernier état reçu.
+  function player() {
+    const socket = connect(url, { transports: ['websocket'], forceNew: true });
+    clients.push(socket);
+    const p = { socket, state: null, closed: false, waiters: [] };
+    socket.on('room:state', (s) => {
+      p.state = s;
+      p.waiters = p.waiters.filter((w) => !(w.test(s) && (w.resolve(s), true)));
+    });
+    socket.on('room:closed', () => (p.closed = true));
+    p.emit = (ev, payload) => new Promise((r) => socket.emit(ev, payload, r));
+    p.until = (test) => (p.state && test(p.state) ? Promise.resolve(p.state) : new Promise((resolve) => p.waiters.push({ test, resolve })));
+    return p;
+  }
+
+  it('joue une partie complète : votes, révélation, scores, fin', async () => {
+    const host = player();
+    const guest = player();
+    const created = await host.emit('room:create', { name: 'Alice' });
+    expect(created.code).toMatch(/^[A-Z2-9]{5}$/);
+    const joined = await guest.emit('room:join', { code: created.code.toLowerCase(), name: 'alice' });
+    expect(joined.ok).toBe(true);
+    await host.until((s) => s.players.length === 2);
+    expect(host.state.players.map((p) => p.name)).toEqual(['Alice', 'alice 2']);
+
+    // Seul l'hôte peut lancer.
+    expect((await guest.emit('game:start', GAME)).error).toBe('notHost');
+    expect((await host.emit('game:start', GAME)).ok).toBe(true);
+
+    const vote = await guest.until((s) => s.phase === 'vote');
+    expect(vote.round.text).toContain('frigo');
+    expect(vote.round.choices).toEqual(['Alice', 'Bob', 'Chloé']);
+    expect(vote.reveal).toBeNull();
+    expect(JSON.stringify(vote)).not.toContain('"author":"Bob"'); // l'auteur reste secret pendant le vote
+
+    guest.socket.emit('game:vote', { choice: 'Bob' });
+    host.socket.emit('game:vote', { choice: 'Chloé' });
+    const reveal = await host.until((s) => s.phase === 'reveal');
+    expect(reveal.reveal.author).toBe('Bob');
+    expect(reveal.reveal.laughs[0].author).toBe('Chloé');
+    const scores = Object.fromEntries(reveal.players.map((p) => [p.name, p.score]));
+    expect(scores.Alice).toBe(0);
+    expect(scores['alice 2']).toBeGreaterThan(100);
+
+    // L'hôte passe à la manche suivante ; personne ne vote, le chrono termine la manche.
+    host.socket.emit('game:next');
+    await host.until((s) => s.phase === 'vote' && s.roundIndex === 1);
+    await host.until((s) => s.phase === 'reveal' && s.roundIndex === 1);
+    host.socket.emit('game:next');
+    const ended = await guest.until((s) => s.phase === 'ended');
+    expect(ended.round).toBeNull();
+
+    // Les messages sont oubliés à la fin de la partie.
+    const room = handlers.rooms.get(created.code);
+    expect(room.rounds).toEqual([]);
+    expect(room.participants).toEqual([]);
+  });
+
+  it('sert la photo de la manche en cours, et plus rien après la partie', async () => {
+    const host = player();
+    const { code } = await host.emit('room:create', { name: 'Alice' });
+    const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2000, 7)]);
+    const game = { participants: ['Alice', 'Bob'], rounds: [{ kind: 'photo', author: 'Bob', text: '', photo }, GAME.rounds[0]] };
+    expect((await host.emit('game:start', game)).ok).toBe(true);
+    const s = await host.until((x) => x.phase === 'vote');
+    expect(s.round.kind).toBe('photo');
+    const [, , c, key] = s.round.photo.split('/');
+    expect(c).toBe(code);
+    expect(handlers.getPhoto(code, key).equals(photo)).toBe(true);
+    expect(handlers.getPhoto(code, 'mauvaise-cle')).toBeNull();
+    host.socket.emit('game:vote', { choice: 'Bob' });
+    await host.until((x) => x.phase === 'reveal');
+    host.socket.emit('game:next');
+    await host.until((x) => x.phase === 'vote' && x.roundIndex === 1);
+    host.socket.emit('game:vote', { choice: 'Bob' });
+    await host.until((x) => x.phase === 'reveal' && x.roundIndex === 1);
+    host.socket.emit('game:next');
+    await host.until((x) => x.phase === 'ended');
+    expect(handlers.getPhoto(code, key)).toBeNull();
+  });
+
+  it('reçoit les vidéos une par une, puis les sert pendant la partie seulement', async () => {
+    const host = player();
+    const guest = player();
+    const { code } = await host.emit('room:create', { name: 'Alice' });
+    await guest.emit('room:join', { code, name: 'Bob' });
+
+    // Seul l'hôte envoie des vidéos, et seulement des MP4 de 5 Mo au plus.
+    expect((await guest.emit('game:video', { data: mp4() })).error).toBe('notHost');
+    expect((await host.emit('game:video', { data: Buffer.from('<html>pas une vidéo</html>') })).error).toBe('invalid');
+    expect((await host.emit('game:video', { data: 'texte' })).error).toBe('invalid');
+    expect((await host.emit('game:video', { data: mp4(5 * 1024 * 1024) })).error).toBe('invalid');
+
+    const video = mp4(3000);
+    const up = await host.emit('game:video', { data: video });
+    expect(up.ok).toBe(true);
+    expect((await host.emit('game:video', { data: mp4(10) })).ok).toBe(true); // envoyée mais jamais utilisée
+    expect(handlers.rooms.get(code).uploads.size).toBe(2);
+
+    const game = {
+      participants: ['Alice', 'Bob'],
+      rounds: [{ kind: 'video', author: 'Bob', text: 'regardez', video: up.id }, { kind: 'video', author: 'Bob', text: '', video: 'inconnue' }, GAME.rounds[0]],
+    };
+    expect((await host.emit('game:start', game)).ok).toBe(true);
+    const s = await guest.until((x) => x.phase === 'vote');
+    expect(s.roundCount).toBe(2); // la manche à l'identifiant inconnu est écartée
+    expect(s.round.kind).toBe('video');
+    expect(s.round.photo).toBeNull();
+    const [, kind, c, key] = s.round.video.split('/');
+    expect([kind, c]).toEqual(['video', code]);
+    expect(key).not.toBe(up.id);
+    expect(handlers.getVideo(code, key).equals(video)).toBe(true);
+    expect(handlers.getPhoto(code, key)).toBeNull();
+    // La vidéo envoyée mais pas utilisée est oubliée au lancement.
+    const room = handlers.rooms.get(code);
+    expect(room.uploads.size).toBe(0);
+    expect(room.rounds.filter((r) => r.video)).toHaveLength(1);
+
+    // Pendant la partie, plus d'envoi.
+    expect((await host.emit('game:video', { data: mp4() })).error).toBe('notHost');
+
+    host.socket.emit('game:next'); // ignoré : on est en phase de vote
+    guest.socket.emit('game:vote', { choice: 'Bob' });
+    host.socket.emit('game:vote', { choice: 'Bob' });
+    await host.until((x) => x.phase === 'reveal');
+    host.socket.emit('game:next');
+    await host.until((x) => x.phase === 'vote' && x.roundIndex === 1);
+    host.socket.emit('game:vote', { choice: 'Bob' });
+    guest.socket.emit('game:vote', { choice: 'Bob' });
+    await host.until((x) => x.phase === 'reveal' && x.roundIndex === 1);
+    host.socket.emit('game:next');
+    await host.until((x) => x.phase === 'ended');
+    expect(handlers.getVideo(code, key)).toBeNull();
+  });
+
+  it('limite le nombre de vidéos envoyées avant un lancement', async () => {
+    const host = player();
+    await host.emit('room:create', { name: 'Alice' });
+    for (let i = 0; i < 5; i++) expect((await host.emit('game:video', { data: mp4() })).ok).toBe(true);
+    expect((await host.emit('game:video', { data: mp4() })).error).toBe('tooMany');
+    // Un lancement raté libère la place.
+    expect((await host.emit('game:start', { participants: [], rounds: [] })).error).toBe('invalid');
+    expect((await host.emit('game:video', { data: mp4() })).ok).toBe(true);
+  });
+
+  it('retrouve sa place avec le jeton après un rechargement', async () => {
+    const host = player();
+    const { code } = await host.emit('room:create', { name: 'Alice' });
+    const guest = player();
+    const first = await guest.emit('room:join', { code, name: 'Bob' });
+    guest.socket.disconnect();
+    await host.until((s) => s.players.find((p) => p.name === 'Bob')?.connected === false);
+    const again = player();
+    const back = await again.emit('room:join', { code, token: first.token });
+    expect(back.playerId).toBe(first.playerId);
+    await host.until((s) => s.players.length === 2 && s.players.every((p) => p.connected));
+  });
+
+  it('ferme le salon quand l’hôte quitte', async () => {
+    const host = player();
+    const guest = player();
+    const { code } = await host.emit('room:create', { name: 'Alice' });
+    await guest.emit('room:join', { code, name: 'Bob' });
+    await host.emit('room:leave');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(guest.closed).toBe(true);
+    expect(handlers.rooms.has(code)).toBe(false);
+    expect((await guest.emit('room:join', { code, name: 'Bob' })).error).toBe('noRoom');
+  });
+});
+
+// Faux MP4 : seule la signature compte pour le serveur.
+function mp4(n = 1000) {
+  return Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom'), Buffer.alloc(n)]);
+}
+
+describe('vidéos', () => {
+  const base = { participants: ['Alice', 'Bob'] };
+
+  it('ne garde que les vidéos envoyées avant, chacune une seule fois', () => {
+    const uploads = new Map([['a', mp4()], ['b', mp4()]]);
+    const g = sanitizeGame(
+      {
+        ...base,
+        rounds: [
+          { kind: 'video', author: 'Bob', text: 'x', video: 'a', previous: { author: 'Alice', text: 'avant' } },
+          { kind: 'video', author: 'Bob', text: '', video: 'a' },
+          { kind: 'video', author: 'Bob', text: '', video: 'z' },
+          { kind: 'video', author: 'Bob', text: '', video: mp4() }, // fichier glissé dans le lancement : refusé
+          { kind: 'video', author: 'Alice', text: '', video: 'b' },
+        ],
+      },
+      uploads,
+    );
+    expect(g.rounds.map((r) => r.kind)).toEqual(['video', 'video']);
+    expect(g.rounds[0].video).toBe(uploads.get('a'));
+    expect(g.rounds[0].previous).toBeNull();
+    expect(g.rounds[0].videoKey).toBeTruthy();
+  });
+
+  it('limite le nombre de vidéos par partie', () => {
+    const uploads = new Map(Array.from({ length: 8 }, (_, i) => [`v${i}`, mp4(10)]));
+    const rounds = [...uploads.keys()].map((video) => ({ kind: 'video', author: 'Alice', text: '', video }));
+    expect(sanitizeGame({ ...base, rounds }, uploads).rounds).toHaveLength(5);
+  });
+
+  it('lit le plafond mémoire dans MAX_MEDIA_MB', () => {
+    const MB = 1024 * 1024;
+    expect(mediaLimit(undefined)).toEqual({ bytes: DEFAULT_MEDIA_MB * MB, warning: null });
+    expect(mediaLimit('')).toEqual({ bytes: DEFAULT_MEDIA_MB * MB, warning: null });
+    expect(mediaLimit('600')).toEqual({ bytes: 600 * MB, warning: null });
+    expect(mediaLimit(' 1200 ')).toEqual({ bytes: 1200 * MB, warning: null });
+    for (const bad of ['beaucoup', '600Mo', '1.5', '-5', '0', String(MIN_MEDIA_MB - 1)]) {
+      const r = mediaLimit(bad);
+      expect(r.bytes).toBe(DEFAULT_MEDIA_MB * MB);
+      expect(r.warning).toContain('MAX_MEDIA_MB');
+    }
+    // Le minimum tient une partie pleine : 5 vidéos de 5 Mo et 15 photos de 450 Ko.
+    expect(MIN_MEDIA_MB * MB).toBeGreaterThanOrEqual(5 * 5 * MB + 15 * 450_000);
+  });
+});
+
+describe('photos', () => {
+  const jpeg = (n = 1000) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(n)]);
+  const base = { participants: ['Alice', 'Bob'] };
+
+  it('accepte un JPEG et refuse le reste', () => {
+    const g = sanitizeGame({
+      ...base,
+      rounds: [
+        { kind: 'photo', author: 'Bob', text: '', photo: jpeg() },
+        { kind: 'photo', author: 'Bob', text: '', photo: Buffer.from('<svg onload=alert(1)>') },
+        { kind: 'photo', author: 'Bob', text: '', photo: jpeg(500_000) },
+        { kind: 'photo', author: 'Bob', text: '', photo: 'pas un fichier' },
+      ],
+    });
+    expect(g.rounds).toHaveLength(1);
+    expect(g.rounds[0].kind).toBe('photo');
+    expect(g.rounds[0].previous).toBeNull();
+  });
+
+  it('limite le nombre de photos par partie', () => {
+    const rounds = Array.from({ length: 20 }, () => ({ kind: 'photo', author: 'Alice', text: '', photo: jpeg(10) }));
+    expect(sanitizeGame({ ...base, rounds }).rounds).toHaveLength(15);
+  });
+});
+
+describe('plafond mémoire', () => {
+  let server, io, handlers, url;
+  beforeEach(async () => {
+    server = http.createServer();
+    io = new Server(server, { maxHttpBufferSize: 8_000_000 });
+    handlers = registerRoomHandlers(io, { maxMediaBytes: 2500, voteMs: 2000, revealMs: 60_000 });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    url = `http://127.0.0.1:${server.address().port}`;
+  });
+  afterEach(() => {
+    handlers.close();
+    io.close();
+  });
+
+  it('refuse les médias au-delà du plafond réglé', async () => {
+    expect(handlers.maxMediaBytes).toBe(2500);
+    const socket = connect(url, { transports: ['websocket'], forceNew: true });
+    const emit = (ev, payload) => new Promise((r) => socket.emit(ev, payload, r));
+    await emit('room:create', { name: 'Alice' });
+    const video = (n) => Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom'), Buffer.alloc(n)]);
+    expect((await emit('game:video', { data: video(1000) })).ok).toBe(true); // 1012 octets
+    expect((await emit('game:video', { data: video(1000) })).ok).toBe(true); // 2024 octets au total
+    expect((await emit('game:video', { data: video(1000) })).error).toBe('busy');
+    // Les photos du lancement comptent aussi.
+    const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(3000)]);
+    const game = { participants: ['Alice', 'Bob'], rounds: [{ kind: 'photo', author: 'Bob', text: '', photo }] };
+    expect((await emit('game:start', game)).error).toBe('busy');
+    socket.disconnect();
+  });
+});
+

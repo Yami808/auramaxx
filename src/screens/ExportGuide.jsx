@@ -1,0 +1,180 @@
+import { useState } from 'react';
+import Import from './Import.jsx';
+
+// Petites icônes en trait, couleur héritée (currentColor).
+const ICONS = {
+  chat: <path d="M4 5h16v11H9l-5 4z" />,
+  dots: (
+    <>
+      <circle cx="12" cy="5" r="1.4" />
+      <circle cx="12" cy="12" r="1.4" />
+      <circle cx="12" cy="19" r="1.4" />
+    </>
+  ),
+  share: <path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9" />,
+  photo: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="m3 17 5-5 4 4 3-3 6 6" />
+    </>
+  ),
+  folder: <path d="M3 6h6l2 2h10v11H3z" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
+    </>
+  ),
+  export: <path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4" />,
+  sliders: <path d="M4 7h10m4 0h2M4 17h4m4 0h8M16 5v4M10 15v4" />,
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zm4 4h4" />,
+  upload: <path d="M12 16V4m-4 4 4-4 4 4M4 20h16" />,
+};
+
+function Icon({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+// Glyphes simples pour les tuiles (pas de logos officiels).
+export const APPS = {
+  whatsapp: { name: 'WhatsApp', glyph: <path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18.4z" /> },
+  instagram: {
+    name: 'Instagram',
+    glyph: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="5" />
+        <circle cx="12" cy="12" r="3.6" />
+        <circle cx="16.8" cy="7.2" r="0.6" fill="currentColor" />
+      </>
+    ),
+  },
+  messenger: { name: 'Messenger', glyph: <path d="M12 3.5c-4.9 0-8.5 3.4-8.5 7.8 0 2.4 1.1 4.5 2.9 5.9V21l3.1-1.7c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.4 8.5-7.8S16.9 3.5 12 3.5zM7 14l3.5-3.6 2 2L16.5 9 13 12.7l-2-2z" /> },
+};
+
+export function AppGlyph({ id }) {
+  return (
+    <span className={`app-glyph app-${id}`}>
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+        {APPS[id].glyph}
+      </svg>
+    </span>
+  );
+}
+
+// Étape : icône + chemin de menus (puces) et/ou choix à faire (bon / mauvais).
+const meta = (entry) => [
+  { icon: 'user', path: entry },
+  { icon: 'export', path: ['Vos informations et autorisations', 'Exporter vos informations', 'Créer une exportation', 'Exporter vers l’appareil'] },
+  {
+    icon: 'sliders',
+    picks: [
+      { on: 'Messages', off: 'Tout' },
+      { on: 'JSON', off: 'HTML' },
+      { on: 'Depuis toujours' },
+      { on: 'Qualité des médias', note: 'au choix' },
+    ],
+  },
+  { icon: 'bell', path: ['Notification Meta', 'Télécharger le .zip'] },
+];
+
+const GUIDES = {
+  whatsapp: {
+    variants: {
+      iPhone: [
+        { icon: 'chat', path: ['Discussion', 'Nom du groupe'] },
+        { icon: 'share', path: ['Exporter la discussion'] },
+        { icon: 'photo', picks: [{ on: 'Joindre les médias', off: 'Sans médias' }] },
+        { icon: 'folder', path: ['Enregistrer dans Fichiers', 'puis ici : Fichiers › le .zip'] },
+      ],
+      Android: [
+        { icon: 'chat', path: ['Discussion'] },
+        { icon: 'dots', path: ['⋮', 'Plus', 'Exporter la discussion'] },
+        { icon: 'photo', picks: [{ on: 'Inclure les médias', off: 'Sans médias' }] },
+        { icon: 'folder', path: ['Enregistrer le .zip', 'Drive, Fichiers…'] },
+      ],
+    },
+  },
+  instagram: { steps: meta(['Profil', '☰', 'Espace Comptes']) },
+  messenger: { steps: meta(['☰', '⚙', 'Espace Comptes']) },
+};
+
+function Step({ n, step }) {
+  return (
+    <li className="guide-step">
+      <span className="guide-icon">
+        <Icon name={step.icon} />
+        <b>{n}</b>
+      </span>
+      <div className="guide-body">
+        {step.path && (
+          <div className="guide-path">
+            {step.path.map((p, i) => (
+              <span key={i} className="crumb">
+                {p}
+              </span>
+            ))}
+          </div>
+        )}
+        {step.picks && (
+          <div className="guide-picks">
+            {step.picks.map((p) => (
+              <span key={p.on} className="pick">
+                <span className="pick-on">✓ {p.on}</span>
+                {p.off && <span className="pick-off">{p.off}</span>}
+                {p.note && <span className="pick-note">{p.note}</span>}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export default function ExportGuide({ app, onBack, onLoaded }) {
+  const guide = GUIDES[app];
+  const variants = guide.variants ? Object.keys(guide.variants) : null;
+  const [variant, setVariant] = useState(() =>
+    variants ? (/android/i.test(navigator.userAgent) ? 'Android' : variants[0]) : null,
+  );
+  const steps = variants ? guide.variants[variant] : guide.steps;
+
+  return (
+    <div className="stack">
+      <div className="guide-head">
+        <button type="button" className="back" onClick={onBack} aria-label="Retour">
+          ‹
+        </button>
+        <AppGlyph id={app} />
+        <h2 className="grow">{APPS[app].name}</h2>
+      </div>
+
+      {variants && (
+        <div className="seg" role="tablist">
+          {variants.map((v) => (
+            <button key={v} type="button" role="tab" aria-selected={v === variant} className={v === variant ? 'on' : ''} onClick={() => setVariant(v)}>
+              {v}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <ol className="guide">
+        {steps.map((s, i) => (
+          <Step key={`${variant}-${i}`} n={i + 1} step={s} />
+        ))}
+      </ol>
+
+      <div className="one-conv">
+        <span>1</span> conversation par partie
+      </div>
+
+      <Import onLoaded={onLoaded} label={app === 'whatsapp' ? 'Importer le .zip' : 'Importer le .zip Meta'} />
+    </div>
+  );
+}

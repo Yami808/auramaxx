@@ -1,0 +1,78 @@
+import express from 'express';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Server } from 'socket.io';
+import { sendBuffer } from './media.js';
+import { mediaLimit, registerRoomHandlers } from './rooms.js';
+
+const PORT = Number(process.env.PORT || 3010);
+// En local on n'écoute que sur 127.0.0.1 ; chez l'hébergeur HOST=0.0.0.0.
+const HOST = process.env.HOST || '127.0.0.1';
+// Mémoire maximale des photos et vidéos, en Mo, tous salons confondus (200 par défaut).
+// À régler selon la RAM de l'instance : environ (RAM − 150 Mo) × 0,6.
+const media = mediaLimit(process.env.MAX_MEDIA_MB);
+if (media.warning) console.warn(media.warning);
+
+const app = express();
+app.disable('x-powered-by');
+const server = http.createServer(app);
+
+// Refuse les connexions socket venant d'un autre site : l'origine de la page doit correspondre à l'hôte contacté.
+const sameOrigin = (req) => {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+};
+const io = new Server(server, {
+  // Plus gros message accepté : le lancement (textes + 15 photos de 450 Ko) ou une vidéo de 5 Mo,
+  // envoyée seule (game:video). En repli HTTP (long polling), le binaire passe en base64 (+33 %).
+  maxHttpBufferSize: 8_000_000,
+  allowRequest: (req, cb) => cb(null, sameOrigin(req)),
+});
+const roomHandlers = registerRoomHandlers(io, { maxMediaBytes: media.bytes });
+
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  });
+  next();
+});
+
+// Photos et vidéos des manches : en mémoire uniquement, jamais mises en cache.
+app.get('/photo/:code/:key', (req, res) => {
+  const photo = roomHandlers.getPhoto(String(req.params.code), String(req.params.key));
+  if (!photo) return res.status(404).end();
+  sendBuffer(req, res, photo, 'image/jpeg');
+});
+// Les requêtes Range sont nécessaires : Safari ne lit pas une vidéo servie d'un seul bloc.
+app.get('/video/:code/:key', (req, res) => {
+  const video = roomHandlers.getVideo(String(req.params.code), String(req.params.key));
+  if (!video) return res.status(404).end();
+  sendBuffer(req, res, video, 'video/mp4');
+});
+
+// En production (npm run build && npm start), le serveur sert aussi l'interface.
+const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist));
+  app.use((req, res, next) => (req.method === 'GET' ? res.sendFile(path.join(dist, 'index.html')) : next()));
+}
+
+app.use((err, req, res, _next) => {
+  console.error('[http]', err.message);
+  res.status(500).send('Erreur serveur');
+});
+
+server.listen(PORT, HOST, () =>
+  console.log(`auramaxx server on http://${HOST}:${PORT} (médias : ${Math.round(media.bytes / 1024 / 1024)} Mo max)`),
+);

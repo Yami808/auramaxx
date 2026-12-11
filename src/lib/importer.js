@@ -1,0 +1,169 @@
+// Ouverture d'un export, entièrement en local (navigateur ou Node pour les tests).
+// Détecte le format, liste les conversations trouvées et charge celle qu'on choisit.
+import { strFromU8, unzipSync } from 'fflate';
+import { participantsOf } from './parsers/common.js';
+import { isMetaJson, parseMeta } from './parsers/meta.js';
+import { parseWhatsApp, whatsAppScore } from './parsers/whatsapp.js';
+
+export class ImportError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code; // 'html' | 'unknown' | 'empty'
+  }
+}
+
+// messages/<inbox|archived_threads|e2ee_cutover|filtered_threads|message_requests>/<conversation>/message_N.json
+const THREAD_JSON = /(?:^|\/)messages\/([a-z_0-9]+\/[^/]+)\/message_\d+\.json$/;
+const THREAD_HTML = /(?:^|\/)messages\/[a-z_0-9]+\/[^/]+\/message_\d+\.html$/;
+const FACEBOOK_ONLY = /(?:^|\/)(?:your_facebook_activity|messages\/(?:archived_threads|e2ee_cutover|filtered_threads))\//;
+const isZip = (data) => data[0] === 0x50 && data[1] === 0x4b;
+
+const decode = (data) => strFromU8(data).replace(/^\ufeff/, '');
+const parseJson = (data) => {
+  try {
+    return JSON.parse(decode(data));
+  } catch {
+    return null;
+  }
+};
+
+// « WhatsApp Chat with Les Coloc.txt », « Discussion WhatsApp avec Les Coloc.txt », « WhatsApp Chat - Les Coloc.zip »
+function whatsAppTitle(name) {
+  const base = name.split('/').pop().replace(/\.(txt|zip)$/i, '');
+  const m = base.match(/^(?:WhatsApp Chat with|Discussion WhatsApp avec|WhatsApp Chat -|Chat de WhatsApp con)\s*(.+)$/i);
+  return m ? m[1].trim() : null;
+}
+
+// Instagram ou Messenger ? D'abord le chemin des message_N.json, puis des indices dans le contenu
+// (seul Messenger a le champ « Messenger Kids » ; les deux ont is_geoblocked_for_viewer),
+// puis le reste de l'archive.
+function metaPlatform(threadPaths, jsons, files) {
+  const byPath = (paths) => {
+    if (paths.some((p) => FACEBOOK_ONLY.test(p))) return 'messenger';
+    if (paths.some((p) => p.includes('your_instagram_activity/'))) return 'instagram';
+    return null;
+  };
+  const msgs = jsons.flatMap((j) => j.messages ?? []);
+  const uris = msgs.flatMap((m) => [...(m.photos ?? []), ...(m.videos ?? []), ...(m.audio_files ?? [])].map((x) => x.uri ?? ''));
+  return (
+    byPath(threadPaths) ??
+    (msgs.some((m) => 'is_unsent_image_by_messenger_kid_parent' in m) ? 'messenger' : null) ??
+    byPath(uris) ??
+    byPath(files) ??
+    (files.some((p) => /(?:^|\/)facebook-[^/]*\//i.test(p)) ? 'messenger' : null) ??
+    'instagram'
+  );
+}
+
+function finish(conv, readFile) {
+  const participants = participantsOf(conv.messages);
+  if (!conv.messages.length) throw new ImportError('empty');
+  return { ...conv, participants, readFile };
+}
+
+function whatsAppConversation(name, text, files, readFile) {
+  return {
+    key: name,
+    platform: 'whatsapp',
+    title: whatsAppTitle(name),
+    load: () => finish({ ...parseWhatsApp(text, { files }), title: whatsAppTitle(name) }, readFile),
+  };
+}
+
+// Regroupe des message_N.json par conversation.
+function metaConversations(entries, files, readFile) {
+  const groups = new Map();
+  for (const { path, json } of entries) {
+    const key = path.match(THREAD_JSON)?.[1] ?? json.thread_path ?? json.title ?? 'conversation';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ path, json });
+  }
+  return [...groups.entries()].map(([key, list]) => {
+    const jsons = list.map((x) => x.json);
+    const platform = metaPlatform(list.map((x) => x.path), jsons, files);
+    const conv = parseMeta(jsons, { files, platform });
+    return {
+      key,
+      platform,
+      title: conv.title,
+      size: conv.messages.length,
+      load: () => finish(conv, readFile),
+    };
+  });
+}
+
+// Un ou plusieurs zips (Facebook coupe les gros exports : facebook-…-1.zip, facebook-…-2.zip, avec
+// parfois les photos d'une conversation dans une autre partie que ses message_N.json).
+function openZips(zips) {
+  const content = {};
+  const where = new Map(); // chemin -> données du zip qui le contient
+  const wanted = (p) => /\.txt$/i.test(p) || THREAD_JSON.test(p);
+  for (const { data } of zips) {
+    const part = unzipSync(data, {
+      filter: (f) => {
+        if (!f.name.endsWith('/') && !where.has(f.name)) where.set(f.name, data);
+        return wanted(f.name);
+      },
+    });
+    for (const [p, bytes] of Object.entries(part)) content[p] ??= bytes;
+  }
+  const files = [...where.keys()];
+  const readFile = (path) => {
+    const data = where.get(path);
+    return data ? (unzipSync(data, { filter: (f) => f.name === path })[path] ?? null) : null;
+  };
+  const name = zips[0].name;
+
+  const metaEntries = Object.keys(content)
+    .filter((p) => THREAD_JSON.test(p))
+    .map((path) => ({ path, json: parseJson(content[path]) }))
+    .filter((x) => isMetaJson(x.json));
+  if (metaEntries.length) return metaConversations(metaEntries, files, readFile);
+  if (files.some((p) => THREAD_HTML.test(p))) throw new ImportError('html');
+
+  // WhatsApp : le .txt qui ressemble le plus à une conversation.
+  const best = Object.keys(content)
+    .filter((p) => /\.txt$/i.test(p))
+    .map((p) => ({ p, text: decode(content[p]) }))
+    .map((x) => ({ ...x, score: whatsAppScore(x.text) }))
+    .sort((a, b) => b.score - a.score)[0];
+  if (best?.score > 0) {
+    const conv = whatsAppConversation(whatsAppTitle(best.p) ? best.p : name, best.text, files, readFile);
+    return [conv];
+  }
+  throw new ImportError('unknown');
+}
+
+/**
+ * @param {{ name: string, data: Uint8Array }[]} files fichiers choisis par l'utilisateur
+ * @returns {{ key: string, platform: string, title: string|null, load: () => object }[]}
+ */
+export function openExport(files) {
+  if (!files.length) throw new ImportError('unknown');
+  const zips = files.filter((f) => isZip(f.data));
+  if (zips.length && zips.length === files.length) return openZips(zips);
+
+  const jsonEntries = files
+    .filter((f) => /\.json$/i.test(f.name))
+    .map((f) => ({ path: f.name, json: parseJson(f.data) }))
+    .filter((x) => isMetaJson(x.json));
+  if (jsonEntries.length) {
+    // Dossier déposé tel quel : les photos sont parmi les fichiers choisis.
+    const byName = new Map(files.map((f) => [f.name, f.data]));
+    return metaConversations(jsonEntries, [...byName.keys()], (path) => byName.get(path) ?? null);
+  }
+  if (files.some((f) => /\.html?$/i.test(f.name))) throw new ImportError('html');
+
+  const txt = files.find((f) => /\.txt$/i.test(f.name)) ?? files[0];
+  const text = decode(txt.data);
+  if (whatsAppScore(text) > 0) return [whatsAppConversation(txt.name, text, [], () => null)];
+  throw new ImportError('unknown');
+}
+
+// Version navigateur : lit les File choisis ou déposés.
+export async function openExportFromFiles(fileList) {
+  const files = await Promise.all(
+    [...fileList].map(async (f) => ({ name: f.webkitRelativePath || f.name, data: new Uint8Array(await f.arrayBuffer()) })),
+  );
+  return openExport(files);
+}

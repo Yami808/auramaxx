@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: auramaxx
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: "22"
+      # Mémoire maximale des photos et vidéos, en Mo : environ (RAM − 150) × 0,6 ; 512 Mo en offre gratuite.
+      - key: MAX_MEDIA_MB
+        value: "200"
