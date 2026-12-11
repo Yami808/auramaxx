@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useT } from '../i18n.js';
-import { compressPhoto } from '../lib/photos.js';
+import { recentRounds, rememberRounds } from '../lib/history.js';
+import { CONTEXT_PHOTO, compressPhoto } from '../lib/photos.js';
 import { DEFAULT_ROUNDS, MIN_ROUNDS, buildGame } from '../lib/rounds.js';
 import { checkVideo } from '../lib/videos.js';
 import { ConvSummary } from './Home.jsx';
@@ -72,9 +73,18 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
         onClick={async () => {
           setBusy(true);
           try {
-            await onStart(
-              await buildGame(conv, analysis.scored, { rounds, photos: withPhotos, videos: withVideos, compress: compressPhoto, checkVideo }),
-            );
+            const { played, ...game } = await buildGame(conv, analysis.scored, {
+              rounds,
+              photos: withPhotos,
+              videos: withVideos,
+              compress: compressPhoto,
+              // Photos des messages autour des manches : seulement si les photos sont permises.
+              compressContext: withPhotos ? (data) => compressPhoto(data, CONTEXT_PHOTO) : undefined,
+              checkVideo,
+              recent: recentRounds(conv),
+            });
+            rememberRounds(conv, played);
+            await onStart(game);
           } catch (e) {
             console.error(e);
           }

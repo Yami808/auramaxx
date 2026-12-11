@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openExport } from '../src/lib/importer.js';
-import { HYPE_MIN, bestCandidates, contextAfter, contextBefore, eligibility, laughsAfter, pickRounds, reactionScore, scoreConversation } from '../src/lib/score.js';
+import { HYPE_MIN, bestCandidates, messageKey, contextAfter, contextBefore, eligibility, laughsAfter, pickRounds, reactionScore, scoreConversation } from '../src/lib/score.js';
 
 const T = Date.UTC(2026, 0, 1, 20, 0);
 const s = (sec) => T + sec * 1000;
@@ -129,6 +129,55 @@ describe('filtres', () => {
     ['vrai message', msg('A', 0, 'Il avait froid le pauvre chat'), 'text'],
   ])('%s', (_, m, expected) => {
     expect(eligibility(m)).toBe(expected);
+  });
+});
+
+describe('variété des manches', () => {
+  // 40 messages qui ont tous bien fait rire, de 4 auteurs, espacés d'une heure.
+  const authors = ['A', 'B', 'C', 'D'];
+  const list = [];
+  for (let k = 0; k < 40; k++) {
+    const a = authors[k % 4];
+    list.push(msg(a, k * 3600, `histoire numéro ${k} vraiment très drôle`));
+    list.push(msg(authors[(k + 1) % 4], k * 3600 + 5, 'MDRRRR'));
+    list.push(msg(authors[(k + 2) % 4], k * 3600 + 6, 'ptdrrr'));
+  }
+  const scored = scoreConversation({ messages: list });
+
+  it('deux parties ne tirent pas les mêmes messages', () => {
+    const one = pickRounds(scored, { rounds: 10, random: seeded(1) }).map((r) => r.index);
+    const two = pickRounds(scored, { rounds: 10, random: seeded(2) }).map((r) => r.index);
+    expect(one.filter((i) => two.includes(i)).length).toBeLessThan(7);
+  });
+
+  it('les messages joués récemment passent après les autres', () => {
+    const first = pickRounds(scored, { rounds: 10, random: seeded(1) });
+    const recent = new Set(first.map((r) => messageKey(r.message)));
+    const next = pickRounds(scored, { rounds: 10, random: seeded(2), recent });
+    expect(next.some((r) => recent.has(messageKey(r.message)))).toBe(false);
+  });
+});
+
+describe('médias', () => {
+  it('un seul rire franc suffit à retenir une photo, pas un texte', () => {
+    const list = [
+      msg('A', 0, '', { photo: 'a.jpg' }), msg('B', 30, 'AHAHAHAHAHA'),
+      msg('C', 3600, 'Je ramène les boissons demain soir'), msg('D', 3800, 'mdr'),
+      msg('E', 7200, 'ok'),
+    ];
+    const scored = scoreConversation({ messages: list });
+    expect(scored[0].hyped).toBe(true);
+    expect(scored[2].hyped).toBe(false);
+  });
+
+  it('réserve des manches aux photos même si les textes font plus rire', () => {
+    const list = [];
+    for (let k = 0; k < 20; k++) {
+      list.push(msg('A', k * 3600, `histoire numéro ${k} vraiment très drôle`), msg('B', k * 3600 + 5, 'MDRRRR'), msg('C', k * 3600 + 6, 'ptdrrr'), msg('D', k * 3600 + 7, 'jpppp'));
+      if (k < 8) list.push(msg('D', k * 3600 + 1800, '', { photo: `${k}.jpg` }), msg('A', k * 3600 + 1830, 'mdr'));
+    }
+    const rounds = pickRounds(scoreConversation({ messages: list }), { rounds: 10, random: seeded(4) });
+    expect(rounds.filter((r) => r.kind === 'photo').length).toBeGreaterThanOrEqual(2);
   });
 });
 

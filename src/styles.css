@@ -317,6 +317,7 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.media > .msg-author { padding-top: 4px; }
 .bubble img, .bubble video { display: block; max-width: 100%; max-height: 60vh; border-radius: calc(var(--chat-radius) - 3px); }
 .bubble .round-photo { width: auto; background: none; }
+.bubble .context-photo { max-height: 32vh; }
 .msg-meta { align-self: flex-end; font-size: 0.7rem; color: var(--chat-meta); }
 .msg-main .msg-meta { color: inherit; }
 .msg-reactions {
@@ -378,3 +379,12 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-scheme='light'] .chat-messenger {
   --chat-bg: #ffffff; --chat-in: #f0f0f0; --chat-in-text: #050505; --chat-meta: #65676b; --chat-name: #65676b;
 }
+
+/* Pied de page et page confidentialité & mentions légales */
+.footer { text-align: center; margin-top: 28px; }
+.link { background: none; border: 0; padding: 4px; color: var(--muted); font: inherit; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link:hover { color: var(--text); }
+.legal h3 { margin: 0 0 8px; font-size: 1rem; }
+.legal ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.legal p { margin: 0 0 6px; }
+.legal a { color: var(--accent); }

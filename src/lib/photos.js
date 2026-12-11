@@ -7,8 +7,11 @@ function toJpeg(canvas, quality) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
 }
 
+// Photos des messages autour de la manche : plus petites, elles ne servent qu'à situer la scène.
+export const CONTEXT_PHOTO = { maxSide: 720, maxBytes: 140_000 };
+
 /** @returns {Promise<Uint8Array|null>} null si l'image ne peut pas être lue (format non pris en charge, fichier abîmé…) */
-export async function compressPhoto(data) {
+export async function compressPhoto(data, { maxSide = MAX_SIDE, maxBytes = MAX_PHOTO_BYTES } = {}) {
   let bitmap;
   try {
     bitmap = await createImageBitmap(new Blob([data]));
@@ -18,7 +21,7 @@ export async function compressPhoto(data) {
   try {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    let side = MAX_SIDE;
+    let side = maxSide;
     let quality = 0.8;
     for (let attempt = 0; attempt < 5; attempt++) {
       const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
@@ -28,7 +31,7 @@ export async function compressPhoto(data) {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       const blob = await toJpeg(canvas, quality);
-      if (blob && blob.size <= MAX_PHOTO_BYTES) return new Uint8Array(await blob.arrayBuffer());
+      if (blob && blob.size <= maxBytes) return new Uint8Array(await blob.arrayBuffer());
       quality = Math.max(0.4, quality - 0.15);
       side = Math.round(side * 0.8);
     }

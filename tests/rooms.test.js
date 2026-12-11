@@ -2,7 +2,7 @@ import http from 'node:http';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_MEDIA_MB, MIN_MEDIA_MB, mediaLimit, registerRoomHandlers, sanitizeGame } from '../server/rooms.js';
+import { DEFAULT_MEDIA_MB, MIN_MEDIA_MB, clientAddress, hideName, maskContext, mediaLimit, registerRoomHandlers, sanitizeGame } from '../server/rooms.js';
 
 const GAME = {
   participants: ['Alice', 'Bob', 'Chloé'],
@@ -58,13 +58,35 @@ describe('sanitizeGame', () => {
   });
 });
 
+describe('hideName', () => {
+  it('cache la mention et le prénom, sans tenir compte des majuscules ni des accents', () => {
+    expect(hideName('@Hugo f t’es où ?', 'Hugo f')).toBe('@??? t’es où ?');
+    expect(hideName('HUGO 😂😂 hugo!', 'Hugo f')).toBe('??? 😂😂 ???!');
+    expect(hideName('Hugo fait ça', 'Hugo f')).toBe('??? fait ça');
+    expect(hideName('Chloe a raison', 'Chloé')).toBe('??? a raison');
+    expect(hideName('@33612345678 réponds', '+33 6 12 34 56 78')).toBe('@??? réponds');
+  });
+
+  it('laisse les mots qui contiennent seulement le prénom', () => {
+    expect(hideName('hugoboss et Hugues', 'Hugo f')).toBe('hugoboss et Hugues');
+    expect(hideName('', 'Hugo')).toBe('');
+  });
+
+  it('maskContext cache aussi le nom dans le texte des messages d’avant', () => {
+    expect(maskContext([{ author: 'Alice', text: '@Bob tu ramènes quoi ?' }, { author: 'Bob', text: 'bob ramène rien' }], 'Bob')).toEqual([
+      { author: 'A', text: '@??? tu ramènes quoi ?' },
+      { author: '???', text: '??? ramène rien', mystery: true },
+    ]);
+  });
+});
+
 describe('salon', () => {
   let server, io, handlers, url;
   const clients = [];
 
   beforeEach(async () => {
     server = http.createServer();
-    io = new Server(server, { maxHttpBufferSize: 8_000_000 }); // comme server/index.js
+    io = new Server(server, { maxHttpBufferSize: 14_000_000 }); // comme server/index.js
     handlers = registerRoomHandlers(io, { voteMs: 2000, revealMs: 60_000, allVotedMs: 10 });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${server.address().port}`;
@@ -90,6 +112,32 @@ describe('salon', () => {
     p.until = (test) => (p.state && test(p.state) ? Promise.resolve(p.state) : new Promise((resolve) => p.waiters.push({ test, resolve })));
     return p;
   }
+
+  it('sert les photos du contexte : celles d’avant pendant le vote, celles d’après à la révélation', async () => {
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(50)]);
+    const host = player();
+    const guest = player();
+    const { code } = await host.emit('room:create', { name: 'Alice' });
+    await guest.emit('room:join', { code, name: 'Zoé' });
+    await host.until((s) => s.players.length === 2);
+    const game = {
+      participants: ['Alice', 'Bob'],
+      rounds: [{ author: 'Bob', text: 'mdr', before: [{ author: 'Bob', text: '', photo: jpeg }], after: [{ author: 'Alice', text: 'ptdr', photo: jpeg }] }],
+    };
+    expect((await host.emit('game:start', game)).ok).toBe(true);
+    const vote = await guest.until((s) => s.phase === 'vote');
+    const [before] = vote.round.before;
+    expect(before).toMatchObject({ author: '???', text: '', mystery: true });
+    expect(before.photo).toMatch(new RegExp(`^/photo/${code}/`));
+    expect(handlers.getPhoto(code, before.photo.split('/').pop())).toEqual(jpeg);
+    host.socket.emit('game:vote', { choice: 'Bob' });
+    guest.socket.emit('game:vote', { choice: 'Bob' });
+    const reveal = await host.until((s) => s.phase === 'reveal');
+    const [after] = reveal.reveal.after;
+    expect(after.text).toBe('ptdr');
+    expect(handlers.getPhoto(code, after.photo.split('/').pop())).toEqual(jpeg);
+    expect(JSON.stringify(reveal)).not.toContain('photoKey');
+  });
 
   it('joue une partie complète : votes, révélation, scores, fin', async () => {
     const host = player();
@@ -261,6 +309,41 @@ function mp4(n = 1000) {
   return Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom'), Buffer.alloc(n)]);
 }
 
+describe('photos du contexte', () => {
+  const jpeg = (n = 10) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(n)]);
+  const base = { participants: ['Alice', 'Bob'] };
+
+  it('garde les petites photos JPEG, avec ou sans légende ; les autres restent « [photo] »', () => {
+    const g = sanitizeGame({
+      ...base,
+      rounds: [
+        {
+          author: 'Bob',
+          text: 'mdr',
+          before: [
+            { author: 'Alice', text: '', photo: jpeg() },
+            { author: 'Bob', text: 'regarde', photo: jpeg() },
+            { author: 'Alice', text: '', photo: Buffer.from('pas une image') },
+            { author: 'Alice', text: '', photo: jpeg(200_000) },
+          ],
+          after: [{ author: 'Alice', text: '', photo: jpeg() }],
+        },
+      ],
+    });
+    const [r] = g.rounds;
+    expect(r.before.map((l) => [l.text, !!l.photo])).toEqual([['', true], ['regarde', true], ['[photo]', false], ['[photo]', false]]);
+    expect(r.before[0].photoKey).toBeTruthy();
+    expect(r.after[0].photo).toBeInstanceOf(Buffer);
+  });
+
+  it('en accepte au plus 20 par partie', () => {
+    const rounds = Array.from({ length: 6 }, () => ({ author: 'Bob', text: 'x', before: Array.from({ length: 4 }, () => ({ author: 'Alice', text: '', photo: jpeg() })) }));
+    const lines = sanitizeGame({ ...base, rounds }).rounds.flatMap((r) => r.before);
+    expect(lines.filter((l) => l.photo)).toHaveLength(20);
+    expect(lines.filter((l) => !l.photo).every((l) => l.text === '[photo]')).toBe(true);
+  });
+});
+
 describe('vidéos', () => {
   const base = { participants: ['Alice', 'Bob'] };
 
@@ -303,7 +386,7 @@ describe('vidéos', () => {
       expect(r.warning).toContain('MAX_MEDIA_MB');
     }
     // Le minimum tient une partie pleine : 5 vidéos de 5 Mo et 15 photos de 450 Ko.
-    expect(MIN_MEDIA_MB * MB).toBeGreaterThanOrEqual(5 * 5 * MB + 15 * 450_000);
+    expect(MIN_MEDIA_MB * MB).toBeGreaterThanOrEqual(5 * 5 * MB + 15 * 450_000 + 20 * 160_000);
   });
 });
 
@@ -363,3 +446,16 @@ describe('plafond mémoire', () => {
   });
 });
 
+
+describe('clientAddress', () => {
+  const hs = { address: '10.0.0.1', headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' } };
+  it("lit X-Forwarded-For derrière le proxy de l'hébergeur", () => {
+    expect(clientAddress(hs, true)).toBe('203.0.113.7');
+  });
+  it("ignore X-Forwarded-For sans proxy de confiance (en-tête falsifiable)", () => {
+    expect(clientAddress(hs, false)).toBe('10.0.0.1');
+  });
+  it("retombe sur l'adresse de la connexion sans en-tête", () => {
+    expect(clientAddress({ address: '10.0.0.1', headers: {} }, true)).toBe('10.0.0.1');
+  });
+});

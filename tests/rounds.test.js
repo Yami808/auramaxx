@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openExport } from '../src/lib/importer.js';
-import { MAX_PHOTOS, MAX_VIDEOS, analyze, buildGame } from '../src/lib/rounds.js';
+import { MAX_CONTEXT_PHOTOS, MAX_PHOTOS, MAX_VIDEOS, analyze, buildGame } from '../src/lib/rounds.js';
 
 const load = (name) => openExport([{ name, data: new Uint8Array(fs.readFileSync(new URL(`../samples/${name}`, import.meta.url))) }])[0].load();
 const fakeCompress = async () => new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]);
@@ -28,6 +28,23 @@ describe('préparation des manches', () => {
       expect(p.after.length).toBeGreaterThan(0);
     }
     expect(game.participants).toHaveLength(6);
+  });
+
+  it('remplace « [photo] » par l’image dans le contexte des manches', async () => {
+    const a = analyze(conv);
+    const small = async () => new Uint8Array([0xff, 0xd8, 0xff, 9]);
+    const game = await buildGame(conv, a.scored, { rounds: 30, compress: fakeCompress, compressContext: small });
+    const lines = game.rounds.flatMap((r) => [...r.before, ...r.after]);
+    const withPhoto = lines.filter((l) => l.photo);
+    expect(withPhoto.length).toBeGreaterThan(0);
+    expect(withPhoto.length).toBeLessThanOrEqual(MAX_CONTEXT_PHOTOS);
+    expect(withPhoto.every((l) => l.photo instanceof Uint8Array && l.text !== '[photo]')).toBe(true);
+    expect(lines.some((l) => 'photoPath' in l || 'caption' in l)).toBe(false);
+
+    // Sans compressContext (photos désactivées) : le contexte reste en texte.
+    const plain = await buildGame(conv, a.scored, { rounds: 30, compress: fakeCompress });
+    const plainLines = plain.rounds.flatMap((r) => [...r.before, ...r.after]);
+    expect(plainLines.some((l) => l.photo || 'photoPath' in l)).toBe(false);
   });
 
   it('sans photos, aucune manche photo', async () => {

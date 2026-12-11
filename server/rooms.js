@@ -17,11 +17,11 @@ const MAX_ROOMS = 2000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I
 const CODE_LENGTH = 5;
 
-const LIMITS = { photos: 15, photoBytes: 450_000, videos: 5, videoBytes: 5 * 1024 * 1024, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
+const LIMITS = { photos: 15, photoBytes: 450_000, contextPhotos: 20, contextPhotoBytes: 160_000, videos: 5, videoBytes: 5 * 1024 * 1024, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
 
 // Mémoire maximale des photos et vidéos, tous salons confondus. Réglable avec MAX_MEDIA_MB (voir server/index.js).
 export const DEFAULT_MEDIA_MB = 200;
-export const MIN_MEDIA_MB = 32; // de quoi tenir au moins une partie pleine (5 vidéos de 5 Mo + 15 photos)
+export const MIN_MEDIA_MB = 36; // de quoi tenir au moins une partie pleine (5 vidéos de 5 Mo, 15 photos, 20 photos de contexte)
 const MB = 1024 * 1024;
 
 /**
@@ -45,27 +45,69 @@ const randomToken = () => crypto.randomBytes(16).toString('base64url');
 
 const ms = (v) => (Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
 
-// Messages de contexte autour d'une manche : { author, text }. Une ligne invalide coupe la liste
-// (garder l'ordre exact compte plus que de garder le reste).
-function contextLines(list, max) {
+// Messages de contexte autour d'une manche : { author, text, photo? }. Une ligne invalide coupe la liste
+// (garder l'ordre exact compte plus que de garder le reste). Une photo (JPEG, petite) peut remplacer le texte ;
+// `budget.photos` compte celles qu'il reste à accepter pour toute la partie. Hors quota, la ligne devient « [photo] ».
+function contextLines(list, max, budget = { photos: 0 }) {
   const out = [];
   for (const x of Array.isArray(list) ? list.slice(0, max) : []) {
     const author = str(x?.author, LIMITS.name);
     const text = str(x?.text, LIMITS.context);
-    if (!author || !text) break;
-    out.push({ author, text });
+    const hasPhoto = isJpeg(x?.photo) && x.photo.length <= LIMITS.contextPhotoBytes;
+    if (!author || (!text && !x?.photo)) break; // photo refusée (format, poids) : « [photo] » plus bas
+    if (hasPhoto && budget.photos > 0) {
+      budget.photos--;
+      out.push({ author, text, photo: Buffer.from(x.photo), photoKey: randomToken() });
+    } else out.push({ author, text: text || '[photo]' });
   }
   return out;
 }
 
+// Minuscules et sans accents, caractère par caractère : la longueur ne change pas,
+// les positions trouvées dans le texte replié valent donc dans le texte d'origine.
+const fold = (text) => text.split('').map((c) => c.normalize('NFD')[0].toLowerCase()[0] ?? c).join('');
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Cache le nom de l'auteur à deviner dans un texte : « @Hugo f », « @Hugo », « hugo », « HUGO », « Chloe » pour Chloé…
+ * On cherche le nom complet et le prénom (premier mot), en mot entier, sans tenir compte des majuscules ni des accents.
+ * Pour un numéro de téléphone (contact non enregistré), on cherche aussi ses chiffres (« @33612345678 »).
+ */
+export function hideName(text, name) {
+  if (!text || !name) return text;
+  const full = fold(name.replace(/^[\s~@]+/, '').trim());
+  if (!full) return text;
+  const targets = new Set([full]);
+  const first = full.split(/\s+/)[0];
+  if (first.length >= 2) targets.add(first);
+  if (/^[+\d\s().-]+$/.test(full)) {
+    const digits = full.replace(/\D/g, '');
+    if (digits.length >= 6) targets.add(digits);
+  }
+  // Le plus long d'abord : « Hugo f » entier plutôt que « Hugo » suivi d'un « f » qui traîne.
+  const alternatives = [...targets].sort((a, b) => b.length - a.length).map((t) => escapeRegExp(t).replace(/\s+/g, '\\s+'));
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alternatives.join('|')})(?![\\p{L}\\p{N}_])`, 'gu');
+  const folded = fold(text);
+  let out = '';
+  let last = 0;
+  for (const m of folded.matchAll(pattern)) {
+    out += text.slice(last, m.index) + '???';
+    last = m.index + m[0].length;
+  }
+  return last ? out + text.slice(last) : text;
+}
+
 // Pendant le vote, les noms des messages d'avant sont masqués : « ??? » pour l'auteur à deviner,
 // une lettre par autre personne (sinon on devinerait par élimination). Les vrais noms arrivent à la révélation.
+// Le nom de l'auteur à deviner est aussi caché dans le texte de ces messages (mention ou prénom écrit en clair).
 export function maskContext(lines, author) {
   const letters = new Map();
-  return lines.map(({ text, author: a }) => {
-    if (a === author) return { author: '???', text, mystery: true };
+  return lines.map(({ text, author: a, photo }) => {
+    const hidden = hideName(text, author);
+    const media = photo ? { photo } : {};
+    if (a === author) return { author: '???', text: hidden, mystery: true, ...media };
     if (!letters.has(a)) letters.set(a, String.fromCharCode(65 + letters.size));
-    return { author: letters.get(a), text };
+    return { author: letters.get(a), text: hidden, ...media };
   });
 }
 
@@ -83,6 +125,7 @@ export function sanitizeGame(payload, uploads = new Map()) {
   const rounds = [];
   let photos = 0;
   const used = new Set();
+  const contextBudget = { photos: LIMITS.contextPhotos };
   for (const r of payload.rounds.slice(0, LIMITS.rounds)) {
     if (!r || typeof r !== 'object') continue;
     const author = str(r.author, LIMITS.name);
@@ -107,8 +150,8 @@ export function sanitizeGame(payload, uploads = new Map()) {
       author,
       text,
       ...media,
-      before: contextLines(r.before, LIMITS.before),
-      after: contextLines(r.after, LIMITS.after).map((line, k) => (r.after[k]?.reacted === true ? { ...line, reacted: true, delayMs: ms(r.after[k].delayMs) } : line)),
+      before: contextLines(r.before, LIMITS.before, contextBudget),
+      after: contextLines(r.after, LIMITS.after, contextBudget).map((line, k) => (r.after[k]?.reacted === true ? { ...line, reacted: true, delayMs: ms(r.after[k].delayMs) } : line)),
       reactions: (Array.isArray(r.reactions) ? r.reactions : [])
         .slice(0, LIMITS.reactions)
         .map((x) => ({ actor: str(x?.actor, LIMITS.name), emoji: str(x?.emoji, LIMITS.emoji) }))
@@ -148,7 +191,19 @@ function rateLimiter(max, windowMs) {
 
 const isConnected = (p) => p.sockets.size > 0;
 
-export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB, ...timings } = {}) {
+/**
+ * Adresse du client, pour les limites de débit. Derrière le proxy de l'hébergeur (Render), l'adresse de la
+ * connexion est celle du proxy, la même pour tout le monde : on lit alors la première de X-Forwarded-For.
+ */
+export function clientAddress(handshake, trustProxy) {
+  if (trustProxy) {
+    const first = String(handshake?.headers?.['x-forwarded-for'] ?? '').split(',')[0].trim();
+    if (first) return first;
+  }
+  return handshake?.address;
+}
+
+export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB, trustProxy = false, ...timings } = {}) {
   const T = { ...DEFAULT_TIMINGS, ...timings };
   const rooms = new Map();
   const canCreate = rateLimiter(5, 60_000);
@@ -162,6 +217,10 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
   }
 
   // ---- État envoyé aux joueurs ----
+
+  // Lignes de contexte telles que les joueurs les reçoivent : l'adresse de la photo au lieu de ses octets.
+  const publicLines = (room, lines) =>
+    lines.map(({ photo, photoKey, ...line }) => (photo ? { ...line, photo: `/photo/${room.code}/${photoKey}` } : line));
 
   function publicState(room, viewerId) {
     const round = room.rounds[room.index];
@@ -183,10 +242,10 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
       round: inRound
         ? {
             kind: round.kind,
-            text: round.text,
+            text: room.phase === 'vote' ? hideName(round.text, round.author) : round.text,
             photo: round.photo ? `/photo/${room.code}/${round.photoKey}` : null,
             video: round.video ? `/video/${room.code}/${round.videoKey}` : null,
-            before: room.phase === 'vote' ? maskContext(round.before, round.author) : round.before,
+            before: room.phase === 'vote' ? maskContext(publicLines(room, round.before), round.author) : publicLines(room, round.before),
             choices: room.participants,
             myVote: room.votes.get(viewerId)?.choice ?? null,
             timeLeftMs: room.phase === 'vote' ? Math.max(0, room.deadline - Date.now()) : 0,
@@ -200,7 +259,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
               author: round.author,
               reactions: round.reactions,
               laughs: round.laughs,
-              after: round.after,
+              after: publicLines(room, round.after),
               votes: Object.fromEntries(room.votes),
               nextInMs: Math.max(0, room.nextAt - Date.now()),
             }
@@ -216,7 +275,8 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     }
   };
 
-  const roundBytes = (rounds) => rounds.reduce((n, r) => n + (r.photo?.length ?? 0) + (r.video?.length ?? 0), 0);
+  const contextBytes = (r) => [...r.before, ...r.after].reduce((n, l) => n + (l.photo?.length ?? 0), 0);
+  const roundBytes = (rounds) => rounds.reduce((n, r) => n + (r.photo?.length ?? 0) + (r.video?.length ?? 0) + contextBytes(r), 0);
   const uploadBytes = (room) => [...room.uploads.values()].reduce((n, b) => n + b.length, 0);
   const roomBytes = (room) => roundBytes(room.rounds) + uploadBytes(room);
   const totalMediaBytes = () => [...rooms.values()].reduce((n, r) => n + roomBytes(r), 0);
@@ -228,7 +288,19 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     const i = room.rounds.findIndex((r) => r[`${kind}Key`] === key);
     return i !== -1 && i <= room.index ? room.rounds[i][kind] : null;
   }
-  const getPhoto = (code, key) => getMedia(code, 'photo', key);
+  // Photo d'un message autour d'une manche : celles d'avant dès le vote, celles d'après à la révélation seulement.
+  function getContextPhoto(code, key) {
+    const room = rooms.get(code);
+    if (!room || (room.phase !== 'vote' && room.phase !== 'reveal')) return null;
+    for (let i = 0; i <= room.index && i < room.rounds.length; i++) {
+      const r = room.rounds[i];
+      const open = i < room.index || room.phase === 'reveal';
+      const line = r.before.find((l) => l.photoKey === key) ?? (open ? r.after.find((l) => l.photoKey === key) : null);
+      if (line) return line.photo;
+    }
+    return null;
+  }
+  const getPhoto = (code, key) => getMedia(code, 'photo', key) ?? getContextPhoto(code, key);
   const getVideo = (code, key) => getMedia(code, 'video', key);
 
   function closeRoom(room) {
@@ -370,7 +442,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
   io.on('connection', (socket) => {
     const flood = rateLimiter(30, 5000);
     socket.use((_packet, next) => (flood('x') ? next() : undefined));
-    const key = socket.handshake.address || socket.id;
+    const key = clientAddress(socket.handshake, trustProxy) || socket.id;
     const reply = (cb, value) => typeof cb === 'function' && cb(value);
     const currentRoom = () => rooms.get(socket.data.roomCode);
     const isHost = (room) => room && room.hostId === socket.data.playerId;

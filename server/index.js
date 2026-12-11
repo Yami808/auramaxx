@@ -30,15 +30,34 @@ const sameOrigin = (req) => {
   }
 };
 const io = new Server(server, {
-  // Plus gros message accepté : le lancement (textes + 15 photos de 450 Ko) ou une vidéo de 5 Mo,
-  // envoyée seule (game:video). En repli HTTP (long polling), le binaire passe en base64 (+33 %).
-  maxHttpBufferSize: 8_000_000,
+  // Plus gros message accepté : le lancement (textes, 15 photos de 450 Ko et 20 photos de contexte de 160 Ko)
+  // ou une vidéo de 5 Mo, envoyée seule (game:video). En repli HTTP (long polling), le binaire passe en base64 (+33 %).
+  maxHttpBufferSize: 14_000_000,
   allowRequest: (req, cb) => cb(null, sameOrigin(req)),
 });
-const roomHandlers = registerRoomHandlers(io, { maxMediaBytes: media.bytes });
+// Derrière le proxy de Render (variable RENDER posée automatiquement) ou si TRUST_PROXY=1 :
+// l'adresse du client est lue dans X-Forwarded-For pour les limites de débit.
+const trustProxy = Boolean(process.env.RENDER) || process.env.TRUST_PROXY === '1';
+const roomHandlers = registerRoomHandlers(io, { maxMediaBytes: media.bytes, trustProxy });
+
+// Aucune ressource externe : tout vient du site lui-même (blob: pour les aperçus de photos et vidéos de l'hôte).
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "media-src 'self' blob:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 
 app.use((req, res, next) => {
   res.set({
+    'Content-Security-Policy': CSP,
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',

@@ -12,6 +12,7 @@ export const LANGS = [
 
 // Les libellés « wa.* » et « meta.* » reprennent les menus de WhatsApp et d'Instagram / Messenger dans chaque langue.
 const fr = {
+  'legal.link': 'Confidentialité & mentions légales',
   'picker.theme': 'Thème',
   'picker.lang': 'Langue',
   'theme.aura': 'Aura',
@@ -91,6 +92,7 @@ const fr = {
 };
 
 const en = {
+  'legal.link': 'Privacy & legal notice',
   'picker.theme': 'Theme',
   'picker.lang': 'Language',
   'theme.aura': 'Aura',
@@ -170,6 +172,7 @@ const en = {
 };
 
 const de = {
+  'legal.link': 'Datenschutz & Impressum',
   'picker.theme': 'Design',
   'picker.lang': 'Sprache',
   'theme.aura': 'Aura',
@@ -249,6 +252,7 @@ const de = {
 };
 
 const es = {
+  'legal.link': 'Privacidad y aviso legal',
   'picker.theme': 'Tema',
   'picker.lang': 'Idioma',
   'theme.aura': 'Aura',
@@ -328,6 +332,7 @@ const es = {
 };
 
 const it = {
+  'legal.link': 'Privacy e note legali',
   'picker.theme': 'Tema',
   'picker.lang': 'Lingua',
   'theme.aura': 'Aura',
@@ -407,6 +412,7 @@ const it = {
 };
 
 const pt = {
+  'legal.link': 'Privacidade e aviso legal',
   'picker.theme': 'Tema',
   'picker.lang': 'Idioma',
   'theme.aura': 'Aura',
@@ -486,6 +492,7 @@ const pt = {
 };
 
 const ru = {
+  'legal.link': 'Конфиденциальность и правовая информация',
   'picker.theme': 'Тема',
   'picker.lang': 'Язык',
   'theme.aura': 'Аура',

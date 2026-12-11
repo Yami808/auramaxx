@@ -9,7 +9,11 @@ const ANDROID_LINE = new RegExp(String.raw`^[\u200e\u200f]*${DATE} [-–] (.*)$`
 
 const MEDIA_OMITTED = /^<(?:médias? omis|media omitted|fichier omis|multimédia omitido)>$/i;
 const ANDROID_FILE = /^(.+?\.[a-z0-9]{2,5}) \((?:fichier joint|file attached|archivo adjunto)\)$/i;
-const IOS_FILE = /^<(?:attached|joint|pièce jointe|adjunto)\s?:\s?(.+?)>$/i;
+// « <attached: 00000001-PHOTO-….jpg> » ou, dans les exports iOS récents en français, « < pièce jointe : 00000001-PHOTO-….jpg > ».
+// La légende peut venir avant, sur la même ligne ou au-dessus : la pièce jointe termine alors le message.
+const IOS_TAG = String.raw`<\s?(?:attached|joint|pièce jointe|adjunto)\s?:\s?([^<>\n]+?)\s?>`;
+const IOS_FILE = new RegExp(String.raw`^${IOS_TAG}$`, 'i');
+const IOS_FILE_AT_END = new RegExp(String.raw`(?:^|\s)${IOS_TAG}$`, 'i');
 const IOS_OMITTED =
   /^(image|photo|video|vidéo|audio|sticker|autocollant|gif|document|contact card|carte de contact)\s+(?:omitted|omise?s?|absente?s?|manquante?s?|retirée?s?)$/i;
 const OMITTED_KIND = { photo: 'image', vidéo: 'video', autocollant: 'sticker', gif: 'image', 'carte de contact': 'contact', 'contact card': 'contact' };
@@ -107,6 +111,16 @@ export function parseWhatsApp(text, { files = [] } = {}) {
       omitted = OMITTED_KIND[word] ?? word;
     } else name = firstLine.match(ANDROID_FILE)?.[1] ?? firstLine.match(IOS_FILE)?.[1] ?? null;
 
+    // Légende puis pièce jointe : « Into barbecue ? < pièce jointe : 00050374-PHOTO-….jpg > »
+    let caption = others.join('\n').trim();
+    if (!omitted && !name) {
+      const end = normalizeSpaces(body).match(IOS_FILE_AT_END);
+      if (end) {
+        name = end[1];
+        caption = body.slice(0, end.index).trim();
+      }
+    }
+
     if (omitted) {
       message.attachment = { name: null, kind: omitted, missing: true };
       message.text = others.join('\n').trim();
@@ -116,7 +130,7 @@ export function parseWhatsApp(text, { files = [] } = {}) {
       message.attachment = { name: name.trim(), kind, missing: !path };
       if (path && kind === 'image' && isDisplayableImage(name)) message.photo = path;
       if (path && kind === 'video' && isPlayableVideo(name)) message.video = path;
-      message.text = others.join('\n').trim();
+      message.text = caption;
     } else if (marked) {
       continue; // message système iOS (chiffrement, ajouts, appels…)
     }

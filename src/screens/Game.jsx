@@ -64,8 +64,10 @@ function Thread({ platform, lines, prefix }) {
       mystery={l.mystery}
       reacted={l.reacted}
       meta={l.reacted ? formatDelay(t, l.delayMs) : null}
+      media={!!l.photo}
     >
-      <p className="msg-text">{l.text}</p>
+      {l.photo && <img className="round-photo context-photo" src={l.photo} alt="" />}
+      {l.text && <p className="msg-text">{l.text}</p>}
     </Message>
   ));
 }

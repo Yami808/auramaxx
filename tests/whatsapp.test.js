@@ -91,6 +91,22 @@ describe('Variantes de lignes', () => {
     expect(conv.messages[0]).toMatchObject({ author: 'Max', attachment: { kind: 'image', missing: true } });
   });
 
+  it('pièce jointe iOS récente en français (espaces autour), seule ou après une légende', () => {
+    const text = [
+      '\u200e[02/02/2026 11:01:05] Lionel: \u200e< pièce jointe : 00037677-VIDEO-2026-02-02-11-01-04.mov >',
+      '\u200e[16/08/2026 12:17:21] Emen: Into barbecue ? \u200e< pièce jointe : 00050374-PHOTO-2026-08-16-12-17-21.jpg >',
+      '\u200e[31/08/2026 20:00:00] Joris: première ligne',
+      'deuxième ligne \u200e< pièce jointe : 00050784-PHOTO-2026-08-31-20-00-00.jpg >',
+      '[31/08/2026 20:01:00] Emen: un < pièce jointe : rien > au milieu, pas à la fin',
+    ].join('\n');
+    const files = ['00037677-VIDEO-2026-02-02-11-01-04.mov', '00050374-PHOTO-2026-08-16-12-17-21.jpg', '00050784-PHOTO-2026-08-31-20-00-00.jpg'];
+    const [video, photo, multi, plain] = parseWhatsApp(text, { files }).messages;
+    expect(video).toMatchObject({ text: '', video: files[0], attachment: { kind: 'video', missing: false } });
+    expect(photo).toMatchObject({ text: 'Into barbecue ?', photo: files[1], attachment: { name: files[1], kind: 'image' } });
+    expect(multi).toMatchObject({ text: 'première ligne\ndeuxième ligne', photo: files[2] });
+    expect(plain.attachment).toBeUndefined();
+  });
+
   it('ligne Android système sans auteur', () => {
     const conv = parseWhatsApp('10/12/2026 21:34 - Max a quitté le groupe\n10/12/2026 21:35 - Lou: bye max');
     expect(conv.messages).toHaveLength(1);

@@ -5,6 +5,7 @@ import { I18nContext, detectLang, makeT } from './i18n.js';
 import { analyze } from './lib/rounds.js';
 import Game from './screens/Game.jsx';
 import Home from './screens/Home.jsx';
+import Legal from './screens/Legal.jsx';
 import Lobby from './screens/Lobby.jsx';
 import Preview from './screens/Preview.jsx';
 
@@ -21,6 +22,7 @@ const readTheme = () => {
   return THEMES.some((o) => o.id === stored) ? stored : DEFAULT_THEME;
 };
 
+const LEGAL_PATH = '/legal';
 const codeFromPath = () => location.pathname.match(/^\/r\/([A-Za-z0-9]{5})$/)?.[1]?.toUpperCase() ?? null;
 const goTo = (path) => location.pathname !== path && history.replaceState(null, '', path);
 const readSeat = () => {
@@ -41,6 +43,7 @@ export default function App() {
   const t = useMemo(() => makeT(lang), [lang]);
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [joinCode, setJoinCode] = useState(codeFromPath);
+  const [legal, setLegal] = useState(() => location.pathname === LEGAL_PATH); // page confidentialité & mentions légales
   const socketRef = useRef(null);
   const analysis = useMemo(() => (conv ? analyze(conv) : null), [conv]);
 
@@ -156,8 +159,20 @@ export default function App() {
   const preview = new URLSearchParams(location.search).has('apercu');
 
   const message = error && t(error);
+  // Page confidentialité & mentions légales, hors salon : on revient à l'écran d'avant (adresse de salon comprise).
+  const openLegal = () => {
+    setLegal(true);
+    window.scrollTo(0, 0);
+  };
+  const closeLegal = () => {
+    setLegal(false);
+    if (location.pathname === LEGAL_PATH) goTo('/');
+  };
+
   let screen;
-  if (room && me) {
+  if (legal && !(room && me)) {
+    screen = <Legal lang={lang} onBack={closeLegal} />;
+  } else if (room && me) {
     screen =
       room.phase === 'lobby' ? (
         <Lobby room={room} me={me} conv={conv} analysis={analysis} onImport={setConv} actions={actions} error={message} />
@@ -189,6 +204,13 @@ export default function App() {
           <span className="logo">Auramaxx</span>
         </header>
         <main>{screen}</main>
+        {!(room && me) && !legal && (
+          <footer className="footer">
+            <button type="button" className="link" onClick={openLegal}>
+              {t('legal.link')}
+            </button>
+          </footer>
+        )}
         <ThemePicker value={theme} onChange={pickTheme} />
         <LangPicker value={lang} onChange={pickLang} />
       </div>

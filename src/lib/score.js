@@ -11,6 +11,8 @@ const MIN_WORDS = 4;
 export const HYPE_MIN = 2.5;
 export const HYPE_MIN_SMALL = 1.8;
 export const hypeMin = (people) => (people <= 3 ? HYPE_MIN_SMALL : HYPE_MIN);
+// Une photo ou une vidéo se suffit souvent à elle-même : un rire franc d'une seule personne (ou une réaction) suffit.
+export const HYPE_MIN_MEDIA = 1;
 
 // Fenêtre des réponses : les 8 messages suivants (dans les 10 minutes) ou tout ce qui suit dans les 5 minutes.
 const WINDOW = { messages: 8, maxMessages: 20, minutes: 5, longMinutes: 10 };
@@ -108,10 +110,12 @@ export function laughsAfter(messages, i) {
 }
 
 const mediaLabel = (m) => (m.photo || m.attachment?.kind === 'image' ? '[photo]' : m.video || m.attachment?.kind === 'video' ? '[vidéo]' : '[média]');
+// `photo` : chemin de l'image dans l'export, quand elle est présente (sinon « [photo] » reste en texte).
 const contextLine = (m, index) => ({
   author: m.author,
   text: (m.text || mediaLabel(m)).slice(0, CONTEXT.chars),
   index,
+  ...(m.photo ? { photo: m.photo, caption: (m.text ?? '').slice(0, CONTEXT.chars) } : {}),
 });
 
 // Messages d'avant : jusqu'à 4, sans remonter au-delà d'un silence de 30 minutes (on changeait de sujet).
@@ -152,18 +156,20 @@ export function scoreConversation(conv) {
   return messages.map((message, i) => {
     const reacted = reactionScore(message);
     const laughed = responseScore(received.get(i));
+    const kind = eligibility(message);
+    const threshold = kind === 'photo' || kind === 'video' ? Math.min(min, HYPE_MIN_MEDIA) : min;
     return {
       message,
       before: contextBefore(messages, i),
       after: contextAfter(messages, i),
       index: i,
-      kind: eligibility(message),
+      kind,
       reactions: reacted.reactions,
       laughs: laughed.laughs,
       reactionScore: round2(reacted.score),
       laughScore: round2(laughed.score),
       score: round2(reacted.score + laughed.score),
-      hyped: reacted.score + laughed.score >= min, // a vraiment fait réagir
+      hyped: reacted.score + laughed.score >= threshold, // a vraiment fait réagir
     };
   });
 }
@@ -179,34 +185,56 @@ export function bestCandidates(scored, options = {}) {
     .sort((a, b) => b.score - a.score || a.index - b.index);
 }
 
+// Clé de tirage pondéré (Efraimidis-Spirakis) : u^(1/poids), entre 0 et 1, d'autant plus proche de 1 que le poids est fort.
+export const drawKey = (u, weight) => (weight > 0 ? Math.max(u, 1e-12) ** (1 / weight) : 0);
+
+// Identifiant stable d'un message d'une partie à l'autre (les index changent si l'export est refait).
+export const messageKey = (m) => `${m.timestamp}|${m.author}`;
+
 /**
- * Choisit les manches : les meilleurs scores, répartis entre les auteurs, sans deux messages du même échange.
- * Les messages qui ont vraiment fait réagir (hyped) passent d'abord ; ceux qui ont peu fait réagir ne servent
- * qu'en complément ; ceux qui n'ont fait réagir personne ne sont jamais proposés.
+ * Choisit les manches par tirage pondéré : un message qui a beaucoup fait réagir a plus de chances de sortir,
+ * mais chaque partie pioche une sélection différente parmi tous les messages retenus.
+ * Ordre de priorité : messages retenus (hyped) pas encore joués, puis retenus déjà joués récemment (`recent`),
+ * puis ceux qui ont peu fait réagir, seulement en complément. Ceux qui n'ont fait réagir personne ne sont jamais proposés.
+ * Les auteurs sont répartis et deux messages du même échange ne sortent pas ensemble.
  */
-export function pickRounds(scored, { rounds = 10, photos = true, videos = true, random = Math.random } = {}) {
+const MEDIA_SHARE_MAX = 0.4;
+
+export function pickRounds(scored, { rounds = 10, photos = true, videos = true, random = Math.random, recent = new Set() } = {}) {
   const pool = scored.filter((s) => s.kind && s.score > 0 && allowed(s.kind, { photos, videos }));
+  const draw = new Map(pool.map((s) => [s, random()]));
   const picked = [];
   const perAuthor = new Map();
   // Pas deux manches du même échange ; une photo (ou vidéo) et le texte qui la commente peuvent cohabiter.
   const tooClose = (s) => picked.some((p) => p.kind === s.kind && Math.abs(p.index - s.index) <= 2);
+  const tier = (s) => (s.hyped ? (recent.has(messageKey(s.message)) ? 1 : 2) : 0);
 
-  while (picked.length < rounds) {
-    let best = null;
-    let bestValue = -1;
-    for (const s of pool) {
-      if (picked.includes(s) || tooClose(s)) continue;
-      const tier = s.hyped ? 1e6 : 0; // les messages retenus d'abord, même face à un auteur moins servi
-      const value = tier + s.score * 0.6 ** (perAuthor.get(s.message.author) ?? 0);
-      if (value > bestValue) {
-        best = s;
-        bestValue = value;
+  const take = (limit, accept) => {
+    while (picked.length < limit) {
+      let best = null;
+      let bestValue = -1;
+      for (const s of pool) {
+        if (!accept(s) || picked.includes(s) || tooClose(s)) continue;
+        const weight = s.score * 0.6 ** (perAuthor.get(s.message.author) ?? 0);
+        const value = tier(s) + drawKey(draw.get(s), weight); // la clé reste sous 1 : le palier passe d'abord
+        if (value > bestValue) {
+          best = s;
+          bestValue = value;
+        }
       }
+      if (!best) return;
+      picked.push(best);
+      perAuthor.set(best.message.author, (perAuthor.get(best.message.author) ?? 0) + 1);
     }
-    if (!best) break;
-    picked.push(best);
-    perAuthor.set(best.message.author, (perAuthor.get(best.message.author) ?? 0) + 1);
-  }
+  };
+  // Les médias rapportent moins de points que les textes : on leur réserve une part des manches,
+  // à proportion des médias retenus dans la conversation (au plus MEDIA_SHARE_MAX).
+  const hyped = pool.filter((s) => s.hyped);
+  const isMedia = (s) => s.kind === 'photo' || s.kind === 'video';
+  const media = hyped.filter(isMedia).length;
+  const quota = media ? Math.max(1, Math.round(rounds * Math.min(MEDIA_SHARE_MAX, media / hyped.length))) : 0;
+  take(Math.min(quota, rounds), (s) => s.hyped && isMedia(s));
+  take(rounds, () => true);
   return orderRounds(picked, random);
 }
 
