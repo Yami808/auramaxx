@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openExport } from '../src/lib/importer.js';
-import { bestCandidates, eligibility, laughsAfter, pickRounds, reactionScore, scoreConversation } from '../src/lib/score.js';
+import { HYPE_MIN, bestCandidates, contextAfter, contextBefore, eligibility, laughsAfter, pickRounds, reactionScore, scoreConversation } from '../src/lib/score.js';
 
 const T = Date.UTC(2026, 0, 1, 20, 0);
 const s = (sec) => T + sec * 1000;
@@ -42,8 +42,79 @@ describe('rires qui suivent', () => {
   it('s’arrête après la fenêtre (8 messages / 5 minutes)', () => {
     const late = [msg('A', 0, 'blague'), ...Array.from({ length: 9 }, (_, k) => msg('B', 400 + k, 'bla bla')), msg('C', 420, 'mdr')];
     expect(laughsAfter(late, 0).laughs).toEqual([]);
-    const quickButFar = [msg('A', 0, 'blague'), ...Array.from({ length: 9 }, (_, k) => msg('B', 10 + k, 'bla bla')), msg('C', 60, 'mdr')];
-    expect(laughsAfter(quickButFar, 0).laughs).toHaveLength(1);
+    // Loin en messages mais rapide : les rires intercalés ne cachent pas la blague.
+    const quickButFar = [msg('A', 0, 'blague'), ...Array.from({ length: 9 }, (_, k) => msg('B', 10 + k, 'mdr')), msg('C', 60, 'mdr')];
+    expect(laughsAfter(quickButFar, 0).laughs.map((l) => l.author)).toEqual(['B', 'C']);
+  });
+
+  it('un rire vise le dernier message, pas toute la conversation avant lui', () => {
+    const list = [msg('A', 0, 'Bon qui ramène les chips samedi'), msg('B', 10, 'Moi je ramène mon chat il adore les chips'), msg('C', 15, 'MDRRRR'), msg('A', 20, 'ptdr')];
+    const before = laughsAfter(list, 0);
+    const joke = laughsAfter(list, 1);
+    expect(joke.score).toBeGreaterThan(3 * before.score);
+    expect(joke.laughs.map((l) => l.author)).toEqual(['C', 'A']);
+  });
+
+  it('un rire qui reprend les mots d’un message plus ancien le vise lui', () => {
+    const list = [msg('A', 0, 'On a dormi dans le parking'), msg('B', 10, 'Et on a mangé des pâtes froides'), msg('C', 20, 'mdrrr le parking')];
+    expect(laughsAfter(list, 0).score).toBeGreaterThan(laughsAfter(list, 1).score);
+  });
+
+  it('une photo garde sa part même suivie de sa légende et d’un commentaire', () => {
+    const list = [
+      msg('A', 0, '', { photo: 'a.jpg' }),
+      msg('A', 5, 'Je me suis entraîné'),
+      msg('B', 30, 'c’est une planche à repasser'),
+      msg('C', 40, 'MDRRRRR'),
+      msg('D', 41, 'ahahahahah'),
+      msg('E', 50, 'jpppp'),
+    ];
+    expect(laughsAfter(list, 0).laughs.map((l) => l.author)).toEqual(['C', 'D', 'E']);
+    expect(laughsAfter(list, 0).score).toBeGreaterThanOrEqual(HYPE_MIN);
+  });
+
+  it('compte aussi les réactions d’engouement, moins qu’un rire', () => {
+    const hype = laughsAfter([msg('A', 0, 'Je me suis fait virer du resto'), msg('B', 5, 'NON 😱')], 0);
+    const laugh = laughsAfter([msg('A', 0, 'Je me suis fait virer du resto'), msg('B', 5, 'MDRRRR')], 0);
+    expect(hype.laughs.map((l) => l.text)).toEqual(['NON 😱']);
+    expect(hype.score).toBeGreaterThan(0);
+    expect(hype.score).toBeLessThan(laugh.score);
+    expect(laughsAfter([msg('A', 0, 'Je me suis fait virer du resto'), msg('B', 5, 'non je peux pas samedi désolé')], 0).score).toBe(0);
+  });
+});
+
+describe('engouement minimal', () => {
+  it('un message suivi d’un seul « lol » tardif n’est pas retenu', () => {
+    const conv = { messages: [msg('A', 0, 'Je prends le pain et le fromage'), msg('B', 200, 'lol'), msg('C', 300, 'ok'), msg('D', 400, 'parfait')] };
+    expect(bestCandidates(scoreConversation(conv))).toEqual([]);
+  });
+
+  it('à deux ou trois, un rire franc et rapide suffit', () => {
+    const conv = { messages: [msg('A', 0, 'Je suis tombé dans la piscine habillé'), msg('B', 5, 'mdrrr')] };
+    expect(bestCandidates(scoreConversation(conv))).toHaveLength(1);
+  });
+});
+
+describe('contexte', () => {
+  const list = [
+    msg('A', 0, 'hier soir'),
+    msg('B', 4000, 'Qui a mangé le dernier croissant ?'),
+    msg('C', 4010, '', { photo: 'p.jpg' }),
+    msg('A', 4020, 'Pas moi'),
+    msg('D', 4030, 'Moi'),
+    msg('E', 4040, 'C’était le mien en plus'),
+    msg('B', 4050, 'MDRRR'),
+    msg('C', 4060, 'mdr'),
+    msg('A', 5000, 'bien plus tard'),
+  ];
+
+  it('prend jusqu’à 4 messages avant, sans remonter après un long silence', () => {
+    expect(contextBefore(list, 2).map((l) => l.text)).toEqual(['Qui a mangé le dernier croissant ?']);
+    expect(contextBefore(list, 5).map((l) => l.text)).toEqual(['Qui a mangé le dernier croissant ?', '[photo]', 'Pas moi', 'Moi']);
+  });
+
+  it('prend jusqu’à 5 messages après, dans les 10 minutes', () => {
+    expect(contextAfter(list, 4).map((l) => l.text)).toEqual(['C’était le mien en plus', 'MDRRR', 'mdr']);
   });
 });
 
@@ -80,12 +151,12 @@ describe('sur les exemples', () => {
 });
 
 describe('choix des manches', () => {
-  // 3 auteurs ; A a tous les meilleurs messages, D ne fait que rire.
+  // 3 auteurs ; A a tous les meilleurs messages, B et C font un peu rire, D ne fait que rire.
   const conv = {
     messages: Array.from({ length: 60 }, (_, k) => {
       if (k % 3) return msg('D', k * 120, 'mdr');
       const author = ['A', 'B', 'C'][(k / 3) % 3];
-      const extra = author === 'A' ? { reactions: [{ actor: 'B', emoji: '😂' }, { actor: 'C', emoji: '😂' }] } : {};
+      const extra = { reactions: author === 'A' ? [{ actor: 'B', emoji: '😂' }, { actor: 'C', emoji: '😂' }] : [{ actor: 'D', emoji: '😂' }] };
       return msg(author, k * 120, `message numéro ${k} assez long pour jouer`, extra);
     }),
   };
@@ -99,14 +170,25 @@ describe('choix des manches', () => {
     for (let i = 1; i < authors.length; i++) expect(authors[i]).not.toBe(authors[i - 1]);
   });
 
-  it('ne prend pas deux messages du même échange et garde le message précédent', () => {
+  it('ne prend pas deux messages du même échange et garde les messages d’avant', () => {
     const rounds = pickRounds(scoreConversation(conv), { rounds: 9, random: seeded(5) });
     const idx = rounds.map((r) => r.index).sort((a, b) => a - b);
     for (let i = 1; i < idx.length; i++) expect(idx[i] - idx[i - 1]).toBeGreaterThan(2);
-    expect(rounds.every((r) => r.index === 0 || r.previous === conv.messages[r.index - 1])).toBe(true);
+    expect(rounds.every((r) => r.index === 0 || r.before.at(-1).text === conv.messages[r.index - 1].text)).toBe(true);
   });
 
-  it('s’arrête quand il n’y a plus de candidats', () => {
-    expect(pickRounds(scoreConversation({ messages: [msg('A', 0, 'un deux trois quatre')] }), { rounds: 5 })).toHaveLength(1);
+  it('ne propose jamais un message qui n’a fait réagir personne', () => {
+    expect(pickRounds(scoreConversation({ messages: [msg('A', 0, 'un deux trois quatre')] }), { rounds: 5 })).toHaveLength(0);
+  });
+
+  it('prend d’abord les messages qui ont vraiment fait réagir, les autres seulement en complément', () => {
+    const list = [
+      msg('A', 0, 'Le chat a mangé tout le gâteau'), msg('B', 5, 'MDRRRR'), msg('C', 6, 'ptdr'),
+      msg('B', 3600, 'Je ramène les boissons demain soir'), msg('D', 3800, 'lol'), msg('A', 3900, 'ok'),
+      msg('C', 7200, 'Mon frère a repeint la voiture en rose'), msg('A', 7205, 'JPPPP'), msg('D', 7206, 'hahaha'),
+    ];
+    const scored = scoreConversation({ messages: list });
+    expect(pickRounds(scored, { rounds: 2 }).map((r) => r.message.author).sort()).toEqual(['A', 'C']);
+    expect(pickRounds(scored, { rounds: 5 })).toHaveLength(3);
   });
 });

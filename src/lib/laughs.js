@@ -88,3 +88,32 @@ export function laughStrength(text) {
 }
 
 export const isLaugh = (text) => laughStrength(text) > 0;
+
+// Réactions d'engouement qui ne sont pas des rires : choc, admiration, « NON », « wsh », 🔥 😱…
+const HYPE_EMOJI = /😱|😳|🤯|🔥|👏|🙌|😮|😲|🫢|🫣|🙈|💯|🥵|😍|🤩|‼|⁉|🐐|👑|😵/gu;
+// Formes écrasées (lettres répétées réduites à une seule) : « nooon » -> non, « wshhh » -> wsh.
+const HYPE_WORDS = new Set(
+  `omg wsh wesh wtf quoi non nan serieux serieu jure abuse abus dingue ouf incroyable enorme genial bravo
+  legende legendaire culte mythique fou folle oh oula olala ohlala putain what way gg jamais impossible
+  honte attends attend`.split(/\s+/).map((w) => collapse(w)),
+);
+const MAX_HYPE_WORDS = 5;
+
+/**
+ * Le message est-il une réaction d'engouement (hors rire) ? 0 ou une intensité de 0,6 à 1.
+ * Seuls les messages courts comptent : une longue phrase avec un 🔥 à la fin parle d'autre chose.
+ */
+export function hypeStrength(text) {
+  if (!text || laughStrength(text)) return 0;
+  const list = words(text);
+  if (list.length > MAX_HYPE_WORDS) return 0;
+  const emojis = text.match(HYPE_EMOJI)?.length ?? 0;
+  const hypeWords = list.filter((w) => HYPE_WORDS.has(collapse(removeAccents(w.toLowerCase()))));
+  const punct = /!|\?{2,}/.test(text);
+  // Un mot isolé comme « non » ou « quoi » ne suffit que s'il est crié, étiré ou ponctué (« NON », « nooon », « quoi ?! ») ;
+  // deux mots d'engouement (« wsh omg », « attends quoi ») suffisent.
+  const shouted = hypeWords.some((w) => (w === w.toUpperCase() && w.length >= 2) || w.length >= collapse(w).length + 2);
+  const wordsHype = hypeWords.length * 3 >= list.length && (hypeWords.length >= 2 || (hypeWords.length === 1 && (shouted || punct)));
+  if (!emojis && !wordsHype) return 0;
+  return emojis >= 2 || shouted || (emojis && wordsHype) ? 1 : 0.6;
+}

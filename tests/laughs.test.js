@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isKeysmash, isLaugh, laughStrength } from '../src/lib/laughs.js';
+import { hypeStrength, isKeysmash, isLaugh, laughStrength } from '../src/lib/laughs.js';
 
 describe('rires classiques', () => {
   it.each([
@@ -53,4 +53,20 @@ describe('intensité', () => {
     expect(laughStrength('je suis morte')).toBe(1.5);
     expect(laughStrength('rien de drôle')).toBe(0);
   });
+});
+
+describe('réactions d’engouement (hors rire)', () => {
+  it.each(['NON', 'nooon', 'Non !', 'quoi ?!', 'QUOI', 'wsh omg', 'attends quoi', '😱', '🔥🔥', 'ouf 😳', 'c’est dingue !', 'LÉGENDE', 'jamais !!'])(
+    '« %s » est une réaction',
+    (text) => {
+      expect(hypeStrength(text)).toBeGreaterThan(0);
+    },
+  );
+
+  it.each(['non', 'quoi ?', 'non je peux pas samedi', 'ok', 'oui', 'le resto était vraiment trop bien hier soir 🔥', 'mdr', 'Je viens', ''])(
+    '« %s » n’en est pas une',
+    (text) => {
+      expect(hypeStrength(text)).toBe(0);
+    },
+  );
 });

@@ -19,10 +19,12 @@ Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en ext
 ### Sélection des meilleurs moments
 - **Score par réactions** : les emojis des autres participants comptent, 😂 🤣 💀 comptent double.
 - **Détection des rires** dans les réponses : « mdr », « ptdr », « jpp », « lol », « haha », « je suis mort », emojis 😂 🤣 💀 😭, keysmash (« hdjskdhs », « sksksk »)… en français et anglais, avec intensité (majuscules, lettres répétées).
-- Un rire rapide pèse plus lourd ; un rire séparé par d'autres messages compte moins ; bonus si plusieurs personnes rient.
+- **Réactions d'engouement** dans les réponses courtes : « NON », « nooon », « quoi ?! », « wsh omg », « attends quoi », 😱 🔥 😳 🤯… (comptent moins qu'un rire).
+- Chaque rire est attribué au message qu'il vise : surtout le dernier message d'une autre personne, un peu ceux d'avant (la mise en place d'une blague), et en priorité celui dont il reprend les mots (« mdrrr le parking »). Une photo ou une vidéo garde sa part même suivie d'une légende ou d'un commentaire.
+- Un rire rapide pèse plus lourd ; bonus si plusieurs personnes rient.
+- **Engouement minimal** : un message n'est retenu que s'il a vraiment fait réagir (un gros rire immédiat, deux rires, plusieurs réactions ; un rire franc suffit à deux ou trois). Un message qui a peu fait réagir ne sert qu'à atteindre le minimum de 3 manches ; un message qui n'a fait réagir personne n'est jamais proposé.
 - Manches **texte** (au moins 4 mots), **photo** et **vidéo** (MP4/MOV de 15 s et 5 Mo au plus, 5 par partie ; lue en boucle, sans son au départ).
 - Choix des manches équilibré entre auteurs, sans deux manches du même échange, ordre mélangé sans le même auteur deux fois de suite.
-- Complément avec des messages sans réaction si la conversation n'en a pas assez.
 
 ### Salons multijoueurs
 - Création d'un salon avec un **code à 5 caractères** et un **lien partageable** (`/r/CODE`).
@@ -31,9 +33,9 @@ Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en ext
 - Réglages de l'hôte : **nombre de manches** (3 à 30, 10 par défaut) et **photos** / **vidéos** activées ou non.
 
 ### Déroulé d'une partie
-- Chaque manche affiche le message (avec le message précédent pour le contexte) ou la photo.
+- Chaque manche affiche le message, la photo ou la vidéo, avec **jusqu'à 4 messages d'avant** pour le contexte (sans remonter au-delà de 30 min de silence). Pendant le vote, leurs noms sont masqués : « ??? » pour l'auteur à deviner, une lettre (A, B…) par autre personne, pour qu'on ne devine ni par l'enchaînement ni par élimination.
 - **20 s** pour voter parmi les participants de la conversation ; passage direct à la révélation si tout le monde a voté.
-- **Révélation** : auteur, votes de chacun, réactions et rires suscités (avec leur délai).
+- **Révélation** : auteur, votes de chacun, vrais noms des messages d'avant, **jusqu'à 5 messages d'après** (dans les 10 min) avec les rires et réactions mis en avant (avec leur délai).
 - **Points** : 100 par bonne réponse + jusqu'à 50 de bonus de rapidité.
 - Classement en direct, écran de fin avec le vainqueur, bouton **Rejouer**.
 - L'hôte peut passer à la manche suivante sans attendre.

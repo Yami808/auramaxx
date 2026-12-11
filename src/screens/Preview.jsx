@@ -57,9 +57,13 @@ export default function Preview({ conv, onReset }) {
               <span className="muted">#{rank + 1}</span>
               <span className="score">{b.score}</span>
             </div>
-            {b.previous && b.kind === 'text' && (
+            {b.before.length > 0 && (
               <div className="context small">
-                <b>{b.previous.author}</b> {b.previous.text || '[média]'}
+                {b.before.map((l) => (
+                  <div key={l.index}>
+                    <b>{l.author}</b> {l.text}
+                  </div>
+                ))}
               </div>
             )}
             <div>
@@ -68,6 +72,15 @@ export default function Preview({ conv, onReset }) {
             {urls[b.message.id] && b.kind === 'photo' && <img src={urls[b.message.id]} alt="" />}
             {urls[b.message.id] && b.kind === 'video' && <video src={urls[b.message.id]} controls muted loop playsInline />}
             {b.message.text && <p>{b.message.text}</p>}
+            {b.after.length > 0 && (
+              <div className="context small">
+                {b.after.map((l) => (
+                  <div key={l.index} className={b.laughs.some((x) => x.index === l.index) ? 'reacted' : ''}>
+                    <b>{l.author}</b> {l.text}
+                  </div>
+                ))}
+              </div>
+            )}
             {(b.reactions.length > 0 || b.laughs.length > 0) && (
               <div className="reacts small">
                 {b.reactions.length > 0 && <span>{b.reactions.map((r) => r.emoji).join(' ')}</span>}

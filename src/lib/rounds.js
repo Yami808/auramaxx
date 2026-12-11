@@ -36,31 +36,41 @@ async function selectVideos(conv, scored, checkVideo) {
 export function analyze(conv) {
   const scored = scoreConversation(conv);
   const retained = bestCandidates(scored);
+  // Messages qui ont un peu fait réagir : seulement pour atteindre le nombre minimal de manches.
+  const weak = scored.filter((s) => s.kind && s.score > 0 && !s.hyped);
   const count = (list, kind) => list.filter((s) => s.kind === kind).length;
   const texts = count(retained, 'text');
   const photos = count(retained, 'photo');
   const videos = count(retained, 'video');
-  const eligibleTexts = count(scored, 'text');
-  const photoPool = Math.min(MAX_PHOTOS, count(scored, 'photo'));
   // Estimation : la durée et le poids des vidéos ne sont vérifiés qu'au lancement.
+  const photoPool = Math.min(MAX_PHOTOS, count(scored, 'photo'));
   const videoPool = Math.min(MAX_VIDEOS, count(scored, 'video'));
-  // On peut compléter avec des messages valables sans réaction, mais pas indéfiniment.
   const maxFor = (withPhotos, withVideos = false) => {
     const good = texts + (withPhotos ? Math.min(photos, MAX_PHOTOS) : 0) + (withVideos ? Math.min(videos, MAX_VIDEOS) : 0);
-    const all = eligibleTexts + (withPhotos ? photoPool : 0) + (withVideos ? videoPool : 0);
-    return Math.min(MAX_ROUNDS, Math.max(good, Math.min(DEFAULT_ROUNDS, all)));
+    const extra = count(weak, 'text') + (withPhotos ? count(weak, 'photo') : 0) + (withVideos ? count(weak, 'video') : 0);
+    return Math.min(MAX_ROUNDS, Math.max(good, Math.min(MIN_ROUNDS, good + extra)));
   };
   return { scored, texts, photos, videos, hasPhotos: photoPool > 0, hasVideos: videoPool > 0, maxFor };
 }
 
-const toRound = (s) => ({
-  kind: s.kind,
-  author: s.message.author,
-  text: s.message.text ?? '',
-  previous: s.kind === 'text' && s.previous ? { author: s.previous.author, text: s.previous.text || '[média]' } : null,
-  reactions: s.reactions.map(({ actor, emoji }) => ({ actor, emoji })),
-  laughs: s.laughs.map(({ author, text, delayMs }) => ({ author, text, delayMs })),
-});
+const line = ({ author, text }) => ({ author, text });
+
+// Contexte : messages d'avant (affichés pendant le vote, noms masqués par le serveur) et d'après (à la révélation).
+// Les rires et réactions qui tombent dans les messages d'après y sont marqués, les autres restent à part.
+const toRound = (s) => {
+  const laughAt = new Map(s.laughs.map((l) => [l.index, l]));
+  const after = s.after.map((m) => (laughAt.has(m.index) ? { ...line(m), reacted: true, delayMs: laughAt.get(m.index).delayMs } : line(m)));
+  const shown = new Set(s.after.map((m) => m.index));
+  return {
+    kind: s.kind,
+    author: s.message.author,
+    text: s.message.text ?? '',
+    before: s.before.map(line),
+    after,
+    reactions: s.reactions.map(({ actor, emoji }) => ({ actor, emoji })),
+    laughs: s.laughs.filter((l) => !shown.has(l.index)).map(({ author, text, delayMs }) => ({ author, text, delayMs })),
+  };
+};
 
 /**
  * Les manches vidéo portent le fichier dans `video` (Uint8Array) : l'appelant l'envoie au serveur

@@ -7,8 +7,8 @@ import { DEFAULT_MEDIA_MB, MIN_MEDIA_MB, mediaLimit, registerRoomHandlers, sanit
 const GAME = {
   participants: ['Alice', 'Bob', 'Chloé'],
   rounds: [
-    { author: 'Bob', text: 'j’ai oublié les clés dans le frigo', previous: { author: 'Alice', text: 'qui ferme ?' }, reactions: [{ actor: 'Alice', emoji: '😂' }], laughs: [{ author: 'Chloé', text: 'mdr', delayMs: 4000 }] },
-    { author: 'Chloé', text: 'le chat a mangé mon devoir encore une fois', previous: null, reactions: [], laughs: [] },
+    { author: 'Bob', text: 'j’ai oublié les clés dans le frigo', before: [{ author: 'Alice', text: 'qui ferme ?' }, { author: 'Bob', text: 'pas moi' }, { author: 'Chloé', text: 'ni moi' }], after: [{ author: 'Chloé', text: 'mdr', reacted: true, delayMs: 4000 }, { author: 'Alice', text: 'bravo' }], reactions: [{ actor: 'Alice', emoji: '😂' }], laughs: [{ author: 'Chloé', text: 'mdr', delayMs: 4000 }] },
+    { author: 'Chloé', text: 'le chat a mangé mon devoir encore une fois', before: [], after: [], reactions: [], laughs: [] },
   ],
 };
 
@@ -27,6 +27,20 @@ describe('sanitizeGame', () => {
     expect(g.rounds[0].text).toHaveLength(1500);
     expect(g.rounds[0].reactions).toEqual([{ actor: 'Alice', emoji: '😂' }]);
     expect(g.rounds[0].laughs).toEqual([]);
+    expect(g.rounds[0].before).toEqual([]);
+    expect(g.rounds[0].after).toEqual([]);
+  });
+
+  it('nettoie le contexte : 4 messages avant, 5 après, textes tronqués', () => {
+    const line = (k) => ({ author: 'Alice', text: `message ${k} ` + 'x'.repeat(800), reacted: k === 0 ? true : 'oui', delayMs: -5, extra: 1 });
+    const g = sanitizeGame({ participants: ['Alice', 'Bob'], rounds: [{ author: 'Bob', text: 'salut', before: Array.from({ length: 9 }, (_, k) => line(k)), after: Array.from({ length: 9 }, (_, k) => line(k)) }] });
+    const [r] = g.rounds;
+    expect(r.before).toHaveLength(4);
+    expect(r.after).toHaveLength(5);
+    expect(r.before[0]).toEqual({ author: 'Alice', text: line(0).text.slice(0, 500) });
+    expect(r.after[0]).toEqual({ author: 'Alice', text: line(0).text.slice(0, 500), reacted: true, delayMs: 0 });
+    expect(r.after[1]).toEqual({ author: 'Alice', text: line(1).text.slice(0, 500) });
+    expect(sanitizeGame({ participants: ['Alice', 'Bob'], rounds: [{ author: 'Bob', text: 'salut', before: 'non', after: [{ author: 42 }] }] }).rounds[0]).toMatchObject({ before: [], after: [] });
   });
 
   it('refuse une partie vide', () => {
@@ -87,12 +101,21 @@ describe('salon', () => {
     expect(vote.round.choices).toEqual(['Alice', 'Bob', 'Chloé']);
     expect(vote.reveal).toBeNull();
     expect(JSON.stringify(vote)).not.toContain('"author":"Bob"'); // l'auteur reste secret pendant le vote
+    // Messages d'avant : noms masqués (« ??? » pour l'auteur à deviner, une lettre par autre personne), rien d'après.
+    expect(vote.round.before).toEqual([
+      { author: 'A', text: 'qui ferme ?' },
+      { author: '???', text: 'pas moi', mystery: true },
+      { author: 'B', text: 'ni moi' },
+    ]);
+    expect(JSON.stringify(vote)).not.toContain('bravo');
 
     guest.socket.emit('game:vote', { choice: 'Bob' });
     host.socket.emit('game:vote', { choice: 'Chloé' });
     const reveal = await host.until((s) => s.phase === 'reveal');
     expect(reveal.reveal.author).toBe('Bob');
     expect(reveal.reveal.laughs[0].author).toBe('Chloé');
+    expect(reveal.round.before.map((l) => l.author)).toEqual(['Alice', 'Bob', 'Chloé']);
+    expect(reveal.reveal.after).toEqual([{ author: 'Chloé', text: 'mdr', reacted: true, delayMs: 4000 }, { author: 'Alice', text: 'bravo' }]);
     const scores = Object.fromEntries(reveal.players.map((p) => [p.name, p.score]));
     expect(scores.Alice).toBe(0);
     expect(scores['alice 2']).toBeGreaterThan(100);
@@ -238,7 +261,7 @@ describe('vidéos', () => {
       {
         ...base,
         rounds: [
-          { kind: 'video', author: 'Bob', text: 'x', video: 'a', previous: { author: 'Alice', text: 'avant' } },
+          { kind: 'video', author: 'Bob', text: 'x', video: 'a', before: [{ author: 'Alice', text: 'avant' }] },
           { kind: 'video', author: 'Bob', text: '', video: 'a' },
           { kind: 'video', author: 'Bob', text: '', video: 'z' },
           { kind: 'video', author: 'Bob', text: '', video: mp4() }, // fichier glissé dans le lancement : refusé
@@ -249,7 +272,7 @@ describe('vidéos', () => {
     );
     expect(g.rounds.map((r) => r.kind)).toEqual(['video', 'video']);
     expect(g.rounds[0].video).toBe(uploads.get('a'));
-    expect(g.rounds[0].previous).toBeNull();
+    expect(g.rounds[0].before).toEqual([{ author: 'Alice', text: 'avant' }]);
     expect(g.rounds[0].videoKey).toBeTruthy();
   });
 
@@ -291,7 +314,7 @@ describe('photos', () => {
     });
     expect(g.rounds).toHaveLength(1);
     expect(g.rounds[0].kind).toBe('photo');
-    expect(g.rounds[0].previous).toBeNull();
+    expect(g.rounds[0].before).toEqual([]);
   });
 
   it('limite le nombre de photos par partie', () => {

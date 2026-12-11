@@ -17,7 +17,7 @@ const MAX_ROOMS = 2000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I
 const CODE_LENGTH = 5;
 
-const LIMITS = { photos: 15, photoBytes: 450_000, videos: 5, videoBytes: 5 * 1024 * 1024, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16 };
+const LIMITS = { photos: 15, photoBytes: 450_000, videos: 5, videoBytes: 5 * 1024 * 1024, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
 
 // Mémoire maximale des photos et vidéos, tous salons confondus. Réglable avec MAX_MEDIA_MB (voir server/index.js).
 export const DEFAULT_MEDIA_MB = 200;
@@ -42,6 +42,32 @@ const isJpeg = (b) => Buffer.isBuffer(b) && b.length > 3 && b[0] === 0xff && b[1
 export const isMp4 = (b) => Buffer.isBuffer(b) && b.length >= 12 && b.toString('latin1', 4, 8) === 'ftyp';
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const randomToken = () => crypto.randomBytes(16).toString('base64url');
+
+const ms = (v) => (Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
+
+// Messages de contexte autour d'une manche : { author, text }. Une ligne invalide coupe la liste
+// (garder l'ordre exact compte plus que de garder le reste).
+function contextLines(list, max) {
+  const out = [];
+  for (const x of Array.isArray(list) ? list.slice(0, max) : []) {
+    const author = str(x?.author, LIMITS.name);
+    const text = str(x?.text, LIMITS.context);
+    if (!author || !text) break;
+    out.push({ author, text });
+  }
+  return out;
+}
+
+// Pendant le vote, les noms des messages d'avant sont masqués : « ??? » pour l'auteur à deviner,
+// une lettre par autre personne (sinon on devinerait par élimination). Les vrais noms arrivent à la révélation.
+export function maskContext(lines, author) {
+  const letters = new Map();
+  return lines.map(({ text, author: a }) => {
+    if (a === author) return { author: '???', text, mystery: true };
+    if (!letters.has(a)) letters.set(a, String.fromCharCode(65 + letters.size));
+    return { author: letters.get(a), text };
+  });
+}
 
 // Nettoie ce que l'hôte envoie au lancement : on ne fait jamais confiance au client.
 // Les vidéos ont été envoyées avant, une par une (game:video) : une manche vidéo ne donne que
@@ -73,14 +99,13 @@ export function sanitizeGame(payload, uploads = new Map()) {
       used.add(r.video);
       media = { video, videoKey: randomToken() };
     } else if (!text) continue;
-    const isText = !isPhoto && !isVideo;
-    const prev = isText && r.previous && typeof r.previous === 'object' ? r.previous : null;
     rounds.push({
       kind: isPhoto ? 'photo' : isVideo ? 'video' : 'text',
       author,
       text,
       ...media,
-      previous: prev && str(prev.author, LIMITS.name) ? { author: str(prev.author, LIMITS.name), text: str(prev.text, LIMITS.context) } : null,
+      before: contextLines(r.before, LIMITS.before),
+      after: contextLines(r.after, LIMITS.after).map((line, k) => (r.after[k]?.reacted === true ? { ...line, reacted: true, delayMs: ms(r.after[k].delayMs) } : line)),
       reactions: (Array.isArray(r.reactions) ? r.reactions : [])
         .slice(0, LIMITS.reactions)
         .map((x) => ({ actor: str(x?.actor, LIMITS.name), emoji: str(x?.emoji, LIMITS.emoji) }))
@@ -90,7 +115,7 @@ export function sanitizeGame(payload, uploads = new Map()) {
         .map((x) => ({
           author: str(x?.author, LIMITS.name),
           text: str(x?.text, LIMITS.laughText),
-          delayMs: Number.isFinite(x?.delayMs) ? Math.max(0, Math.round(x.delayMs)) : 0,
+          delayMs: ms(x?.delayMs),
         }))
         .filter((x) => x.author && x.text),
     });
@@ -156,7 +181,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
             text: round.text,
             photo: round.photo ? `/photo/${room.code}/${round.photoKey}` : null,
             video: round.video ? `/video/${room.code}/${round.videoKey}` : null,
-            previous: round.previous,
+            before: room.phase === 'vote' ? maskContext(round.before, round.author) : round.before,
             choices: room.participants,
             myVote: room.votes.get(viewerId)?.choice ?? null,
             timeLeftMs: room.phase === 'vote' ? Math.max(0, room.deadline - Date.now()) : 0,
@@ -170,6 +195,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
               author: round.author,
               reactions: round.reactions,
               laughs: round.laughs,
+              after: round.after,
               votes: Object.fromEntries(room.votes),
               nextInMs: Math.max(0, room.nextAt - Date.now()),
             }

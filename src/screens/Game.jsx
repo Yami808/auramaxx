@@ -53,6 +53,20 @@ function RoundVideo({ src, sound, setSound }) {
   );
 }
 
+// Messages autour de la manche. Pendant le vote, les noms d'avant sont masqués par le serveur (« ??? », « A », « B »…).
+function Thread({ lines }) {
+  return (
+    <div className="context small">
+      {lines.map((l, k) => (
+        <div key={k} className={['line', l.mystery && 'mystery', l.reacted && 'reacted'].filter(Boolean).join(' ')}>
+          <b>{l.author}</b> {l.text}
+          {l.reacted && <span className="muted"> · {delay(l.delayMs)}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Scoreboard({ room, me }) {
   const sorted = [...room.players].sort((a, b) => b.score - a.score);
   return (
@@ -122,17 +136,19 @@ export default function Game({ room, me, actions }) {
       {room.phase === 'vote' && <Countdown room={room} />}
 
       <div className="card stack">
-        {round.previous && (
-          <div className="context small">
-            <b>{round.previous.author}</b> {round.previous.text}
-          </div>
-        )}
+        {round.before?.length > 0 && <Thread lines={round.before} />}
         {round.photo && <img className="round-photo" src={round.photo} alt="" />}
         {round.video && <RoundVideo key={round.video} src={round.video} sound={sound} setSound={setSound} />}
-        {round.text && <p className="quote">{round.text}</p>}
-        {reveal && (reveal.reactions.length > 0 || reveal.laughs.length > 0) && (
+        {round.text && (
+          <p className="quote">
+            {reveal && <b className="quote-author">{reveal.author}</b>}
+            {round.text}
+          </p>
+        )}
+        {reveal && reveal.reactions.length > 0 && <div className="reacts small">{reveal.reactions.map((r) => r.emoji).join(' ')}</div>}
+        {reveal?.after?.length > 0 && <Thread lines={reveal.after} />}
+        {reveal && reveal.laughs.length > 0 && (
           <div className="reacts small">
-            {reveal.reactions.length > 0 && <span>{reveal.reactions.map((r) => r.emoji).join(' ')}</span>}
             {reveal.laughs.map((l) => (
               <span key={l.author}>
                 <b>{l.author}</b> {l.text} <span className="muted">· {delay(l.delayMs)}</span>
