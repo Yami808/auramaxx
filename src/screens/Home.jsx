@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useT } from '../i18n.js';
 import ExportGuide, { APPS, AppGlyph } from './ExportGuide.jsx';
 import Import from './Import.jsx';
 
 const PLATFORM = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger' };
 
 export function ConvSummary({ conv, analysis }) {
+  const t = useT();
   return (
     <div className="card stack">
       <div className="row">
@@ -14,22 +16,22 @@ export function ConvSummary({ conv, analysis }) {
       <div className={`stats${[analysis.photos, analysis.videos].filter(Boolean).length === 1 ? '' : analysis.photos ? ' stats-4' : ' stats-2'}`}>
         <div>
           <b>{conv.participants.length}</b>
-          <span>participants</span>
+          <span>{t('stats.participants')}</span>
         </div>
         <div>
           <b>{analysis.texts}</b>
-          <span>messages</span>
+          <span>{t('stats.messages')}</span>
         </div>
         {analysis.photos > 0 && (
           <div>
             <b>{analysis.photos}</b>
-            <span>photos</span>
+            <span>{t('stats.photos')}</span>
           </div>
         )}
         {analysis.videos > 0 && (
           <div>
             <b>{analysis.videos}</b>
-            <span>vidéos</span>
+            <span>{t('stats.videos')}</span>
           </div>
         )}
       </div>
@@ -38,6 +40,7 @@ export function ConvSummary({ conv, analysis }) {
 }
 
 function NameForm({ name, label, onSubmit }) {
+  const t = useT();
   const [value, setValue] = useState(name);
   const [busy, setBusy] = useState(false);
   const clean = value.trim();
@@ -54,7 +57,7 @@ function NameForm({ name, label, onSubmit }) {
     >
       <input
         className="input"
-        placeholder="Prénom"
+        placeholder={t('home.name')}
         maxLength={20}
         autoFocus
         value={value}
@@ -68,6 +71,7 @@ function NameForm({ name, label, onSubmit }) {
 }
 
 export default function Home({ conv, analysis, onImport, joinCode, setJoinCode, name, error, clearError, actions }) {
+  const t = useT();
   const [code, setCode] = useState('');
   const [guide, setGuide] = useState(null); // appli dont on affiche le tutoriel d'export
 
@@ -76,9 +80,9 @@ export default function Home({ conv, analysis, onImport, joinCode, setJoinCode, 
       <div className="stack">
         <ConvSummary conv={conv} analysis={analysis} />
         {error && <div className="error">{error}</div>}
-        <NameForm name={name} label="Créer le salon" onSubmit={actions.create} />
+        <NameForm name={name} label={t('home.create')} onSubmit={actions.create} />
         <button type="button" className="btn btn-ghost" onClick={() => onImport(null)}>
-          Changer de fichier
+          {t('home.changeFile')}
         </button>
       </div>
     );
@@ -89,7 +93,7 @@ export default function Home({ conv, analysis, onImport, joinCode, setJoinCode, 
       <div className="stack">
         <div className="room-code center">{joinCode}</div>
         {error && <div className="error">{error}</div>}
-        <NameForm name={name} label="Rejoindre" onSubmit={(n) => actions.join(joinCode, n)} />
+        <NameForm name={name} label={t('home.join')} onSubmit={(n) => actions.join(joinCode, n)} />
         <button
           type="button"
           className="btn btn-ghost"
@@ -99,7 +103,7 @@ export default function Home({ conv, analysis, onImport, joinCode, setJoinCode, 
             history.replaceState(null, '', '/');
           }}
         >
-          Retour
+          {t('back')}
         </button>
       </div>
     );
@@ -147,7 +151,7 @@ export default function Home({ conv, analysis, onImport, joinCode, setJoinCode, 
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
         />
         <button type="submit" className="btn btn-secondary" disabled={!valid}>
-          Rejoindre
+          {t('home.join')}
         </button>
       </form>
     </div>

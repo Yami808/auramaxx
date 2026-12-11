@@ -72,6 +72,9 @@ export function maskContext(lines, author) {
 // Nettoie ce que l'hôte envoie au lancement : on ne fait jamais confiance au client.
 // Les vidéos ont été envoyées avant, une par une (game:video) : une manche vidéo ne donne que
 // l'identifiant reçu alors, retrouvé dans `uploads` (chaque vidéo ne sert qu'une fois).
+// Messagerie d'origine, pour afficher les messages à ses couleurs.
+export const PLATFORMS = ['whatsapp', 'instagram', 'messenger'];
+
 export function sanitizeGame(payload, uploads = new Map()) {
   if (!payload || !Array.isArray(payload.participants) || !Array.isArray(payload.rounds)) return null;
   const participants = [...new Set(payload.participants.slice(0, LIMITS.participants).map((p) => str(p, LIMITS.name)).filter(Boolean))];
@@ -120,7 +123,8 @@ export function sanitizeGame(payload, uploads = new Map()) {
         .filter((x) => x.author && x.text),
     });
   }
-  return rounds.length ? { participants, rounds } : null;
+  const platform = PLATFORMS.includes(payload.platform) ? payload.platform : null;
+  return rounds.length ? { platform, participants, rounds } : null;
 }
 
 export function cleanName(name) {
@@ -166,6 +170,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
       code: room.code,
       hostId: room.hostId,
       phase: room.phase, // lobby | vote | reveal | ended
+      platform: room.platform,
       players: [...room.players.values()].map((p) => ({
         id: p.id,
         name: p.name,
@@ -244,6 +249,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
   // ---- Déroulé ----
 
   function startGame(room, game) {
+    room.platform = game.platform;
     room.participants = game.participants;
     room.rounds = game.rounds;
     room.index = -1;
@@ -378,6 +384,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
         hostId: null,
         phase: 'lobby',
         players: new Map(),
+        platform: null,
         participants: [],
         rounds: [],
         uploads: new Map(), // vidéos envoyées par l'hôte pour la partie qu'il va lancer

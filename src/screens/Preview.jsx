@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Chat, Message } from '../chat.jsx';
+import { formatDelay, useT } from '../i18n.js';
 import { bestCandidates, scoreConversation } from '../lib/score.js';
 
 const PLATFORM = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger' };
 
-function delay(ms) {
-  const s = Math.round(ms / 1000);
-  return s < 60 ? `${s} s` : `${Math.round(s / 60)} min`;
-}
-
 // Aperçu solo : participants, nombre de messages et photos retenus, puis classement des meilleurs.
 export default function Preview({ conv, onReset }) {
+  const t = useT();
   const best = useMemo(() => bestCandidates(scoreConversation(conv)), [conv]);
   const texts = best.filter((b) => b.kind === 'text').length;
   const photos = best.filter((b) => b.kind === 'photo').length;
@@ -35,10 +33,10 @@ export default function Preview({ conv, onReset }) {
           {conv.title && <span className="tag">{PLATFORM[conv.platform]}</span>}
         </div>
         <div className={`stats${videos > 0 ? ' stats-4' : ''}`}>
-          <div><b>{conv.participants.length}</b><span>participants</span></div>
-          <div><b>{texts}</b><span>messages</span></div>
-          <div><b>{photos}</b><span>photos</span></div>
-          {videos > 0 && <div><b>{videos}</b><span>vidéos</span></div>}
+          <div><b>{conv.participants.length}</b><span>{t('stats.participants')}</span></div>
+          <div><b>{texts}</b><span>{t('stats.messages')}</span></div>
+          <div><b>{photos}</b><span>{t('stats.photos')}</span></div>
+          {videos > 0 && <div><b>{videos}</b><span>{t('stats.videos')}</span></div>}
         </div>
         <ul className="players">
           {conv.participants.map((p) => (
@@ -52,51 +50,52 @@ export default function Preview({ conv, onReset }) {
 
       <ol className="messages">
         {best.map((b, rank) => (
-          <li key={b.message.id} className="card">
+          <li key={b.message.id}>
             <div className="row small">
               <span className="muted">#{rank + 1}</span>
               <span className="score">{b.score}</span>
             </div>
-            {b.before.length > 0 && (
-              <div className="context small">
-                {b.before.map((l) => (
-                  <div key={l.index}>
-                    <b>{l.author}</b> {l.text}
-                  </div>
-                ))}
-              </div>
-            )}
-            <div>
-              <b>{b.message.author}</b>
-            </div>
-            {urls[b.message.id] && b.kind === 'photo' && <img src={urls[b.message.id]} alt="" />}
-            {urls[b.message.id] && b.kind === 'video' && <video src={urls[b.message.id]} controls muted loop playsInline />}
-            {b.message.text && <p>{b.message.text}</p>}
-            {b.after.length > 0 && (
-              <div className="context small">
-                {b.after.map((l) => (
-                  <div key={l.index} className={b.laughs.some((x) => x.index === l.index) ? 'reacted' : ''}>
-                    <b>{l.author}</b> {l.text}
-                  </div>
-                ))}
-              </div>
-            )}
-            {(b.reactions.length > 0 || b.laughs.length > 0) && (
-              <div className="reacts small">
-                {b.reactions.length > 0 && <span>{b.reactions.map((r) => r.emoji).join(' ')}</span>}
-                {b.laughs.map((l) => (
-                  <span key={l.author}>
-                    <b>{l.author}</b> {l.text} <span className="muted">· {delay(l.delayMs)}</span>
-                  </span>
-                ))}
-              </div>
-            )}
+            <Chat platform={conv.platform}>
+              {b.before.map((l) => (
+                <Message key={l.index} platform={conv.platform} author={l.author}>
+                  <p className="msg-text">{l.text}</p>
+                </Message>
+              ))}
+              <Message
+                platform={conv.platform}
+                main
+                author={b.message.author}
+                media={!!urls[b.message.id]}
+                reactions={b.reactions.map((r) => r.emoji)}
+              >
+                {urls[b.message.id] && b.kind === 'photo' && <img src={urls[b.message.id]} alt="" />}
+                {urls[b.message.id] && b.kind === 'video' && <video src={urls[b.message.id]} controls muted loop playsInline />}
+                {b.message.text && <p className="msg-text">{b.message.text}</p>}
+              </Message>
+              {b.after.map((l) => {
+                const laugh = b.laughs.find((x) => x.index === l.index);
+                return (
+                  <Message key={l.index} platform={conv.platform} author={l.author} reacted={!!laugh} meta={laugh ? formatDelay(t, laugh.delayMs) : null}>
+                    <p className="msg-text">{l.text}</p>
+                  </Message>
+                );
+              })}
+              {b.laughs.length > 0 && (
+                <div className="chat-laughs">
+                  {b.laughs.map((l) => (
+                    <span key={l.author}>
+                      <b>{l.author}</b> {l.text} · {formatDelay(t, l.delayMs)}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </Chat>
           </li>
         ))}
       </ol>
 
       <button type="button" className="btn btn-secondary" onClick={onReset}>
-        Changer de fichier
+        {t('home.changeFile')}
       </button>
     </div>
   );

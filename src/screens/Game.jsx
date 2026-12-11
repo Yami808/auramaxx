@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Chat, Message } from '../chat.jsx';
+import { formatDelay, useT } from '../i18n.js';
 
 function useNow(intervalMs = 200) {
   const [now, setNow] = useState(Date.now());
@@ -9,30 +11,28 @@ function useNow(intervalMs = 200) {
   return now;
 }
 
-function delay(ms) {
-  const s = Math.round(ms / 1000);
-  return s < 60 ? `${s} s` : `${Math.round(s / 60)} min`;
-}
-
 function Countdown({ room }) {
+  const t = useT();
   const now = useNow();
   const left = Math.max(0, room.deadline - now);
   return (
     <div className="timer">
       <div className="timer-bar" style={{ width: `${(left / room.round.durationMs) * 100}%` }} />
-      <span>{Math.ceil(left / 1000)} s</span>
+      <span>{t('time.s', { n: Math.ceil(left / 1000) })}</span>
     </div>
   );
 }
 
 function NextIn({ room }) {
+  const t = useT();
   const now = useNow();
   const s = Math.ceil(Math.max(0, room.nextAt - now) / 1000);
-  return <span className="muted small">{s} s</span>;
+  return <span className="muted small">{t('time.s', { n: s })}</span>;
 }
 
 // Vidéo de la manche : en boucle, sans son au départ (sinon le navigateur bloque la lecture automatique).
 function RoundVideo({ src, sound, setSound }) {
+  const t = useT();
   const ref = useRef(null);
   useEffect(() => {
     const video = ref.current;
@@ -47,27 +47,31 @@ function RoundVideo({ src, sound, setSound }) {
     <div className="round-video">
       <video ref={ref} className="round-photo" src={src} autoPlay loop muted playsInline preload="auto" />
       <button type="button" className="sound" onClick={() => setSound(!sound)}>
-        {sound ? '🔇 Couper le son' : '🔊 Activer le son'}
+        {sound ? t('game.soundOff') : t('game.soundOn')}
       </button>
     </div>
   );
 }
 
 // Messages autour de la manche. Pendant le vote, les noms d'avant sont masqués par le serveur (« ??? », « A », « B »…).
-function Thread({ lines }) {
-  return (
-    <div className="context small">
-      {lines.map((l, k) => (
-        <div key={k} className={['line', l.mystery && 'mystery', l.reacted && 'reacted'].filter(Boolean).join(' ')}>
-          <b>{l.author}</b> {l.text}
-          {l.reacted && <span className="muted"> · {delay(l.delayMs)}</span>}
-        </div>
-      ))}
-    </div>
-  );
+function Thread({ platform, lines, prefix }) {
+  const t = useT();
+  return lines.map((l, k) => (
+    <Message
+      key={`${prefix}${k}`}
+      platform={platform}
+      author={l.author}
+      mystery={l.mystery}
+      reacted={l.reacted}
+      meta={l.reacted ? formatDelay(t, l.delayMs) : null}
+    >
+      <p className="msg-text">{l.text}</p>
+    </Message>
+  ));
 }
 
 function Scoreboard({ room, me }) {
+  const t = useT();
   const sorted = [...room.players].sort((a, b) => b.score - a.score);
   return (
     <ol className="players scoreboard">
@@ -76,7 +80,7 @@ function Scoreboard({ room, me }) {
           <span className="rank">{i + 1}</span>
           <span className="grow">
             {p.name}
-            {p.id === me && <span className="muted"> (toi)</span>}
+            {p.id === me && <span className="muted"> {t('you')}</span>}
           </span>
           <b>{p.score}</b>
         </li>
@@ -86,6 +90,7 @@ function Scoreboard({ room, me }) {
 }
 
 function Ended({ room, me, actions }) {
+  const t = useT();
   const isHost = room.hostId === me;
   const winner = [...room.players].sort((a, b) => b.score - a.score)[0];
   return (
@@ -101,17 +106,18 @@ function Ended({ room, me, actions }) {
       </div>
       {isHost && (
         <button type="button" className="btn" onClick={actions.lobby}>
-          Rejouer
+          {t('game.replay')}
         </button>
       )}
       <button type="button" className="btn btn-ghost" onClick={actions.leave}>
-        Quitter
+        {t('leave')}
       </button>
     </div>
   );
 }
 
 export default function Game({ room, me, actions }) {
+  const t = useT();
   // Le choix du son vaut pour toutes les vidéos de la partie.
   const [sound, setSound] = useState(false);
   if (room.phase === 'ended') return <Ended room={room} me={me} actions={actions} />;
@@ -130,33 +136,36 @@ export default function Game({ room, me, actions }) {
         <span>
           {room.roundIndex + 1} / {room.roundCount}
         </span>
-        <span>{self?.score ?? 0} pts</span>
+        <span>{t('game.pts', { n: self?.score ?? 0 })}</span>
       </div>
 
       {room.phase === 'vote' && <Countdown room={room} />}
 
-      <div className="card stack">
-        {round.before?.length > 0 && <Thread lines={round.before} />}
-        {round.photo && <img className="round-photo" src={round.photo} alt="" />}
-        {round.video && <RoundVideo key={round.video} src={round.video} sound={sound} setSound={setSound} />}
-        {round.text && (
-          <p className="quote">
-            {reveal && <b className="quote-author">{reveal.author}</b>}
-            {round.text}
-          </p>
-        )}
-        {reveal && reveal.reactions.length > 0 && <div className="reacts small">{reveal.reactions.map((r) => r.emoji).join(' ')}</div>}
-        {reveal?.after?.length > 0 && <Thread lines={reveal.after} />}
+      <Chat platform={room.platform}>
+        {round.before?.length > 0 && <Thread platform={room.platform} lines={round.before} prefix="b" />}
+        <Message
+          platform={room.platform}
+          main
+          author={reveal ? reveal.author : '???'}
+          mystery={!reveal}
+          media={!!(round.photo || round.video)}
+          reactions={reveal?.reactions.map((r) => r.emoji)}
+        >
+          {round.photo && <img className="round-photo" src={round.photo} alt="" />}
+          {round.video && <RoundVideo key={round.video} src={round.video} sound={sound} setSound={setSound} />}
+          {round.text && <p className="msg-text">{round.text}</p>}
+        </Message>
+        {reveal?.after?.length > 0 && <Thread platform={room.platform} lines={reveal.after} prefix="a" />}
         {reveal && reveal.laughs.length > 0 && (
-          <div className="reacts small">
+          <div className="chat-laughs">
             {reveal.laughs.map((l) => (
               <span key={l.author}>
-                <b>{l.author}</b> {l.text} <span className="muted">· {delay(l.delayMs)}</span>
+                <b>{l.author}</b> {l.text} · {formatDelay(t, l.delayMs)}
               </span>
             ))}
           </div>
         )}
-      </div>
+      </Chat>
 
       <div className="choices">
         {round.choices.map((c) => {
@@ -196,7 +205,7 @@ export default function Game({ room, me, actions }) {
 
       {reveal && (
         <>
-          <p className="center points">{reveal.votes[me]?.points ? `+${reveal.votes[me].points}` : 'Raté'}</p>
+          <p className="center points">{reveal.votes[me]?.points ? `+${reveal.votes[me].points}` : t('game.missed')}</p>
           <div className="card">
             <Scoreboard room={room} me={me} />
           </div>
@@ -204,7 +213,7 @@ export default function Game({ room, me, actions }) {
             <NextIn room={room} />
             {isHost && (
               <button type="button" className="btn btn-secondary btn-inline" onClick={actions.next}>
-                Suivant
+                {t('game.next')}
               </button>
             )}
           </div>
@@ -215,11 +224,11 @@ export default function Game({ room, me, actions }) {
         type="button"
         className="btn btn-ghost"
         onClick={() => {
-          if (isHost && !confirm('Quitter ferme le salon pour tout le monde. Continuer ?')) return;
+          if (isHost && !confirm(t('game.leaveConfirm'))) return;
           actions.leave();
         }}
       >
-        Quitter
+        {t('leave')}
       </button>
     </div>
   );

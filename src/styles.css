@@ -1,4 +1,5 @@
-:root {
+:root,
+[data-theme='aura'] {
   --bg: #121212;
   --card: #1e1e1e;
   --card-2: #2a2a2a;
@@ -10,6 +11,66 @@
   --ko: #f15e6c;
   --radius: 12px;
   color-scheme: dark;
+}
+[data-theme='neon'] {
+  --bg: #110c1d;
+  --card: #1c1530;
+  --card-2: #2c2147;
+  --text: #f6f0ff;
+  --muted: #a99cc4;
+  --accent: #ff4fd8;
+  --on-accent: #1a0b24;
+  --ok: #3ddc97;
+  --ko: #ff6b81;
+  color-scheme: dark;
+}
+[data-theme='ocean'] {
+  --bg: #0b1622;
+  --card: #122233;
+  --card-2: #1b3047;
+  --text: #eef6ff;
+  --muted: #93a9bf;
+  --accent: #3dd6f5;
+  --on-accent: #06202b;
+  --ok: #4ee38f;
+  --ko: #ff6b7a;
+  color-scheme: dark;
+}
+[data-theme='ember'] {
+  --bg: #1a100c;
+  --card: #261813;
+  --card-2: #38241c;
+  --text: #fff4ee;
+  --muted: #bfa498;
+  --accent: #ff7a3d;
+  --on-accent: #1f0d05;
+  --ok: #5bd88f;
+  --ko: #ff5c6c;
+  color-scheme: dark;
+}
+[data-theme='cream'] {
+  --bg: #f6f2ea;
+  --card: #ffffff;
+  --card-2: #ebe4d6;
+  --text: #2a2420;
+  --muted: #7c7166;
+  --accent: #e8590c;
+  --on-accent: #ffffff;
+  --ok: #1f9d55;
+  --ko: #d63a4a;
+  color-scheme: light;
+}
+[data-theme='candy'] {
+  --bg: #fff0f5;
+  --card: #ffffff;
+  --card-2: #fbd9e6;
+  --text: #3a1d2b;
+  --muted: #8f6377;
+  --accent: #d6336c;
+  --on-accent: #ffffff;
+  --ok: #1f9d55;
+  --ko: #c92a3a;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -26,7 +87,7 @@ h1, h2 { margin: 0; line-height: 1.2; }
 h2 { font-size: 1.2rem; }
 p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.app { max-width: 480px; margin: 0 auto; padding: 16px 16px 48px; }
+.app { max-width: 480px; margin: 0 auto; padding: 16px 16px 88px; }
 .topbar { display: flex; justify-content: center; padding: 8px 0 20px; }
 .logo { font-weight: 900; font-size: 1.6rem; letter-spacing: -0.5px; color: var(--accent); }
 
@@ -79,10 +140,6 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .choice:hover { border-color: var(--accent); }
 .players li { display: flex; align-items: center; gap: 12px; }
 .score { font-weight: 800; color: var(--accent); }
-.context { display: flex; flex-direction: column; gap: 3px; color: var(--muted); border-left: 3px solid var(--card-2); padding-left: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.context .mystery b, .context .reacted { color: var(--accent); }
-.context .reacted b { color: var(--text); }
-.reacts { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--card-2); padding-top: 6px; }
 
 .center { text-align: center; align-items: center; }
 .input {
@@ -108,8 +165,6 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .timer-bar { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width 0.2s linear; }
 .timer span { position: relative; display: block; text-align: center; font-weight: 700; line-height: 28px; font-size: 0.85rem; }
 
-.quote { font-size: 1.15rem; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
-.quote-author { display: block; color: var(--accent); font-size: 0.85rem; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
 .choice:disabled { cursor: default; }
 .choice:disabled:hover { border-color: var(--card-2); }
@@ -192,4 +247,134 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .one-conv span {
   display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px;
   background: var(--accent); color: var(--on-accent); font-size: 0.78rem; font-weight: 800;
+}
+
+/* Choix du thème (bas gauche) et de la langue (bas droite) */
+.picker { position: fixed; bottom: 14px; z-index: 10; }
+.picker-left { left: 14px; }
+.picker-right { right: 14px; }
+.picker-toggle {
+  display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 12px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--card-2));
+  background: color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter: blur(10px);
+  color: var(--text); font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); transition: transform 0.15s, border-color 0.15s;
+}
+.picker-toggle:hover { transform: translateY(-2px); border-color: var(--accent); }
+.theme-dots { display: flex; }
+.theme-dots span { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--card); margin-left: -5px; transition: margin 0.2s; }
+.theme-dots span:first-child { margin-left: 0; }
+.picker-toggle:hover .theme-dots span:not(:first-child), .picker.open .theme-dots span:not(:first-child) { margin-left: 1px; }
+.lang-code {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; flex-shrink: 0;
+}
+.picker-menu {
+  position: absolute; bottom: calc(100% + 8px); min-width: 180px; margin: 0; padding: 6px; list-style: none;
+  background: var(--card); border: 1px solid var(--card-2); border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3); animation: picker-pop 0.16s ease-out;
+}
+.picker-left .picker-menu { left: 0; transform-origin: bottom left; }
+.picker-right .picker-menu { right: 0; transform-origin: bottom right; }
+.picker-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--text); font: inherit; font-weight: 500; font-size: 0.95rem; text-align: left; cursor: pointer;
+}
+.picker-menu button:hover { background: var(--card-2); }
+.picker-menu button.active { font-weight: 700; }
+.picker-menu button.active::after { content: '✓'; margin-left: auto; color: var(--accent); }
+/* Pastille du menu : moitié fond, moitié accent du thème */
+.theme-dot {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--dot-bg) 50%, var(--dot-accent) 50%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent);
+}
+@keyframes picker-pop { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
+
+/* Conversation aux couleurs de la messagerie d'origine (claire ou sombre selon le thème) */
+.chat {
+  --chat-bg: var(--card); --chat-in: var(--card-2); --chat-in-text: var(--text);
+  --chat-out: var(--accent); --chat-out-text: var(--on-accent);
+  --chat-meta: var(--muted); --chat-name: var(--muted); --chat-radius: 16px;
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 12px;
+  background: var(--chat-bg); color: var(--chat-in-text);
+  border: 1px solid var(--card-2); border-radius: var(--radius);
+}
+.msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 85%; min-width: 0; }
+.msg-author { margin: 4px 0 2px 12px; font-size: 0.75rem; font-weight: 600; color: var(--chat-name); }
+.bubble {
+  display: flex; flex-direction: column; gap: 2px; max-width: 100%; min-width: 0; padding: 7px 12px;
+  border-radius: var(--chat-radius); background: var(--chat-in); color: var(--chat-in-text);
+}
+.msg-text { font-size: 0.92rem; }
+.msg-reacted .msg-text { font-weight: 600; }
+.msg-main .bubble { background: var(--chat-out); color: var(--chat-out-text); }
+.msg-main .msg-text { font-size: 1.1rem; font-weight: 600; }
+.bubble.media { padding: 3px; }
+.bubble.media > .msg-author, .bubble.media > .msg-text, .bubble.media > .msg-meta { padding: 0 9px; }
+.bubble.media > .msg-text { padding-bottom: 5px; }
+.bubble.media > .msg-author { padding-top: 4px; }
+.bubble img, .bubble video { display: block; max-width: 100%; max-height: 60vh; border-radius: calc(var(--chat-radius) - 3px); }
+.bubble .round-photo { width: auto; background: none; }
+.msg-meta { align-self: flex-end; font-size: 0.7rem; color: var(--chat-meta); }
+.msg-main .msg-meta { color: inherit; }
+.msg-reactions {
+  position: relative; margin: -6px 0 0 10px; padding: 1px 7px; border-radius: 999px;
+  background: var(--chat-in); color: var(--chat-in-text); border: 2px solid var(--chat-bg); font-size: 0.8rem;
+}
+.chat .msg-author.mystery { color: var(--accent); }
+.chat-laughs {
+  display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--chat-meta) 30%, transparent); font-size: 0.85rem; color: var(--chat-meta);
+}
+.chat-laughs b { color: var(--chat-in-text); }
+
+/* WhatsApp : fond motif, bulles carrées en haut à gauche, noms colorés dans la bulle */
+.chat-whatsapp {
+  --chat-bg: #0b141a; --chat-in: #202c33; --chat-in-text: #e9edef; --chat-out: #005c4b; --chat-out-text: #e9edef;
+  --chat-meta: #8696a0; --chat-radius: 8px;
+  background-image: radial-gradient(color-mix(in srgb, var(--chat-meta) 16%, transparent) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+[data-scheme='light'] .chat-whatsapp {
+  --chat-bg: #efeae2; --chat-in: #ffffff; --chat-in-text: #111b21; --chat-out: #d9fdd3; --chat-out-text: #111b21; --chat-meta: #667781;
+}
+.chat-whatsapp .bubble { border-top-left-radius: 0; box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13); }
+.chat-whatsapp .msg-author { margin: 0; font-size: 0.8rem; }
+.chat-whatsapp .msg-reactions { box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13); }
+.chat-whatsapp .name-0 { color: #53bdeb; }
+.chat-whatsapp .name-1 { color: #fc9775; }
+.chat-whatsapp .name-2 { color: #a5b337; }
+.chat-whatsapp .name-3 { color: #ff72a1; }
+.chat-whatsapp .name-4 { color: #06cf9c; }
+.chat-whatsapp .name-5 { color: #d88deb; }
+.chat-whatsapp .name-6 { color: #ffd279; }
+.chat-whatsapp .name-7 { color: #7f66ff; }
+[data-scheme='light'] .chat-whatsapp .name-0 { color: #1f7aec; }
+[data-scheme='light'] .chat-whatsapp .name-1 { color: #e26a3b; }
+[data-scheme='light'] .chat-whatsapp .name-2 { color: #6e8b00; }
+[data-scheme='light'] .chat-whatsapp .name-3 { color: #d3396d; }
+[data-scheme='light'] .chat-whatsapp .name-4 { color: #008069; }
+[data-scheme='light'] .chat-whatsapp .name-5 { color: #a62c9d; }
+[data-scheme='light'] .chat-whatsapp .name-6 { color: #b86e00; }
+[data-scheme='light'] .chat-whatsapp .name-7 { color: #5e47de; }
+
+/* Instagram : bulles très arrondies, message envoyé en dégradé violet → bleu */
+.chat-instagram {
+  --chat-bg: #000000; --chat-in: #262626; --chat-in-text: #f5f5f5;
+  --chat-out: linear-gradient(135deg, #a033ff, #6b5bff 55%, #3797f0); --chat-out-text: #ffffff;
+  --chat-meta: #a8a8a8; --chat-name: #a8a8a8; --chat-radius: 22px;
+}
+[data-scheme='light'] .chat-instagram {
+  --chat-bg: #ffffff; --chat-in: #efefef; --chat-in-text: #000000; --chat-meta: #737373; --chat-name: #737373;
+}
+
+/* Messenger : bulles arrondies, message envoyé en bleu */
+.chat-messenger {
+  --chat-bg: #000000; --chat-in: #303030; --chat-in-text: #e4e6eb; --chat-out: #0084ff; --chat-out-text: #ffffff;
+  --chat-meta: #b0b3b8; --chat-name: #b0b3b8; --chat-radius: 18px;
+}
+[data-scheme='light'] .chat-messenger {
+  --chat-bg: #ffffff; --chat-in: #f0f0f0; --chat-in-text: #050505; --chat-meta: #65676b; --chat-name: #65676b;
 }

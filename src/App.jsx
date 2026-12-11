@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { DEFAULT_THEME, LangPicker, THEMES, ThemePicker } from './components.jsx';
+import { I18nContext, detectLang, makeT } from './i18n.js';
 import { analyze } from './lib/rounds.js';
 import Game from './screens/Game.jsx';
 import Home from './screens/Home.jsx';
@@ -8,15 +10,15 @@ import Preview from './screens/Preview.jsx';
 
 const SEAT_KEY = 'qadc_seat'; // { code, token } pour retrouver sa place après un rechargement
 const NAME_KEY = 'qadc_name';
+const THEME_KEY = 'auramaxx_theme';
+const LANG_KEY = 'auramaxx_lang';
 
-const ERRORS = {
-  noRoom: 'Salon introuvable.',
-  full: 'Salon complet.',
-  name: 'Choisis un prénom.',
-  tooMany: 'Trop de tentatives, réessaie dans une minute.',
-  invalid: 'Pas assez de messages pour lancer une partie.',
-  busy: 'Serveur saturé, réessaie dans quelques minutes.',
-  closed: 'Le salon a été fermé.',
+// Codes d'erreur renvoyés par le serveur (traduits par les clés « err.* »).
+const ERRORS = ['noRoom', 'full', 'name', 'tooMany', 'invalid', 'busy', 'closed'];
+const errorKey = (code, fallback) => `err.${ERRORS.includes(code) ? code : fallback}`;
+const readTheme = () => {
+  const stored = localStorage.getItem(THEME_KEY);
+  return THEMES.some((o) => o.id === stored) ? stored : DEFAULT_THEME;
 };
 
 const codeFromPath = () => location.pathname.match(/^\/r\/([A-Za-z0-9]{5})$/)?.[1]?.toUpperCase() ?? null;
@@ -33,11 +35,35 @@ export default function App() {
   const [conv, setConv] = useState(null); // conversation importée (hôte uniquement, reste dans le navigateur)
   const [room, setRoom] = useState(null);
   const [me, setMe] = useState(null);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null); // clé de traduction
+  const [theme, setTheme] = useState(readTheme);
+  const [lang, setLang] = useState(() => detectLang(localStorage.getItem(LANG_KEY)));
+  const t = useMemo(() => makeT(lang), [lang]);
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [joinCode, setJoinCode] = useState(codeFromPath);
   const socketRef = useRef(null);
   const analysis = useMemo(() => (conv ? analyze(conv) : null), [conv]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.scheme = THEMES.find((o) => o.id === theme)?.light ? 'light' : 'dark';
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const pickTheme = (value) => {
+    setTheme(value);
+    localStorage.setItem(THEME_KEY, value);
+  };
+
+  const pickLang = (value) => {
+    setLang(value);
+    localStorage.setItem(LANG_KEY, value);
+  };
 
   useEffect(() => {
     const socket = io();
@@ -54,7 +80,7 @@ export default function App() {
       setRoom(null);
       setMe(null);
       setJoinCode(null);
-      setError(ERRORS.closed);
+      setError('err.closed');
       goTo('/');
     });
     socket.on('connect', () => {
@@ -77,7 +103,7 @@ export default function App() {
     new Promise((resolve) => socketRef.current?.emit(event, payload, (res) => resolve(res ?? {})));
 
   const seated = (res) => {
-    if (res.error) return setError(ERRORS[res.error] ?? ERRORS.noRoom);
+    if (res.error) return setError(errorKey(res.error, 'noRoom'));
     sessionStorage.setItem(SEAT_KEY, JSON.stringify({ code: res.code, token: res.token }));
     setMe(res.playerId);
     setError(null);
@@ -110,7 +136,7 @@ export default function App() {
         if (up.ok) rounds.push({ ...round, video: up.id });
       }
       const res = await emit('game:start', { ...game, rounds });
-      setError(res.error ? (ERRORS[res.error] ?? ERRORS.invalid) : null);
+      setError(res.error ? errorKey(res.error, 'invalid') : null);
     },
     vote: (choice) => socketRef.current?.emit('game:vote', { choice }),
     next: () => socketRef.current?.emit('game:next'),
@@ -129,13 +155,14 @@ export default function App() {
   // Aperçu solo (vérification du choix des messages) : /?apercu
   const preview = new URLSearchParams(location.search).has('apercu');
 
+  const message = error && t(error);
   let screen;
   if (room && me) {
     screen =
       room.phase === 'lobby' ? (
-        <Lobby room={room} me={me} conv={conv} analysis={analysis} onImport={setConv} actions={actions} error={error} />
+        <Lobby room={room} me={me} conv={conv} analysis={analysis} onImport={setConv} actions={actions} error={message} />
       ) : (
-        <Game room={room} me={me} conv={conv} analysis={analysis} onImport={setConv} actions={actions} error={error} />
+        <Game room={room} me={me} conv={conv} analysis={analysis} onImport={setConv} actions={actions} error={message} />
       );
   } else if (preview && conv) {
     screen = <Preview conv={conv} onReset={() => setConv(null)} />;
@@ -148,7 +175,7 @@ export default function App() {
         joinCode={joinCode}
         setJoinCode={setJoinCode}
         name={name}
-        error={error}
+        error={message}
         clearError={() => setError(null)}
         actions={actions}
       />
@@ -156,11 +183,15 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <span className="logo">Auramaxx</span>
-      </header>
-      <main>{screen}</main>
-    </div>
+    <I18nContext.Provider value={t}>
+      <div className="app">
+        <header className="topbar">
+          <span className="logo">Auramaxx</span>
+        </header>
+        <main>{screen}</main>
+        <ThemePicker value={theme} onChange={pickTheme} />
+        <LangPicker value={lang} onChange={pickLang} />
+      </div>
+    </I18nContext.Provider>
   );
 }

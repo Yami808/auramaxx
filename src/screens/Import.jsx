@@ -1,14 +1,14 @@
 import { useState } from 'react';
+import { useT } from '../i18n.js';
 import { openExportFromFiles } from '../lib/importer.js';
 
-const ERRORS = {
-  html: 'Export HTML détecté. Refais l’export en choisissant le format JSON.',
-  empty: 'Aucun message dans cette conversation.',
-  unknown: 'Format non reconnu.',
-};
+// Codes d'erreur de l'import (traduits par les clés « import.* »).
+const ERRORS = ['html', 'empty', 'unknown'];
+const errorKey = (e) => `import.${ERRORS.includes(e?.code) ? e.code : 'unknown'}`;
 
-export default function Import({ onLoaded, label = 'Importer une conversation', compact = false }) {
-  const [error, setError] = useState(null);
+export default function Import({ onLoaded, label, compact = false }) {
+  const t = useT();
+  const [error, setError] = useState(null); // clé de traduction
   const [busy, setBusy] = useState(false);
   const [choices, setChoices] = useState(null);
   const [drag, setDrag] = useState(false);
@@ -17,7 +17,7 @@ export default function Import({ onLoaded, label = 'Importer une conversation', 
     try {
       onLoaded(entry.load());
     } catch (e) {
-      setError(ERRORS[e.code] ?? ERRORS.unknown);
+      setError(errorKey(e));
     }
   };
 
@@ -32,7 +32,7 @@ export default function Import({ onLoaded, label = 'Importer une conversation', 
       else setChoices(list.sort((a, b) => (b.size ?? 0) - (a.size ?? 0)));
     } catch (e) {
       console.error(e);
-      setError(ERRORS[e.code] ?? ERRORS.unknown);
+      setError(errorKey(e));
     } finally {
       setBusy(false);
     }
@@ -42,7 +42,7 @@ export default function Import({ onLoaded, label = 'Importer une conversation', 
     return (
       <div className="stack">
         <div className="one-conv">
-          <span>1</span> conversation à choisir
+          <span>1</span> {t('import.pickOne')}
         </div>
         <ul className="list">
           {choices.map((c) => (
@@ -55,7 +55,7 @@ export default function Import({ onLoaded, label = 'Importer une conversation', 
           ))}
         </ul>
         <button type="button" className="btn btn-ghost" onClick={() => setChoices(null)}>
-          Retour
+          {t('back')}
         </button>
       </div>
     );
@@ -63,7 +63,7 @@ export default function Import({ onLoaded, label = 'Importer une conversation', 
 
   return (
     <div className="stack">
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{t(error)}</div>}
       <label
         className={`dropzone${compact ? ' dropzone-compact' : ''}${drag ? ' over' : ''}`}
         onDragOver={(e) => {
@@ -82,7 +82,7 @@ export default function Import({ onLoaded, label = 'Importer une conversation', 
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 16V4m-4 4 4-4 4 4M4 20h16" />
           </svg>
-          {busy ? '…' : label}
+          {busy ? '…' : (label ?? t('import.label'))}
           {!busy && <small>.zip · .txt · .json</small>}
         </span>
       </label>

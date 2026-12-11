@@ -47,6 +47,15 @@ describe('sanitizeGame', () => {
     expect(sanitizeGame({ participants: ['A', 'B'], rounds: [] })).toBeNull();
     expect(sanitizeGame(null)).toBeNull();
   });
+
+  it('garde la messagerie d’origine si elle est connue', () => {
+    const game = (platform) => sanitizeGame({ platform, participants: ['A', 'B'], rounds: [{ author: 'A', text: 'salut' }] });
+    expect(game('whatsapp').platform).toBe('whatsapp');
+    expect(game('instagram').platform).toBe('instagram');
+    expect(game('messenger').platform).toBe('messenger');
+    expect(game('telegram').platform).toBeNull();
+    expect(game(undefined).platform).toBeNull();
+  });
 });
 
 describe('salon', () => {

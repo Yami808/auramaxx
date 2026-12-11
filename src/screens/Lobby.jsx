@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '../i18n.js';
 import { compressPhoto } from '../lib/photos.js';
 import { DEFAULT_ROUNDS, MIN_ROUNDS, buildGame } from '../lib/rounds.js';
 import { checkVideo } from '../lib/videos.js';
@@ -6,15 +7,16 @@ import { ConvSummary } from './Home.jsx';
 import Import from './Import.jsx';
 
 export function Players({ room, me }) {
+  const t = useT();
   return (
     <ul className="players">
       {room.players.map((p) => (
         <li key={p.id} className={p.connected ? '' : 'offline'}>
           <span className="grow">
             {p.name}
-            {p.id === me && <span className="muted"> (toi)</span>}
+            {p.id === me && <span className="muted"> {t('you')}</span>}
           </span>
-          {p.id === room.hostId && <span className="tag">hôte</span>}
+          {p.id === room.hostId && <span className="tag">{t('host')}</span>}
         </li>
       ))}
     </ul>
@@ -23,6 +25,7 @@ export function Players({ room, me }) {
 
 // Réglages et lancement, pour l'hôte. S'il a rechargé la page, il doit réimporter la conversation.
 export function HostControls({ conv, analysis, onImport, onStart, label }) {
+  const t = useT();
   const [photos, setPhotos] = useState(true);
   const [videos, setVideos] = useState(true);
   const withPhotos = photos && !!analysis?.hasPhotos;
@@ -41,7 +44,7 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
       {max > min && (
         <label className="card setting">
           <span className="row">
-            <span>Manches</span>
+            <span>{t('lobby.rounds')}</span>
             <b>{rounds}</b>
           </span>
           <input type="range" min={min} max={max} value={rounds} onChange={(e) => setCount(Number(e.target.value))} />
@@ -49,15 +52,15 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
       )}
       {analysis.hasPhotos && (
         <label className="card setting toggle">
-          <span className="grow">Photos</span>
+          <span className="grow">{t('lobby.photos')}</span>
           <input type="checkbox" checked={photos} onChange={(e) => setPhotos(e.target.checked)} />
         </label>
       )}
       {analysis.hasVideos && (
         <label className="card setting toggle">
           <span className="grow">
-            Vidéos
-            <span className="muted small"> · 15 s et 5 Mo maximum</span>
+            {t('lobby.videos')}
+            <span className="muted small"> · {t('lobby.videoLimit')}</span>
           </span>
           <input type="checkbox" checked={videos} onChange={(e) => setVideos(e.target.checked)} />
         </label>
@@ -85,6 +88,7 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
 }
 
 export default function Lobby({ room, me, conv, analysis, onImport, actions, error }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const isHost = room.hostId === me;
   const link = `${location.origin}/r/${room.code}`;
@@ -104,7 +108,7 @@ export default function Lobby({ room, me, conv, analysis, onImport, actions, err
       <div className="card center stack">
         <div className="room-code">{room.code}</div>
         <button type="button" className="btn btn-ghost" onClick={copy}>
-          {copied ? 'Lien copié' : 'Copier le lien'}
+          {copied ? t('lobby.copied') : t('lobby.copy')}
         </button>
       </div>
 
@@ -115,13 +119,13 @@ export default function Lobby({ room, me, conv, analysis, onImport, actions, err
       {error && <div className="error">{error}</div>}
 
       {isHost ? (
-        <HostControls conv={conv} analysis={analysis} onImport={onImport} onStart={actions.start} label="Lancer" />
+        <HostControls conv={conv} analysis={analysis} onImport={onImport} onStart={actions.start} label={t('lobby.start')} />
       ) : (
-        <p className="center muted">En attente de l’hôte…</p>
+        <p className="center muted">{t('lobby.waiting')}</p>
       )}
 
       <button type="button" className="btn btn-ghost" onClick={actions.leave}>
-        Quitter
+        {t('leave')}
       </button>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '../i18n.js';
 import Import from './Import.jsx';
 
 // Petites icônes en trait, couleur héritée (currentColor).
@@ -66,41 +67,41 @@ export function AppGlyph({ id }) {
   );
 }
 
-// Étape : icône + chemin de menus (puces) et/ou choix à faire (bon / mauvais).
-const meta = (entry) => [
+// Étape : icône + chemin de menus (puces) et/ou choix à faire (bon / mauvais), dans la langue choisie.
+const meta = (t, entry) => [
   { icon: 'user', path: entry },
-  { icon: 'export', path: ['Vos informations et autorisations', 'Exporter vos informations', 'Créer une exportation', 'Exporter vers l’appareil'] },
+  { icon: 'export', path: [t('meta.yourInfo'), t('meta.exportInfo'), t('meta.createExport'), t('meta.toDevice')] },
   {
     icon: 'sliders',
     picks: [
-      { on: 'Messages', off: 'Tout' },
+      { on: t('meta.messages'), off: t('meta.all') },
       { on: 'JSON', off: 'HTML' },
-      { on: 'Depuis toujours' },
-      { on: 'Qualité des médias', note: 'au choix' },
+      { on: t('meta.allTime') },
+      { on: t('meta.mediaQuality'), note: t('meta.yourChoice') },
     ],
   },
-  { icon: 'bell', path: ['Notification Meta', 'Télécharger le .zip'] },
+  { icon: 'bell', path: [t('meta.notification'), t('meta.download')] },
 ];
 
 const GUIDES = {
-  whatsapp: {
+  whatsapp: (t) => ({
     variants: {
       iPhone: [
-        { icon: 'chat', path: ['Discussion', 'Nom du groupe'] },
-        { icon: 'share', path: ['Exporter la discussion'] },
-        { icon: 'photo', picks: [{ on: 'Joindre les médias', off: 'Sans médias' }] },
-        { icon: 'folder', path: ['Enregistrer dans Fichiers', 'puis ici : Fichiers › le .zip'] },
+        { icon: 'chat', path: [t('wa.chats'), t('wa.group')] },
+        { icon: 'share', path: [t('wa.export')] },
+        { icon: 'photo', picks: [{ on: t('wa.attach'), off: t('wa.noMedia') }] },
+        { icon: 'folder', path: [t('wa.saveFiles'), t('wa.thenHere')] },
       ],
       Android: [
-        { icon: 'chat', path: ['Discussion'] },
-        { icon: 'dots', path: ['⋮', 'Plus', 'Exporter la discussion'] },
-        { icon: 'photo', picks: [{ on: 'Inclure les médias', off: 'Sans médias' }] },
-        { icon: 'folder', path: ['Enregistrer le .zip', 'Drive, Fichiers…'] },
+        { icon: 'chat', path: [t('wa.chats')] },
+        { icon: 'dots', path: ['⋮', t('wa.more'), t('wa.export')] },
+        { icon: 'photo', picks: [{ on: t('wa.include'), off: t('wa.noMedia') }] },
+        { icon: 'folder', path: [t('wa.saveZip'), t('wa.where')] },
       ],
     },
-  },
-  instagram: { steps: meta(['Profil', '☰', 'Espace Comptes']) },
-  messenger: { steps: meta(['☰', '⚙', 'Espace Comptes']) },
+  }),
+  instagram: (t) => ({ steps: meta(t, [t('meta.profile'), '☰', t('meta.accounts')]) }),
+  messenger: (t) => ({ steps: meta(t, ['☰', '⚙', t('meta.accounts')]) }),
 };
 
 function Step({ n, step }) {
@@ -137,7 +138,8 @@ function Step({ n, step }) {
 }
 
 export default function ExportGuide({ app, onBack, onLoaded }) {
-  const guide = GUIDES[app];
+  const t = useT();
+  const guide = GUIDES[app](t);
   const variants = guide.variants ? Object.keys(guide.variants) : null;
   const [variant, setVariant] = useState(() =>
     variants ? (/android/i.test(navigator.userAgent) ? 'Android' : variants[0]) : null,
@@ -147,7 +149,7 @@ export default function ExportGuide({ app, onBack, onLoaded }) {
   return (
     <div className="stack">
       <div className="guide-head">
-        <button type="button" className="back" onClick={onBack} aria-label="Retour">
+        <button type="button" className="back" onClick={onBack} aria-label={t('back')}>
           ‹
         </button>
         <AppGlyph id={app} />
@@ -171,10 +173,10 @@ export default function ExportGuide({ app, onBack, onLoaded }) {
       </ol>
 
       <div className="one-conv">
-        <span>1</span> conversation par partie
+        <span>1</span> {t('guide.onePerGame')}
       </div>
 
-      <Import onLoaded={onLoaded} label={app === 'whatsapp' ? 'Importer le .zip' : 'Importer le .zip Meta'} />
+      <Import onLoaded={onLoaded} label={t(app === 'whatsapp' ? 'guide.importZip' : 'guide.importMeta')} />
     </div>
   );
 }

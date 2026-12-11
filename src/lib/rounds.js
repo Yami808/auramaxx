@@ -92,6 +92,7 @@ export async function buildGame(conv, scored, { rounds: count, photos = true, vi
     }),
   );
   return {
+    platform: conv.platform,
     participants: conv.participants.map((p) => p.name).sort((a, b) => a.localeCompare(b, 'fr')),
     rounds: rounds.filter(Boolean),
   };
