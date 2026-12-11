@@ -12,6 +12,7 @@ export default function Preview({ conv, onReset }) {
   const texts = best.filter((b) => b.kind === 'text').length;
   const photos = best.filter((b) => b.kind === 'photo').length;
   const videos = best.filter((b) => b.kind === 'video').length;
+  const audios = best.filter((b) => b.kind === 'audio').length;
   const [urls, setUrls] = useState({});
 
   useEffect(() => {
@@ -33,11 +34,12 @@ export default function Preview({ conv, onReset }) {
           <h2>{conv.title ?? PLATFORM[conv.platform]}</h2>
           {conv.title && <span className="tag">{PLATFORM[conv.platform]}</span>}
         </div>
-        <div className={`stats${videos > 0 ? ' stats-4' : ''}`}>
+        <div className={`stats stats-${3 + [videos, audios].filter((n) => n > 0).length}`}>
           <div><b>{conv.participants.length}</b><span>{t('stats.participants')}</span></div>
           <div><b>{texts}</b><span>{t('stats.messages')}</span></div>
           <div><b>{photos}</b><span>{t('stats.photos')}</span></div>
           {videos > 0 && <div><b>{videos}</b><span>{t('stats.videos')}</span></div>}
+          {audios > 0 && <div><b>{audios}</b><span>{t('stats.audios')}</span></div>}
         </div>
         <ul className="players">
           {conv.participants.map((p) => (

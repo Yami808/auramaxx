@@ -13,7 +13,7 @@ export function ConvSummary({ conv, analysis }) {
         <h2 className="grow">{conv.title ?? PLATFORM[conv.platform]}</h2>
         {conv.title && <span className="tag">{PLATFORM[conv.platform]}</span>}
       </div>
-      <div className={`stats${[analysis.photos, analysis.videos].filter(Boolean).length === 1 ? '' : analysis.photos ? ' stats-4' : ' stats-2'}`}>
+      <div className={`stats stats-${2 + [analysis.photos, analysis.videos, analysis.audios].filter((n) => n > 0).length}`}>
         <div>
           <b>{conv.participants.length}</b>
           <span>{t('stats.participants')}</span>
@@ -32,6 +32,12 @@ export function ConvSummary({ conv, analysis }) {
           <div>
             <b>{analysis.videos}</b>
             <span>{t('stats.videos')}</span>
+          </div>
+        )}
+        {analysis.audios > 0 && (
+          <div>
+            <b>{analysis.audios}</b>
+            <span>{t('stats.audios')}</span>
           </div>
         )}
       </div>

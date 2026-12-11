@@ -154,6 +154,10 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .room-code { font-size: 3rem; font-weight: 900; letter-spacing: 0.25em; padding-left: 0.25em; }
 .stats-2 { grid-template-columns: repeat(2, 1fr); }
 .stats-4 { grid-template-columns: repeat(4, 1fr); }
+/* 5 cases : 3 en haut, 2 en bas, sur toute la largeur. */
+.stats-5 { grid-template-columns: repeat(6, 1fr); }
+.stats-5 > div { grid-column: span 2; }
+.stats-5 > div:nth-child(n + 4) { grid-column: span 3; }
 
 .players li.offline { opacity: 0.4; }
 .scoreboard .rank { width: 1.4em; color: var(--muted); font-weight: 700; }
