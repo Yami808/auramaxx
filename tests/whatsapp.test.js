@@ -107,6 +107,16 @@ describe('Variantes de lignes', () => {
     expect(plain.attachment).toBeUndefined();
   });
 
+  it('range vocaux, stickers et GIF présents dans le zip', () => {
+    const files = ['00000020-AUDIO-2024-11-16-14-59-22.opus', '00000024-STICKER-2024-11-16-19-20-21.webp', '00050582-GIF-2026-08-22-13-48-23.mp4', '00000025-STICKER-2024-11-16-19-21-00.was'];
+    const text = files.map((f, i) => `[16/11/2024 19:2${i}:00] Emen: \u200e<pièce jointe : ${f}>`).join('\n');
+    const [audio, sticker, gif, lottie] = parseWhatsApp(text, { files }).messages;
+    expect(audio).toMatchObject({ audio: files[0], attachment: { kind: 'audio', missing: false } });
+    expect(sticker).toMatchObject({ sticker: files[1], attachment: { kind: 'sticker' } });
+    expect(gif).toMatchObject({ video: files[2], attachment: { kind: 'gif' } });
+    expect(lottie.sticker).toBeUndefined(); // sticker animé .was : pas affichable, reste un libellé
+  });
+
   it('ligne Android système sans auteur', () => {
     const conv = parseWhatsApp('10/12/2026 21:34 - Max a quitté le groupe\n10/12/2026 21:35 - Lou: bye max');
     expect(conv.messages).toHaveLength(1);

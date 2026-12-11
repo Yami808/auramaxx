@@ -115,6 +115,7 @@ describe('salon', () => {
 
   it('sert les photos du contexte : celles d’avant pendant le vote, celles d’après à la révélation', async () => {
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(50)]);
+    const ogg = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(30)]);
     const host = player();
     const guest = player();
     const { code } = await host.emit('room:create', { name: 'Alice' });
@@ -122,7 +123,7 @@ describe('salon', () => {
     await host.until((s) => s.players.length === 2);
     const game = {
       participants: ['Alice', 'Bob'],
-      rounds: [{ author: 'Bob', text: 'mdr', before: [{ author: 'Bob', text: '', photo: jpeg }], after: [{ author: 'Alice', text: 'ptdr', photo: jpeg }] }],
+      rounds: [{ author: 'Bob', text: 'mdr', before: [{ author: 'Bob', text: '', photo: jpeg }, { author: 'Alice', text: '', audio: ogg }], after: [{ author: 'Alice', text: 'ptdr', photo: jpeg }] }],
     };
     expect((await host.emit('game:start', game)).ok).toBe(true);
     const vote = await guest.until((s) => s.phase === 'vote');
@@ -130,6 +131,11 @@ describe('salon', () => {
     expect(before).toMatchObject({ author: '???', text: '', mystery: true });
     expect(before.photo).toMatch(new RegExp(`^/photo/${code}/`));
     expect(handlers.getPhoto(code, before.photo.split('/').pop())).toEqual(jpeg);
+    const voice = vote.round.before[1];
+    expect(voice).toMatchObject({ author: 'A', text: '' });
+    expect(voice.audio).toMatch(new RegExp(`^/media/${code}/`));
+    expect(handlers.getContextMedia(code, voice.audio.split('/').pop())).toEqual({ data: ogg, type: 'audio/ogg' });
+    expect(handlers.getContextMedia(code, 'mauvaise-cle')).toBeNull();
     host.socket.emit('game:vote', { choice: 'Bob' });
     guest.socket.emit('game:vote', { choice: 'Bob' });
     const reveal = await host.until((s) => s.phase === 'reveal');
@@ -342,6 +348,49 @@ describe('photos du contexte', () => {
     expect(lines.filter((l) => l.photo)).toHaveLength(20);
     expect(lines.filter((l) => !l.photo).every((l) => l.text === '[photo]')).toBe(true);
   });
+});
+
+describe('autres médias du contexte', () => {
+  const base = { participants: ['Alice', 'Bob'] };
+  const png = (n = 10) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(n)]);
+  const ogg = (n = 10) => Buffer.concat([Buffer.from('OggS'), Buffer.alloc(n)]);
+
+  it('garde stickers PNG, vocaux Ogg et GIF MP4 ; les autres gardent leur libellé', () => {
+    const g = sanitizeGame({
+      ...base,
+      rounds: [
+        {
+          author: 'Bob',
+          text: 'mdr',
+          before: [
+            { author: 'Alice', text: '', sticker: png() },
+            { author: 'Bob', text: '', audio: ogg() },
+            { author: 'Alice', text: '', gif: mp4() },
+            { author: 'Alice', text: '', audio: Buffer.from('pas un vocal') },
+          ],
+          after: [{ author: 'Alice', text: '', sticker: png(100_000) }],
+        },
+      ],
+    });
+    const [r] = g.rounds;
+    expect(r.before.map((l) => [l.text, l.media?.kind ?? null])).toEqual([['', 'sticker'], ['', 'audio'], ['', 'gif'], ['[audio]', null]]);
+    expect(r.after[0]).toEqual({ author: 'Alice', text: '[sticker]' });
+  });
+
+  it('manches sticker (WebP ou PNG) et vocal : format, poids et nombre contrôlés', () => {
+    const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.alloc(20)]);
+    const rounds = [
+      { kind: 'sticker', author: 'Bob', text: '', sticker: webp },
+      { kind: 'sticker', author: 'Bob', text: '', sticker: png() },
+      { kind: 'sticker', author: 'Bob', text: '', sticker: Buffer.from('pas une image') },
+      ...Array.from({ length: 4 }, () => ({ kind: 'audio', author: 'Alice', text: '', audio: ogg() })),
+      { kind: 'audio', author: 'Alice', text: '', audio: ogg(400_000) },
+    ];
+    const g = sanitizeGame({ ...base, rounds });
+    expect(g.rounds.map((r) => r.kind)).toEqual(['sticker', 'sticker', 'audio', 'audio', 'audio']);
+    expect(g.rounds.map((r) => r.stickerType ?? null)).toEqual(['image/webp', 'image/png', null, null, null]);
+  });
+
 });
 
 describe('vidéos', () => {

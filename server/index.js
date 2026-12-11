@@ -30,9 +30,10 @@ const sameOrigin = (req) => {
   }
 };
 const io = new Server(server, {
-  // Plus gros message accepté : le lancement (textes, 15 photos de 450 Ko et 20 photos de contexte de 160 Ko)
+  // Plus gros message accepté : le lancement (textes, 15 photos de 450 Ko, 5 stickers de 500 Ko, 3 vocaux de 300 Ko,
+  // et pour le contexte 20 photos de 160 Ko, 20 stickers de 80 Ko, 10 vocaux de 300 Ko et 4 GIF ou vidéos de 1 Mo)
   // ou une vidéo de 5 Mo, envoyée seule (game:video). En repli HTTP (long polling), le binaire passe en base64 (+33 %).
-  maxHttpBufferSize: 14_000_000,
+  maxHttpBufferSize: 30_000_000,
   allowRequest: (req, cb) => cb(null, sameOrigin(req)),
 });
 // Derrière le proxy de Render (variable RENDER posée automatiquement) ou si TRUST_PROXY=1 :
@@ -78,6 +79,13 @@ app.get('/video/:code/:key', (req, res) => {
   const video = roomHandlers.getVideo(String(req.params.code), String(req.params.key));
   if (!video) return res.status(404).end();
   sendBuffer(req, res, video, 'video/mp4');
+});
+
+// Stickers et vocaux des manches, et médias des messages autour (stickers, vocaux, GIF, vidéos courtes).
+app.get('/media/:code/:key', (req, res) => {
+  const media = roomHandlers.getContextMedia(String(req.params.code), String(req.params.key));
+  if (!media) return res.status(404).end();
+  sendBuffer(req, res, media.data, media.type);
 });
 
 // En production (npm run build && npm start), le serveur sert aussi l'interface.

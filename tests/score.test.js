@@ -241,3 +241,44 @@ describe('choix des manches', () => {
     expect(pickRounds(scored, { rounds: 5 })).toHaveLength(3);
   });
 });
+
+describe('stickers et vocaux', () => {
+  const sticker = (author, sec) => msg(author, sec, '', { sticker: 's.webp', attachment: { kind: 'sticker' } });
+  const voice = (author, sec) => msg(author, sec, '', { audio: 'v.opus', attachment: { kind: 'audio' } });
+  const conv = (messages) => ({ messages });
+
+  it('un sticker ou un vocal peut servir de manche', () => {
+    expect(eligibility(sticker('A', 0))).toBe('sticker');
+    expect(eligibility(voice('A', 0))).toBe('audio');
+  });
+
+  it('un sticker-réponse compte comme petite réaction et laisse les rires à la blague', () => {
+    const list = [msg('A', 0, 'le chat a mangé mes clés'), sticker('B', 5), msg('C', 10, 'mdrrr'), msg('D', 12, 'ptdr')];
+    const [joke, reply] = scoreConversation(conv(list));
+    expect(joke.laughs.map((l) => l.author)).toEqual(['B', 'C', 'D']);
+    expect(joke.score).toBeGreaterThan(reply.score * 2);
+  });
+
+  it('un sticker envoyé seul qui fait rire est retenu', () => {
+    const list = [msg('A', 0, 'bon on se voit ce soir ?'), sticker('B', 600), msg('A', 605, 'mdrrr'), msg('C', 607, 'ptdrrr'), msg('D', 610, 'MDRRR')];
+    const s1 = scoreConversation(conv(list))[1];
+    expect(s1.kind).toBe('sticker');
+    expect(s1.hyped).toBe(true);
+  });
+
+  it('un vocal se suffit à lui-même : un rire franc suffit, comme une photo', () => {
+    const list = [voice('A', 0), msg('B', 5, 'MDRRRR')];
+    const [v] = scoreConversation(conv(list));
+    expect(v.kind).toBe('audio');
+    expect(v.hyped).toBe(true);
+  });
+
+  it('l’option vocaux et l’option photos (stickers) filtrent les manches', () => {
+    const list = [voice('A', 0), msg('B', 5, 'MDRRRR'), sticker('C', 900), msg('A', 905, 'mdrrr'), msg('B', 907, 'ptdrrr'), msg('D', 909, 'mdrrr')];
+    const scored = scoreConversation(conv(list));
+    const kinds = (o) => pickRounds(scored, { rounds: 5, random: seeded(), ...o }).map((r) => r.kind).sort();
+    expect(kinds({})).toEqual(['audio', 'sticker']);
+    expect(kinds({ audios: false })).toEqual(['sticker']);
+    expect(kinds({ photos: false })).toEqual(['audio']);
+  });
+});

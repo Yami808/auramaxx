@@ -3,7 +3,7 @@
 // your_facebook_activity/ selon les versions de l'export. <dossier> vaut inbox, et chez Facebook aussi
 // archived_threads, e2ee_cutover (historique d'avant le chiffrement de bout en bout), filtered_threads, message_requests.
 // Messenger ajoute un champ « type » : Generic, Share, Call, Subscribe (arrivée), Unsubscribe (départ).
-import { basename, isDisplayableImage, isPlayableVideo, kindOf, sortAndNumber } from './common.js';
+import { attachFile, basename, kindOf, sortAndNumber } from './common.js';
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true });
 
@@ -109,8 +109,7 @@ export function parseMeta(jsons, { files = [], platform = 'instagram' } = {}) {
         const path = resolve(item.uri);
         const kind = item.type === 'document' ? kindOf(item.uri ?? '') : item.type;
         const message = { ...base, text: i === 0 ? caption : '', attachment: { name: item.uri ? basename(item.uri) : null, kind, missing: !path } };
-        if (path && kind === 'image' && isDisplayableImage(path)) message.photo = path;
-        if (path && kind === 'video' && isPlayableVideo(path)) message.video = path;
+        attachFile(message, kind, path);
         messages.push(message);
       });
     }

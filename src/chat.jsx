@@ -1,5 +1,6 @@
 // Conversation affichée aux couleurs de la messagerie d'origine (WhatsApp, Instagram, Messenger).
 // Les couleurs sont dans styles.css (.chat-whatsapp…), en version claire ou sombre selon le thème.
+import { useT } from './i18n.js';
 
 const NAME_COLORS = 8; // classes .name-0 à .name-7 : une couleur stable par auteur, comme dans les groupes WhatsApp
 
@@ -14,6 +15,24 @@ function groupReactions(emojis) {
   const counts = new Map();
   for (const e of emojis) counts.set(e, (counts.get(e) ?? 0) + 1);
   return [...counts].map(([e, n]) => (n > 1 ? `${e} ${n}` : e)).join(' ');
+}
+
+// Médias sans texte (« [photo] », « [audio] »…) : affichés comme un libellé discret et traduit.
+const MEDIA_TOKENS = {
+  '[photo]': ['📷', 'media.photo'],
+  '[vidéo]': ['🎬', 'media.video'],
+  '[audio]': ['🎤', 'media.audio'],
+  '[sticker]': ['💬', 'media.sticker'],
+  '[gif]': ['🎞️', 'media.gif'],
+  '[média]': ['📎', 'media.other'],
+};
+export const mediaLabel = (t, text) => (MEDIA_TOKENS[text] ? `${MEDIA_TOKENS[text][0]} ${t(MEDIA_TOKENS[text][1])}` : text);
+
+// Texte d'un message, ou libellé du média qu'il remplace.
+export function MessageText({ text }) {
+  const t = useT();
+  if (!text) return null;
+  return MEDIA_TOKENS[text] ? <p className="msg-text msg-media-label">{mediaLabel(t, text)}</p> : <p className="msg-text">{text}</p>;
 }
 
 export function Chat({ platform, children }) {

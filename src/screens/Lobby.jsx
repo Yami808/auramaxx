@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useT } from '../i18n.js';
 import { recentRounds, rememberRounds } from '../lib/history.js';
-import { CONTEXT_PHOTO, compressPhoto } from '../lib/photos.js';
+import { CONTEXT_PHOTO, compressPhoto, compressSticker, prepareSticker } from '../lib/photos.js';
 import { DEFAULT_ROUNDS, MIN_ROUNDS, buildGame } from '../lib/rounds.js';
-import { checkVideo } from '../lib/videos.js';
+import { CONTEXT_CLIP, checkAudio, checkVideo, checkVoice } from '../lib/videos.js';
 import { ConvSummary } from './Home.jsx';
 import Import from './Import.jsx';
 
@@ -25,13 +25,17 @@ export function Players({ room, me }) {
 }
 
 // Réglages et lancement, pour l'hôte. S'il a rechargé la page, il doit réimporter la conversation.
+const clip = (data) => checkVideo(data, CONTEXT_CLIP);
+
 export function HostControls({ conv, analysis, onImport, onStart, label }) {
   const t = useT();
   const [photos, setPhotos] = useState(true);
   const [videos, setVideos] = useState(true);
+  const [audios, setAudios] = useState(true);
   const withPhotos = photos && !!analysis?.hasPhotos;
   const withVideos = videos && !!analysis?.hasVideos;
-  const max = analysis?.maxFor(withPhotos, withVideos) ?? 0;
+  const withAudios = audios && !!analysis?.hasAudios;
+  const max = analysis?.maxFor(withPhotos, withVideos, withAudios) ?? 0;
   const min = Math.min(MIN_ROUNDS, max);
   const [count, setCount] = useState(DEFAULT_ROUNDS);
   const [busy, setBusy] = useState(false);
@@ -66,6 +70,15 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
           <input type="checkbox" checked={videos} onChange={(e) => setVideos(e.target.checked)} />
         </label>
       )}
+      {analysis.hasAudios && (
+        <label className="card setting toggle">
+          <span className="grow">
+            {t('lobby.audios')}
+            <span className="muted small"> · {t('lobby.audioLimit')}</span>
+          </span>
+          <input type="checkbox" checked={audios} onChange={(e) => setAudios(e.target.checked)} />
+        </label>
+      )}
       <button
         type="button"
         className="btn"
@@ -77,9 +90,18 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
               rounds,
               photos: withPhotos,
               videos: withVideos,
+              audios: withAudios,
               compress: compressPhoto,
+              prepareSticker,
+              checkAudio: checkVoice,
               // Photos des messages autour des manches : seulement si les photos sont permises.
               compressContext: withPhotos ? (data) => compressPhoto(data, CONTEXT_PHOTO) : undefined,
+              // Stickers avec les photos, GIF et vidéos avec les vidéos, vocaux avec les vocaux.
+              contextMedia: {
+                ...(audios ? { audio: checkAudio } : {}),
+                ...(photos ? { sticker: compressSticker } : {}),
+                ...(videos ? { gif: clip, video: clip } : {}),
+              },
               checkVideo,
               recent: recentRounds(conv),
             });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Chat, Message } from '../chat.jsx';
+import { Chat, Message, MessageText, mediaLabel } from '../chat.jsx';
 import { formatDelay, useT } from '../i18n.js';
 
 function useNow(intervalMs = 200) {
@@ -64,10 +64,14 @@ function Thread({ platform, lines, prefix }) {
       mystery={l.mystery}
       reacted={l.reacted}
       meta={l.reacted ? formatDelay(t, l.delayMs) : null}
-      media={!!l.photo}
+      media={!!(l.photo || l.sticker || l.gif || l.video)}
     >
       {l.photo && <img className="round-photo context-photo" src={l.photo} alt="" />}
-      {l.text && <p className="msg-text">{l.text}</p>}
+      {l.sticker && <img className="context-sticker" src={l.sticker} alt="" />}
+      {l.gif && <video className="round-photo context-photo" src={l.gif} autoPlay loop muted playsInline preload="auto" />}
+      {l.video && <video className="round-photo context-photo" src={l.video} controls playsInline preload="metadata" />}
+      {l.audio && <audio className="context-audio" src={l.audio} controls preload="metadata" />}
+      <MessageText text={l.text} />
     </Message>
   ));
 }
@@ -150,19 +154,21 @@ export default function Game({ room, me, actions }) {
           main
           author={reveal ? reveal.author : '???'}
           mystery={!reveal}
-          media={!!(round.photo || round.video)}
+          media={!!(round.photo || round.video || round.sticker)}
           reactions={reveal?.reactions.map((r) => r.emoji)}
         >
           {round.photo && <img className="round-photo" src={round.photo} alt="" />}
           {round.video && <RoundVideo key={round.video} src={round.video} sound={sound} setSound={setSound} />}
-          {round.text && <p className="msg-text">{round.text}</p>}
+          {round.sticker && <img className="round-sticker" src={round.sticker} alt="" />}
+          {round.audio && <audio key={round.audio} className="round-audio" src={round.audio} controls preload="auto" />}
+          <MessageText text={round.text} />
         </Message>
         {reveal?.after?.length > 0 && <Thread platform={room.platform} lines={reveal.after} prefix="a" />}
         {reveal && reveal.laughs.length > 0 && (
           <div className="chat-laughs">
             {reveal.laughs.map((l) => (
               <span key={l.author}>
-                <b>{l.author}</b> {l.text} · {formatDelay(t, l.delayMs)}
+                <b>{l.author}</b> {mediaLabel(t, l.text)} · {formatDelay(t, l.delayMs)}
               </span>
             ))}
           </div>

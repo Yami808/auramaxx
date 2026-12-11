@@ -49,11 +49,11 @@ export function stripVideoMetadata(data) {
   return out;
 }
 
-// Durée lue par le navigateur dans les métadonnées (null si la vidéo n'est pas lisible ici).
-function probe(data) {
+// Durée lue par le navigateur dans les métadonnées (null si le fichier n'est pas lisible ici).
+function probe(data, { type = 'video/mp4', element = 'video' } = {}) {
   return new Promise((resolve) => {
-    const url = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
-    const video = document.createElement('video');
+    const url = URL.createObjectURL(new Blob([data], { type }));
+    const video = document.createElement(element);
     let timer;
     const done = (value) => {
       clearTimeout(timer);
@@ -65,16 +65,35 @@ function probe(data) {
     timer = setTimeout(() => done(null), PROBE_TIMEOUT_MS);
     video.preload = 'metadata';
     video.muted = true;
-    video.onloadedmetadata = () => done(video.videoWidth > 0 ? video.duration : null);
+    video.onloadedmetadata = () => done(element === 'audio' || video.videoWidth > 0 ? video.duration : null);
     video.onerror = () => done(null);
     video.src = url;
   });
 }
 
 /** @returns {Promise<Uint8Array|null>} la vidéo prête à envoyer, ou null si elle est trop longue, trop lourde ou illisible */
-export async function checkVideo(data) {
-  if (!isMp4(data) || data.length > MAX_VIDEO_BYTES) return null;
+export async function checkVideo(data, { maxBytes = MAX_VIDEO_BYTES, maxSeconds = MAX_VIDEO_SECONDS } = {}) {
+  if (!isMp4(data) || data.length > maxBytes) return null;
   const duration = await probe(data);
-  if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_VIDEO_SECONDS) return null;
+  if (!Number.isFinite(duration) || duration <= 0 || duration > maxSeconds) return null;
   return stripVideoMetadata(data);
+}
+
+// GIF et vidéos des messages autour de la manche : plus légers que ceux des manches.
+export const CONTEXT_CLIP = { maxBytes: 1_000_000, maxSeconds: 15 };
+
+// Vocaux des messages autour de la manche : Ogg/Opus (format des vocaux WhatsApp), envoyés tels quels.
+// L'en-tête Opus ne contient que le nom de l'encodeur, aucune position ni identifiant.
+export const MAX_AUDIO_BYTES = 300_000;
+export const isOgg = (b) => !!b && b.length > 4 && fourcc(b, 0) === 'OggS';
+export const checkAudio = async (data) => (isOgg(data) && data.length <= MAX_AUDIO_BYTES ? data : null);
+
+// Vocaux des manches : assez courts pour être écoutés pendant le vote (20 s), et lisibles par ce navigateur.
+export const MAX_VOICE_SECONDS = 20;
+export async function checkVoice(data) {
+  if (!(await checkAudio(data))) return null;
+  const duration = await probe(data, { type: 'audio/ogg', element: 'audio' });
+  // Certains vocaux Ogg n'annoncent pas leur durée (Infinity) : on se fie alors au poids (~2 Ko/s chez WhatsApp).
+  const seconds = Number.isFinite(duration) && duration > 0 ? duration : duration === Infinity ? data.length / 2000 : null;
+  return seconds && seconds <= MAX_VOICE_SECONDS ? data : null;
 }

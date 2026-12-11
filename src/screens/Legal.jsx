@@ -16,7 +16,7 @@ const TEXTS = {
         title: 'Ce qui arrive à la conversation importée',
         items: [
           'Elle est lue et analysée uniquement dans le navigateur de la personne qui l’importe (l’hôte). Elle n’est jamais envoyée en entier.',
-          'Au lancement, seuls les messages choisis pour les manches partent sur le serveur : leur texte, quelques messages autour pour le contexte, les réactions, les noms des participants, et les photos et vidéos retenues.',
+          'Au lancement, seuls les messages choisis pour les manches partent sur le serveur : leur texte, quelques messages autour pour le contexte, les réactions, les noms des participants, et les photos, vidéos, GIF, stickers et messages vocaux retenus.',
           'Ces données restent en mémoire vive, jamais écrites sur disque ni dans une base de données. Elles sont effacées à la fin de la partie, quand l’hôte quitte le salon, ou environ 10 minutes après sa déconnexion.',
           'Les photos sont recompressées et les vidéos nettoyées dans le navigateur avant l’envoi : position GPS, appareil et autres métadonnées sont retirés.',
           'Pendant une manche, les joueurs ne reçoivent que ce qui s’affiche à l’écran ; la réponse n’arrive qu’à la révélation.',
@@ -66,7 +66,7 @@ const TEXTS = {
         title: 'What happens to the imported chat',
         items: [
           'It is read and analysed only in the browser of the person who imports it (the host). It is never sent in full.',
-          'When the game starts, only the messages picked for the rounds go to the server: their text, a few surrounding messages for context, reactions, participant names, and the selected photos and videos.',
+          'When the game starts, only the messages picked for the rounds go to the server: their text, a few surrounding messages for context, reactions, participant names, and the selected photos, videos, GIFs, stickers and voice messages.',
           'This data stays in memory only, never written to disk or to a database. It is erased when the game ends, when the host leaves the room, or about 10 minutes after they disconnected.',
           'Photos are re-compressed and videos cleaned in the browser before upload: GPS position, device and other metadata are removed.',
           'During a round, players only receive what is shown on screen; the answer only arrives at the reveal.',

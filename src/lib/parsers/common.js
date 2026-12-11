@@ -2,6 +2,7 @@
 // Structure commune d'un message : { id, author, timestamp, text, photo?, attachment?, reactions: [{ actor, emoji }] }
 //  - photo : chemin du fichier image dans l'export (seulement si le fichier est présent)
 //  - video : chemin du fichier vidéo MP4/MOV dans l'export (seulement si le fichier est présent)
+//  - audio : chemin du vocal / fichier audio ; sticker : chemin du sticker WebP ou PNG (seulement si présents)
 //  - attachment : { name, kind, missing } pour toute pièce jointe (image, vidéo, audio, sticker, document…)
 
 const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -19,11 +20,22 @@ export const isDisplayableImage = (name) => IMAGE_EXT.includes(extension(name));
 export const isPlayableVideo = (name) => VIDEO_EXT.includes(extension(name));
 export const basename = (p) => p.split('/').pop();
 
+// Range le chemin d'une pièce jointe présente dans l'export selon son type (photo, video, audio, sticker).
+// Un GIF est une petite vidéo : il peut servir de manche vidéo comme les autres.
+export function attachFile(message, kind, path, name = path) {
+  if (!path) return;
+  if (kind === 'image' && isDisplayableImage(name)) message.photo = path;
+  else if ((kind === 'video' || kind === 'gif') && isPlayableVideo(name)) message.video = path;
+  else if (kind === 'audio') message.audio = path;
+  else if (kind === 'sticker' && ['webp', 'png'].includes(extension(name))) message.sticker = path;
+}
+
 export function kindOf(name) {
   const base = basename(name).toUpperCase();
   // Les stickers WhatsApp sont des .webp nommés STK-… (Android) ou …-STICKER-… (iOS)
   if (/^STK-|-STICKER-/.test(base)) return 'sticker';
   if (/-PHOTO-|^IMG-/.test(base)) return 'image';
+  if (/-GIF-/.test(base)) return 'gif'; // WhatsApp exporte les GIF en MP4
   return KIND_BY_EXT[extension(name)] ?? 'document';
 }
 

@@ -1,7 +1,7 @@
 // Parseur des exports WhatsApp (.txt seul, ou .txt extrait du .zip « avec médias »).
 // Gère Android (`10/12/2026 21:34 - Nom: message`) et iOS (`[10/12/2026 21:34:12] Nom: message`),
 // en français et en anglais, en 12 h ou 24 h, avec les caractères invisibles d'origine.
-import { indexFiles, isDisplayableImage, isPlayableVideo, kindOf, normalizeSpaces, sortAndNumber, stripInvisible } from './common.js';
+import { attachFile, indexFiles, kindOf, normalizeSpaces, sortAndNumber, stripInvisible } from './common.js';
 
 const DATE = String.raw`(\d{1,4})[\/.\-](\d{1,2})[\/.\-](\d{1,4}),? (?:à |a las |um )?(\d{1,2})[:h.](\d{2})(?:[:.](\d{2}))?(?: ?([AaPp])\.? ?[Mm]\.?)?`;
 const IOS_LINE = new RegExp(String.raw`^[\u200e\u200f]*\[${DATE}\] (.*)$`);
@@ -128,8 +128,7 @@ export function parseWhatsApp(text, { files = [] } = {}) {
       const path = fileIndex.get(name.trim().toLowerCase()) ?? null;
       const kind = kindOf(name);
       message.attachment = { name: name.trim(), kind, missing: !path };
-      if (path && kind === 'image' && isDisplayableImage(name)) message.photo = path;
-      if (path && kind === 'video' && isPlayableVideo(name)) message.video = path;
+      attachFile(message, kind, path, name);
       message.text = caption;
     } else if (marked) {
       continue; // message système iOS (chiffrement, ajouts, appels…)

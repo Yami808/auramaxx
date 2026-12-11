@@ -7,7 +7,13 @@ export const MAX_ROUNDS = 30;
 export const DEFAULT_ROUNDS = 10;
 export const MAX_PHOTOS = 15; // par partie, pour limiter le poids envoyé au serveur
 export const MAX_VIDEOS = 5; // par partie : les vidéos ne sont pas recompressées, elles pèsent lourd
+export const MAX_STICKERS = 5; // manches sticker par partie
+export const MAX_AUDIOS = 3; // manches vocal par partie : un bonus, pas l'essentiel du jeu
+const MAX_AUDIO_TRIES = 15; // vocaux examinés au plus (trop longs ou illisibles sont sautés)
 export const MAX_CONTEXT_PHOTOS = 20; // photos des messages autour des manches, par partie (plus petites)
+// Autres médias des messages autour des manches, par partie. GIF et vidéos partagent le même quota.
+export const CONTEXT_QUOTAS = { photo: MAX_CONTEXT_PHOTOS, sticker: 20, audio: 10, clip: 4 };
+const quotaOf = (kind) => (kind === 'gif' || kind === 'video' ? 'clip' : kind);
 const MAX_VIDEO_TRIES = 20; // vidéos examinées au plus (trop longues, trop lourdes ou illisibles sont sautées)
 
 // Médias d'un type, dans un ordre tiré au sort : retenus pas encore joués, retenus déjà joués, puis les autres ;
@@ -21,23 +27,31 @@ function drawMedia(scored, kind, { random, recent }) {
     .map(({ s }) => s);
 }
 
-// Seules MAX_PHOTOS photos (tirées au sort) peuvent être proposées à chaque partie ;
-// seules les vidéos déjà vérifiées (videoData) peuvent l'être.
-function pool(scored, photos, videoData, draw) {
-  const keep = new Set(photos ? drawMedia(scored, 'photo', draw).slice(0, MAX_PHOTOS) : []);
-  return scored.filter((s) => (s.kind === 'photo' ? keep.has(s) : s.kind === 'video' ? videoData.has(s) : true));
+// Seules MAX_PHOTOS photos et MAX_STICKERS stickers (tirés au sort) peuvent être proposés à chaque partie ;
+// seuls les vidéos et vocaux déjà vérifiés (checked) peuvent l'être.
+function pool(scored, photos, checked, draw) {
+  const keep = new Set(photos ? [...drawMedia(scored, 'photo', draw).slice(0, MAX_PHOTOS), ...drawMedia(scored, 'sticker', draw).slice(0, MAX_STICKERS)] : []);
+  return scored.filter((s) => (s.kind === 'photo' || s.kind === 'sticker' ? keep.has(s) : s.kind === 'video' || s.kind === 'audio' ? checked.has(s) : true));
 }
 
 // Choisit MAX_VIDEOS vidéos jouables (tirées au sort) : lues dans l'export, assez légères,
 // puis contrôlées par checkVideo (durée, format ; renvoie le fichier à envoyer ou null).
 async function selectVideos(conv, scored, checkVideo, draw) {
+  return selectChecked(conv, drawMedia(scored, 'video', draw), checkVideo, { max: MAX_VIDEOS, tries: MAX_VIDEO_TRIES, maxBytes: MAX_VIDEO_BYTES, file: (m) => m.video });
+}
+
+// Même chose pour les vocaux : MAX_AUDIOS vocaux courts et lisibles, contrôlés par checkAudio.
+async function selectAudios(conv, scored, checkAudio, draw) {
+  return selectChecked(conv, drawMedia(scored, 'audio', draw), checkAudio, { max: MAX_AUDIOS, tries: MAX_AUDIO_TRIES, maxBytes: Infinity, file: (m) => m.audio });
+}
+
+async function selectChecked(conv, drawn, check, { max, tries, maxBytes, file }) {
   const chosen = new Map();
-  const candidates = drawMedia(scored, 'video', draw).filter((s) => s.score > 0).slice(0, MAX_VIDEO_TRIES);
-  for (const s of candidates) {
-    if (chosen.size >= MAX_VIDEOS) break;
-    const data = conv.readFile(s.message.video);
-    if (!data || data.length > MAX_VIDEO_BYTES) continue;
-    const ready = await checkVideo(data);
+  for (const s of drawn.filter((x) => x.score > 0).slice(0, tries)) {
+    if (chosen.size >= max) break;
+    const data = conv.readFile(file(s.message));
+    if (!data || data.length > maxBytes) continue;
+    const ready = await check(data);
     if (ready) chosen.set(s, ready);
   }
   return chosen;
@@ -52,35 +66,50 @@ export function analyze(conv) {
   const texts = count(retained, 'text');
   const photos = count(retained, 'photo');
   const videos = count(retained, 'video');
-  // Estimation : la durée et le poids des vidéos ne sont vérifiés qu'au lancement.
-  const photoPool = Math.min(MAX_PHOTOS, count(scored, 'photo'));
+  const stickers = count(retained, 'sticker');
+  const audios = count(retained, 'audio');
+  // Estimation : la durée et le poids des vidéos et des vocaux ne sont vérifiés qu'au lancement.
+  const photoPool = Math.min(MAX_PHOTOS, count(scored, 'photo')) + Math.min(MAX_STICKERS, count(scored, 'sticker'));
   const videoPool = Math.min(MAX_VIDEOS, count(scored, 'video'));
-  const maxFor = (withPhotos, withVideos = false) => {
-    const good = texts + (withPhotos ? Math.min(photos, MAX_PHOTOS) : 0) + (withVideos ? Math.min(videos, MAX_VIDEOS) : 0);
-    const extra = count(weak, 'text') + (withPhotos ? count(weak, 'photo') : 0) + (withVideos ? count(weak, 'video') : 0);
+  const audioPool = Math.min(MAX_AUDIOS, count(scored, 'audio'));
+  const maxFor = (withPhotos, withVideos = false, withAudios = false) => {
+    const good =
+      texts +
+      (withPhotos ? Math.min(photos, MAX_PHOTOS) + Math.min(stickers, MAX_STICKERS) : 0) +
+      (withVideos ? Math.min(videos, MAX_VIDEOS) : 0) +
+      (withAudios ? Math.min(audios, MAX_AUDIOS) : 0);
+    const extra =
+      count(weak, 'text') +
+      (withPhotos ? count(weak, 'photo') + count(weak, 'sticker') : 0) +
+      (withVideos ? count(weak, 'video') : 0) +
+      (withAudios ? count(weak, 'audio') : 0);
     return Math.min(MAX_ROUNDS, Math.max(good, Math.min(MIN_ROUNDS, good + extra)));
   };
-  return { scored, texts, photos, videos, hasPhotos: photoPool > 0, hasVideos: videoPool > 0, maxFor };
+  return { scored, texts, photos, videos, stickers, audios, hasPhotos: photoPool > 0, hasVideos: videoPool > 0, hasAudios: audioPool > 0, maxFor };
 }
 
-const line = ({ author, text, photo, caption }) => (photo ? { author, text, photoPath: photo, caption } : { author, text });
+const line = ({ author, text, photo, file, caption }) =>
+  photo ? { author, text, file: { kind: 'photo', path: photo }, caption } : file ? { author, text, file, caption } : { author, text };
 
-// Remplace, dans le contexte des manches, le « [photo] » par l'image elle-même (réduite), tant que le quota le permet.
-// La photo illisible ou hors quota reste affichée en texte.
-async function attachContextPhotos(conv, rounds, compressContext) {
-  let left = MAX_CONTEXT_PHOTOS;
+// Remplace, dans le contexte des manches, le libellé (« [photo] », « [audio] »…) par le média lui-même,
+// tant que le quota de son type le permet. `prepare[kind]` lit et prépare le fichier (null s'il ne convient pas) ;
+// un média sans préparation, illisible ou hors quota reste affiché en texte.
+async function attachContextMedia(conv, rounds, prepare) {
+  const left = { ...CONTEXT_QUOTAS };
   const cache = new Map();
   const resolve = async (l) => {
-    if (!l.photoPath) return l;
-    const { photoPath, caption, ...rest } = l;
-    if (left <= 0 && !cache.has(photoPath)) return rest;
-    if (!cache.has(photoPath)) {
-      left--;
-      const data = conv.readFile(photoPath);
-      cache.set(photoPath, data ? await compressContext(data) : null);
+    if (!l.file) return l;
+    const { file, caption, ...rest } = l;
+    const ready = prepare[file.kind];
+    const quota = quotaOf(file.kind);
+    if (!ready || (left[quota] <= 0 && !cache.has(file.path))) return rest;
+    if (!cache.has(file.path)) {
+      left[quota]--;
+      const data = conv.readFile(file.path);
+      cache.set(file.path, data ? await ready(data) : null);
     }
-    const photo = cache.get(photoPath);
-    return photo ? { ...rest, text: caption, photo } : rest;
+    const media = cache.get(file.path);
+    return media ? { ...rest, text: caption, [file.kind]: media } : rest;
   };
   for (const r of rounds) {
     if (!r) continue;
@@ -111,25 +140,40 @@ const toRound = (s) => {
  * à part, une vidéo à la fois, avant de lancer la partie.
  * @param {(data: Uint8Array) => Promise<Uint8Array|null>} compress réduit une photo (navigateur)
  * @param {(data: Uint8Array) => Promise<Uint8Array|null>} [compressContext] réduit une photo du contexte ; sans elle, « [photo] » en texte
+ * @param {Record<string, (data: Uint8Array) => Promise<Uint8Array|null>>} [contextMedia] prépare les autres médias du contexte
+ *   (sticker, audio, gif, video) ; un type absent reste en texte
  * @param {(data: Uint8Array) => Promise<Uint8Array|null>} [checkVideo] vérifie une vidéo (navigateur) ; sans elle, pas de vidéo
+ * @param {(data: Uint8Array) => Promise<Uint8Array|null>} [checkAudio] vérifie un vocal (durée, format) ; sans elle, pas de manche vocal
+ * @param {(data: Uint8Array) => Promise<Uint8Array|null>} [prepareSticker] prépare un sticker de manche ; sans elle, pas de manche sticker
  * @param {Set<string>} [recent] clés (messageKey) des manches jouées récemment : repassées derrière les autres
  */
-export async function buildGame(conv, scored, { rounds: count, photos = true, videos = true, compress, compressContext, checkVideo, recent = new Set(), random = Math.random }) {
+export async function buildGame(conv, scored, opts) {
+  const { rounds: count, photos = true, videos = true, audios = true, compress, compressContext, contextMedia = {}, checkVideo, checkAudio, prepareSticker } = opts;
+  const { recent = new Set(), random = Math.random } = opts;
   const draw = { random, recent };
   const videoData = videos && checkVideo ? await selectVideos(conv, scored, checkVideo, draw) : new Map();
-  const picked = pickRounds(pool(scored, photos, videoData, draw), { rounds: count, photos, videos: videoData.size > 0, random, recent });
+  const audioData = audios && checkAudio ? await selectAudios(conv, scored, checkAudio, draw) : new Map();
+  const checked = new Map([...videoData, ...audioData]);
+  // Sans préparation des stickers, ils ne peuvent pas servir de manche.
+  const usable = prepareSticker ? scored : scored.filter((s) => s.kind !== 'sticker');
+  const picked = pickRounds(pool(usable, photos, checked, draw), { rounds: count, photos, videos: videoData.size > 0, audios: audioData.size > 0, random, recent });
   const rounds = await Promise.all(
     picked.map(async (s) => {
       const round = toRound(s);
       if (s.kind === 'video') return { ...round, video: videoData.get(s) };
+      if (s.kind === 'audio') return { ...round, audio: audioData.get(s) };
+      if (s.kind === 'sticker') {
+        const data = conv.readFile(s.message.sticker);
+        const sticker = data && (await prepareSticker(data));
+        return sticker ? { ...round, sticker } : null; // sticker illisible : manche écartée
+      }
       if (s.kind !== 'photo') return round;
       const data = conv.readFile(s.message.photo);
       const photo = data && (await compress(data));
       return photo ? { ...round, photo } : null; // photo illisible : manche écartée
     }),
   );
-  if (compressContext) await attachContextPhotos(conv, rounds, compressContext);
-  else for (const r of rounds) if (r) for (const l of [...r.before, ...r.after]) (delete l.photoPath, delete l.caption);
+  await attachContextMedia(conv, rounds, { ...contextMedia, photo: compressContext });
   return {
     played: picked.map((s) => messageKey(s.message)),
     platform: conv.platform,

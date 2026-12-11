@@ -27,6 +27,15 @@ const QUOTE_BOOST = 3; // … sauf s'il en reprend les mots (« mdrrr le parking
 const QUOTE_MIN = 2;
 const HYPE_WEIGHT = 0.6; // un « NON » ou un 😱 compte moins qu'un rire
 const MIN_SHARE = 0.2; // part minimale d'un rire pour l'afficher comme réaction à ce message
+// Sticker envoyé juste après le message de quelqu'un d'autre : c'est souvent une réaction (on ne sait pas ce qu'il montre).
+// Il compte comme une petite réaction à ce message, et les rires qui suivent visent d'abord le message d'origine :
+// le sticker n'en prend qu'une demi-part, sans occuper de rang. Un sticker envoyé seul est un message comme un autre.
+const STICKER_REPLY_MS = 2 * MINUTE;
+const STICKER_STRENGTH = 1; // × HYPE_WEIGHT, comme un « NON » ou un 😱
+const STICKER_SHARE = 0.5;
+// Médias qui se suffisent à eux-mêmes (part pleine des rires, seuil réduit). Le sticker n'en fait pas partie :
+// il lui faut un vrai engouement, comme un texte.
+const isMediaMessage = (m) => !!(m.photo || m.video || m.audio);
 
 // Contexte affiché autour d'une manche.
 export const CONTEXT = { before: 4, after: 5, gapMinutes: 30, afterMinutes: 10, chars: 300 };
@@ -59,8 +68,13 @@ const inWindow = (distance, delay) =>
  * les précédents un peu, et un message dont la réaction reprend les mots passe devant.
  * @returns {Map<number, Array>} index du message visé -> réponses reçues
  */
+// Ce sticker répond-il au message juste avant, d'une autre personne ?
+const isStickerReply = (messages, i) =>
+  !!messages[i].sticker && i > 0 && messages[i - 1].author !== messages[i].author && messages[i].timestamp - messages[i - 1].timestamp <= STICKER_REPLY_MS;
+
 export function attributeResponses(messages) {
-  const strengths = messages.map((m) => responseStrength(m.text));
+  const replies = messages.map((_, i) => isStickerReply(messages, i));
+  const strengths = messages.map((m, i) => (replies[i] ? { strength: STICKER_STRENGTH * HYPE_WEIGHT, laugh: false } : responseStrength(m.text)));
   const received = new Map();
   for (let j = 0; j < messages.length; j++) {
     const { strength, laugh } = strengths[j];
@@ -68,16 +82,22 @@ export function attributeResponses(messages) {
     const r = messages[j];
     const said = keyWords(r.text);
     const targets = [];
-    for (let i = j - 1; i >= 0 && j - i <= WINDOW.maxMessages && targets.length < TARGET_SHARES.length; i--) {
+    let rank = 0; // les stickers-réponses n'occupent pas de rang
+    for (let i = j - 1; i >= 0 && j - i <= WINDOW.maxMessages && rank < TARGET_SHARES.length; i--) {
       const m = messages[i];
       if (!inWindow(j - i, r.timestamp - m.timestamp)) break;
-      // On ne réagit pas à ses propres messages, ni à une autre réaction.
-      if (m.author === r.author || strengths[i].strength) continue;
+      // On ne réagit pas à ses propres messages, ni à une autre réaction (sauf un sticker-réponse, drôle à son tour).
+      if (m.author === r.author || (strengths[i].strength && !replies[i])) continue;
+      const base = TARGET_SHARES[rank];
+      if (replies[i]) {
+        targets.push({ i, share: base * STICKER_SHARE });
+        continue;
+      }
+      rank++;
       const quoted = [...keyWords(m.text)].some((w) => said.has(w));
       const last = targets.at(-1);
       const burst = last && last.i === i + 1 && messages[last.i].author === m.author && messages[last.i].timestamp - m.timestamp <= BURST_MS;
-      const base = TARGET_SHARES[targets.length];
-      const share = m.photo || m.video ? Math.max(base, MEDIA_SHARE) : burst ? Math.max(base, BURST_SHARE) : base;
+      const share = isMediaMessage(m) ? Math.max(base, MEDIA_SHARE) : burst ? Math.max(base, BURST_SHARE) : base;
       targets.push({ i, share: quoted ? Math.max(share * QUOTE_BOOST, QUOTE_MIN) : share });
     }
     const total = targets.reduce((s, t) => s + t.share, 0);
@@ -86,7 +106,7 @@ export function attributeResponses(messages) {
       const speed = 1 + Math.exp(-delay / (1.5 * MINUTE)); // 2 tout de suite, ~1 après quelques minutes
       const share = t.share / total;
       const list = received.get(t.i) ?? [];
-      list.push({ author: r.author, text: r.text, index: j, delayMs: delay, laugh, share, weight: strength * speed * share });
+      list.push({ author: r.author, text: replies[j] ? '[sticker]' : r.text, index: j, delayMs: delay, laugh, share, weight: strength * speed * share });
       received.set(t.i, list);
     }
   }
@@ -109,14 +129,28 @@ export function laughsAfter(messages, i) {
   return responseScore(attributeResponses(messages).get(i));
 }
 
-const mediaLabel = (m) => (m.photo || m.attachment?.kind === 'image' ? '[photo]' : m.video || m.attachment?.kind === 'video' ? '[vidéo]' : '[média]');
-// `photo` : chemin de l'image dans l'export, quand elle est présente (sinon « [photo] » reste en texte).
-const contextLine = (m, index) => ({
-  author: m.author,
-  text: (m.text || mediaLabel(m)).slice(0, CONTEXT.chars),
-  index,
-  ...(m.photo ? { photo: m.photo, caption: (m.text ?? '').slice(0, CONTEXT.chars) } : {}),
-});
+// Marqueur de média sans texte, remplacé à l'affichage par un libellé traduit (voir MEDIA_TOKENS dans Game.jsx).
+const MEDIA_KINDS = { image: '[photo]', video: '[vidéo]', gif: '[gif]', audio: '[audio]', sticker: '[sticker]' };
+const mediaLabel = (m) => MEDIA_KINDS[m.attachment?.kind] ?? (m.photo ? '[photo]' : m.video ? '[vidéo]' : '[média]');
+// Fichier à montrer à la place du libellé : photo, sticker, vocal, GIF ou vidéo (chemin dans l'export).
+function contextFile(m) {
+  if (m.photo) return { kind: 'photo', path: m.photo };
+  if (m.sticker) return { kind: 'sticker', path: m.sticker };
+  if (m.audio) return { kind: 'audio', path: m.audio };
+  if (m.video) return { kind: m.attachment?.kind === 'gif' ? 'gif' : 'video', path: m.video };
+  return null;
+}
+// `photo` : chemin de l'image dans l'export ; `file` : autre média ({ kind, path }). Sans eux, le libellé reste en texte.
+const contextLine = (m, index) => {
+  const file = contextFile(m);
+  const caption = (m.text ?? '').slice(0, CONTEXT.chars);
+  return {
+    author: m.author,
+    text: (m.text || mediaLabel(m)).slice(0, CONTEXT.chars),
+    index,
+    ...(file?.kind === 'photo' ? { photo: file.path, caption } : file ? { file, caption } : {}),
+  };
+};
 
 // Messages d'avant : jusqu'à 4, sans remonter au-delà d'un silence de 30 minutes (on changeait de sujet).
 export function contextBefore(messages, i) {
@@ -138,11 +172,13 @@ export function contextAfter(messages, i) {
   return out;
 }
 
-// Le message peut-il servir de manche ? 'text', 'photo', 'video' ou null.
+// Le message peut-il servir de manche ? 'text', 'photo', 'video', 'sticker', 'audio' ou null.
 export function eligibility(message) {
   if (message.photo) return 'photo';
   if (message.video) return 'video'; // durée et poids vérifiés plus tard, dans le navigateur
-  if (message.attachment) return null; // média absent de l'export, audio, sticker…
+  if (message.sticker) return 'sticker';
+  if (message.audio) return 'audio'; // durée vérifiée plus tard, dans le navigateur
+  if (message.attachment) return null; // média absent de l'export, document, contact…
   const meaningful = words(message.text).filter((w) => !laughStrength(w));
   return meaningful.length >= MIN_WORDS ? 'text' : null;
 }
@@ -157,7 +193,7 @@ export function scoreConversation(conv) {
     const reacted = reactionScore(message);
     const laughed = responseScore(received.get(i));
     const kind = eligibility(message);
-    const threshold = kind === 'photo' || kind === 'video' ? Math.min(min, HYPE_MIN_MEDIA) : min;
+    const threshold = kind === 'photo' || kind === 'video' || kind === 'audio' ? Math.min(min, HYPE_MIN_MEDIA) : min;
     return {
       message,
       before: contextBefore(messages, i),
@@ -174,9 +210,9 @@ export function scoreConversation(conv) {
   });
 }
 
-// Le type de manche est-il activé par l'hôte ?
-const allowed = (kind, { photos = true, videos = true }) =>
-  kind === 'text' || (kind === 'photo' && photos) || (kind === 'video' && videos);
+// Le type de manche est-il activé par l'hôte ? Les stickers suivent l'option des photos.
+const allowed = (kind, { photos = true, videos = true, audios = true }) =>
+  kind === 'text' || ((kind === 'photo' || kind === 'sticker') && photos) || (kind === 'video' && videos) || (kind === 'audio' && audios);
 
 // Candidats retenus (ayant vraiment fait réagir), du meilleur au moins bon.
 export function bestCandidates(scored, options = {}) {
@@ -200,8 +236,8 @@ export const messageKey = (m) => `${m.timestamp}|${m.author}`;
  */
 const MEDIA_SHARE_MAX = 0.4;
 
-export function pickRounds(scored, { rounds = 10, photos = true, videos = true, random = Math.random, recent = new Set() } = {}) {
-  const pool = scored.filter((s) => s.kind && s.score > 0 && allowed(s.kind, { photos, videos }));
+export function pickRounds(scored, { rounds = 10, photos = true, videos = true, audios = true, random = Math.random, recent = new Set() } = {}) {
+  const pool = scored.filter((s) => s.kind && s.score > 0 && allowed(s.kind, { photos, videos, audios }));
   const draw = new Map(pool.map((s) => [s, random()]));
   const picked = [];
   const perAuthor = new Map();
@@ -230,7 +266,7 @@ export function pickRounds(scored, { rounds = 10, photos = true, videos = true, 
   // Les médias rapportent moins de points que les textes : on leur réserve une part des manches,
   // à proportion des médias retenus dans la conversation (au plus MEDIA_SHARE_MAX).
   const hyped = pool.filter((s) => s.hyped);
-  const isMedia = (s) => s.kind === 'photo' || s.kind === 'video';
+  const isMedia = (s) => s.kind !== 'text';
   const media = hyped.filter(isMedia).length;
   const quota = media ? Math.max(1, Math.round(rounds * Math.min(MEDIA_SHARE_MAX, media / hyped.length))) : 0;
   take(Math.min(quota, rounds), (s) => s.hyped && isMedia(s));

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Chat, Message } from '../chat.jsx';
+import { Chat, Message, MessageText, mediaLabel } from '../chat.jsx';
 import { formatDelay, useT } from '../i18n.js';
 import { bestCandidates, scoreConversation } from '../lib/score.js';
 
@@ -17,9 +17,10 @@ export default function Preview({ conv, onReset }) {
   useEffect(() => {
     const made = {};
     for (const b of best) {
-      if (b.kind !== 'photo' && b.kind !== 'video') continue;
-      const data = conv.readFile(b.message.photo ?? b.message.video);
-      if (data) made[b.message.id] = URL.createObjectURL(new Blob([data], b.kind === 'video' ? { type: 'video/mp4' } : {}));
+      if (b.kind === 'text') continue;
+      const data = conv.readFile(b.message.photo ?? b.message.video ?? b.message.sticker ?? b.message.audio);
+      const type = { video: 'video/mp4', audio: 'audio/ogg', sticker: 'image/webp' }[b.kind];
+      if (data) made[b.message.id] = URL.createObjectURL(new Blob([data], type ? { type } : {}));
     }
     setUrls(made);
     return () => Object.values(made).forEach((u) => URL.revokeObjectURL(u));
@@ -58,25 +59,27 @@ export default function Preview({ conv, onReset }) {
             <Chat platform={conv.platform}>
               {b.before.map((l) => (
                 <Message key={l.index} platform={conv.platform} author={l.author}>
-                  <p className="msg-text">{l.text}</p>
+                  <MessageText text={l.text} />
                 </Message>
               ))}
               <Message
                 platform={conv.platform}
                 main
                 author={b.message.author}
-                media={!!urls[b.message.id]}
+                media={!!urls[b.message.id] && b.kind !== 'audio'}
                 reactions={b.reactions.map((r) => r.emoji)}
               >
                 {urls[b.message.id] && b.kind === 'photo' && <img src={urls[b.message.id]} alt="" />}
                 {urls[b.message.id] && b.kind === 'video' && <video src={urls[b.message.id]} controls muted loop playsInline />}
-                {b.message.text && <p className="msg-text">{b.message.text}</p>}
+                {urls[b.message.id] && b.kind === 'sticker' && <img className="round-sticker" src={urls[b.message.id]} alt="" />}
+                {urls[b.message.id] && b.kind === 'audio' && <audio className="round-audio" src={urls[b.message.id]} controls preload="metadata" />}
+                <MessageText text={b.message.text} />
               </Message>
               {b.after.map((l) => {
                 const laugh = b.laughs.find((x) => x.index === l.index);
                 return (
                   <Message key={l.index} platform={conv.platform} author={l.author} reacted={!!laugh} meta={laugh ? formatDelay(t, laugh.delayMs) : null}>
-                    <p className="msg-text">{l.text}</p>
+                    <MessageText text={l.text} />
                   </Message>
                 );
               })}
@@ -84,7 +87,7 @@ export default function Preview({ conv, onReset }) {
                 <div className="chat-laughs">
                   {b.laughs.map((l) => (
                     <span key={l.author}>
-                      <b>{l.author}</b> {l.text} · {formatDelay(t, l.delayMs)}
+                      <b>{l.author}</b> {mediaLabel(t, l.text)} · {formatDelay(t, l.delayMs)}
                     </span>
                   ))}
                 </div>

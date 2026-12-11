@@ -17,11 +17,11 @@ const MAX_ROOMS = 2000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I
 const CODE_LENGTH = 5;
 
-const LIMITS = { photos: 15, photoBytes: 450_000, contextPhotos: 20, contextPhotoBytes: 160_000, videos: 5, videoBytes: 5 * 1024 * 1024, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
+const LIMITS = { photos: 15, photoBytes: 450_000, contextPhotos: 20, contextPhotoBytes: 160_000, contextStickers: 20, contextStickerBytes: 80_000, contextAudios: 10, contextAudioBytes: 300_000, contextClips: 4, contextClipBytes: 1_000_000, videos: 5, videoBytes: 5 * 1024 * 1024, stickers: 5, stickerBytes: 500_000, audios: 3, audioBytes: 300_000, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
 
 // Mémoire maximale des photos et vidéos, tous salons confondus. Réglable avec MAX_MEDIA_MB (voir server/index.js).
 export const DEFAULT_MEDIA_MB = 200;
-export const MIN_MEDIA_MB = 36; // de quoi tenir au moins une partie pleine (5 vidéos de 5 Mo, 15 photos, 20 photos de contexte)
+export const MIN_MEDIA_MB = 52; // de quoi tenir au moins une partie pleine (5 vidéos de 5 Mo, 15 photos, stickers, vocaux, et le contexte)
 const MB = 1024 * 1024;
 
 /**
@@ -48,17 +48,45 @@ const ms = (v) => (Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
 // Messages de contexte autour d'une manche : { author, text, photo? }. Une ligne invalide coupe la liste
 // (garder l'ordre exact compte plus que de garder le reste). Une photo (JPEG, petite) peut remplacer le texte ;
 // `budget.photos` compte celles qu'il reste à accepter pour toute la partie. Hors quota, la ligne devient « [photo] ».
+// Les autres médias du contexte (sticker en PNG, vocal en Ogg/Opus, GIF ou vidéo courte en MP4) suivent la même règle,
+// chacun avec son quota ; ils sont gardés dans `media` ({ kind, type, data, key }) et servis par /media/:code/:key.
+const isPng = (b) => Buffer.isBuffer(b) && b.length > 8 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(4) === 0x0d0a1a0a;
+const isOgg = (b) => Buffer.isBuffer(b) && b.length > 4 && b.toString('latin1', 0, 4) === 'OggS';
+const isWebp = (b) => Buffer.isBuffer(b) && b.length >= 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP';
+const asBuffer = (v) => (Buffer.isBuffer(v) ? v : v instanceof Uint8Array ? Buffer.from(v) : null);
+export const CONTEXT_MEDIA = {
+  sticker: { check: isPng, type: 'image/png', bytes: 'contextStickerBytes', budget: 'stickers', label: '[sticker]' },
+  audio: { check: isOgg, type: 'audio/ogg', bytes: 'contextAudioBytes', budget: 'audios', label: '[audio]' },
+  gif: { check: isMp4, type: 'video/mp4', bytes: 'contextClipBytes', budget: 'clips', label: '[gif]' },
+  video: { check: isMp4, type: 'video/mp4', bytes: 'contextClipBytes', budget: 'clips', label: '[vidéo]' },
+};
+export const contextBudget = () => ({ photos: LIMITS.contextPhotos, stickers: LIMITS.contextStickers, audios: LIMITS.contextAudios, clips: LIMITS.contextClips });
+
 function contextLines(list, max, budget = { photos: 0 }) {
   const out = [];
   for (const x of Array.isArray(list) ? list.slice(0, max) : []) {
     const author = str(x?.author, LIMITS.name);
     const text = str(x?.text, LIMITS.context);
-    const hasPhoto = isJpeg(x?.photo) && x.photo.length <= LIMITS.contextPhotoBytes;
-    if (!author || (!text && !x?.photo)) break; // photo refusée (format, poids) : « [photo] » plus bas
-    if (hasPhoto && budget.photos > 0) {
-      budget.photos--;
-      out.push({ author, text, photo: Buffer.from(x.photo), photoKey: randomToken() });
-    } else out.push({ author, text: text || '[photo]' });
+    const kind = Object.keys(CONTEXT_MEDIA).find((k) => x?.[k]);
+    if (!author || (!text && !x?.photo && !kind)) break; // média refusé (format, poids) : son libellé plus bas
+    if (x.photo) {
+      const hasPhoto = isJpeg(x.photo) && x.photo.length <= LIMITS.contextPhotoBytes;
+      if (hasPhoto && budget.photos > 0) {
+        budget.photos--;
+        out.push({ author, text, photo: Buffer.from(x.photo), photoKey: randomToken() });
+      } else out.push({ author, text: text || '[photo]' });
+      continue;
+    }
+    if (kind) {
+      const spec = CONTEXT_MEDIA[kind];
+      const data = Buffer.isBuffer(x[kind]) ? x[kind] : x[kind] instanceof Uint8Array ? Buffer.from(x[kind]) : null;
+      if (data && spec.check(data) && data.length <= LIMITS[spec.bytes] && budget[spec.budget] > 0) {
+        budget[spec.budget]--;
+        out.push({ author, text, media: { kind, type: spec.type, data: Buffer.from(data), key: randomToken() } });
+      } else out.push({ author, text: text || spec.label });
+      continue;
+    }
+    out.push({ author, text });
   }
   return out;
 }
@@ -102,9 +130,10 @@ export function hideName(text, name) {
 // Le nom de l'auteur à deviner est aussi caché dans le texte de ces messages (mention ou prénom écrit en clair).
 export function maskContext(lines, author) {
   const letters = new Map();
-  return lines.map(({ text, author: a, photo }) => {
+  return lines.map(({ text, author: a, photo, ...rest }) => {
     const hidden = hideName(text, author);
     const media = photo ? { photo } : {};
+    for (const k of Object.keys(CONTEXT_MEDIA)) if (rest[k]) media[k] = rest[k];
     if (a === author) return { author: '???', text: hidden, mystery: true, ...media };
     if (!letters.has(a)) letters.set(a, String.fromCharCode(65 + letters.size));
     return { author: letters.get(a), text: hidden, ...media };
@@ -124,14 +153,18 @@ export function sanitizeGame(payload, uploads = new Map()) {
   const known = new Set(participants);
   const rounds = [];
   let photos = 0;
+  let stickers = 0;
+  let audios = 0;
   const used = new Set();
-  const contextBudget = { photos: LIMITS.contextPhotos };
+  const budget = contextBudget();
   for (const r of payload.rounds.slice(0, LIMITS.rounds)) {
     if (!r || typeof r !== 'object') continue;
     const author = str(r.author, LIMITS.name);
     const text = str(r.text, LIMITS.text);
     const isPhoto = r.kind === 'photo';
     const isVideo = r.kind === 'video';
+    const isSticker = r.kind === 'sticker';
+    const isAudio = r.kind === 'audio';
     if (!known.has(author)) continue;
     let media = {};
     if (isPhoto) {
@@ -144,14 +177,25 @@ export function sanitizeGame(payload, uploads = new Map()) {
       if (!video || used.size >= LIMITS.videos) continue;
       used.add(r.video);
       media = { video, videoKey: randomToken() };
+    } else if (isSticker) {
+      // Sticker en WebP (animé ou non) ou en PNG.
+      const data = asBuffer(r.sticker);
+      if (stickers >= LIMITS.stickers || !data || !(isWebp(data) || isPng(data)) || data.length > LIMITS.stickerBytes) continue;
+      stickers++;
+      media = { sticker: Buffer.from(data), stickerKey: randomToken(), stickerType: isPng(data) ? 'image/png' : 'image/webp' };
+    } else if (isAudio) {
+      const data = asBuffer(r.audio);
+      if (audios >= LIMITS.audios || !data || !isOgg(data) || data.length > LIMITS.audioBytes) continue;
+      audios++;
+      media = { audio: Buffer.from(data), audioKey: randomToken() };
     } else if (!text) continue;
     rounds.push({
-      kind: isPhoto ? 'photo' : isVideo ? 'video' : 'text',
+      kind: isPhoto ? 'photo' : isVideo ? 'video' : isSticker ? 'sticker' : isAudio ? 'audio' : 'text',
       author,
       text,
       ...media,
-      before: contextLines(r.before, LIMITS.before, contextBudget),
-      after: contextLines(r.after, LIMITS.after, contextBudget).map((line, k) => (r.after[k]?.reacted === true ? { ...line, reacted: true, delayMs: ms(r.after[k].delayMs) } : line)),
+      before: contextLines(r.before, LIMITS.before, budget),
+      after: contextLines(r.after, LIMITS.after, budget).map((line, k) => (r.after[k]?.reacted === true ? { ...line, reacted: true, delayMs: ms(r.after[k].delayMs) } : line)),
       reactions: (Array.isArray(r.reactions) ? r.reactions : [])
         .slice(0, LIMITS.reactions)
         .map((x) => ({ actor: str(x?.actor, LIMITS.name), emoji: str(x?.emoji, LIMITS.emoji) }))
@@ -220,7 +264,9 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
 
   // Lignes de contexte telles que les joueurs les reçoivent : l'adresse de la photo au lieu de ses octets.
   const publicLines = (room, lines) =>
-    lines.map(({ photo, photoKey, ...line }) => (photo ? { ...line, photo: `/photo/${room.code}/${photoKey}` } : line));
+    lines.map(({ photo, photoKey, media, ...line }) =>
+      photo ? { ...line, photo: `/photo/${room.code}/${photoKey}` } : media ? { ...line, [media.kind]: `/media/${room.code}/${media.key}` } : line,
+    );
 
   function publicState(room, viewerId) {
     const round = room.rounds[room.index];
@@ -245,6 +291,8 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
             text: room.phase === 'vote' ? hideName(round.text, round.author) : round.text,
             photo: round.photo ? `/photo/${room.code}/${round.photoKey}` : null,
             video: round.video ? `/video/${room.code}/${round.videoKey}` : null,
+            sticker: round.sticker ? `/media/${room.code}/${round.stickerKey}` : null,
+            audio: round.audio ? `/media/${room.code}/${round.audioKey}` : null,
             before: room.phase === 'vote' ? maskContext(publicLines(room, round.before), round.author) : publicLines(room, round.before),
             choices: room.participants,
             myVote: room.votes.get(viewerId)?.choice ?? null,
@@ -275,8 +323,9 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     }
   };
 
-  const contextBytes = (r) => [...r.before, ...r.after].reduce((n, l) => n + (l.photo?.length ?? 0), 0);
-  const roundBytes = (rounds) => rounds.reduce((n, r) => n + (r.photo?.length ?? 0) + (r.video?.length ?? 0) + contextBytes(r), 0);
+  const contextBytes = (r) => [...r.before, ...r.after].reduce((n, l) => n + (l.photo?.length ?? 0) + (l.media?.data.length ?? 0), 0);
+  const roundBytes = (rounds) =>
+    rounds.reduce((n, r) => n + (r.photo?.length ?? 0) + (r.video?.length ?? 0) + (r.sticker?.length ?? 0) + (r.audio?.length ?? 0) + contextBytes(r), 0);
   const uploadBytes = (room) => [...room.uploads.values()].reduce((n, b) => n + b.length, 0);
   const roomBytes = (room) => roundBytes(room.rounds) + uploadBytes(room);
   const totalMediaBytes = () => [...rooms.values()].reduce((n, r) => n + roomBytes(r), 0);
@@ -289,17 +338,28 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     return i !== -1 && i <= room.index ? room.rounds[i][kind] : null;
   }
   // Photo d'un message autour d'une manche : celles d'avant dès le vote, celles d'après à la révélation seulement.
-  function getContextPhoto(code, key) {
+  function findContextLine(code, match) {
     const room = rooms.get(code);
     if (!room || (room.phase !== 'vote' && room.phase !== 'reveal')) return null;
     for (let i = 0; i <= room.index && i < room.rounds.length; i++) {
       const r = room.rounds[i];
       const open = i < room.index || room.phase === 'reveal';
-      const line = r.before.find((l) => l.photoKey === key) ?? (open ? r.after.find((l) => l.photoKey === key) : null);
-      if (line) return line.photo;
+      const line = r.before.find(match) ?? (open ? r.after.find(match) : null);
+      if (line) return line;
     }
     return null;
   }
+  const getContextPhoto = (code, key) => findContextLine(code, (l) => l.photoKey === key)?.photo ?? null;
+  // Sticker ou vocal d'une manche, ou média d'un message autour (sticker, vocal, GIF, vidéo) : { data, type },
+  // mêmes règles que les photos. Servi par /media/:code/:key.
+  const getContextMedia = (code, key) => {
+    const sticker = getMedia(code, 'sticker', key);
+    if (sticker) return { data: sticker, type: rooms.get(code).rounds.find((r) => r.stickerKey === key).stickerType };
+    const audio = getMedia(code, 'audio', key);
+    if (audio) return { data: audio, type: 'audio/ogg' };
+    const media = findContextLine(code, (l) => l.media?.key === key)?.media;
+    return media ? { data: media.data, type: media.type } : null;
+  };
   const getPhoto = (code, key) => getMedia(code, 'photo', key) ?? getContextPhoto(code, key);
   const getVideo = (code, key) => getMedia(code, 'video', key);
 
@@ -547,6 +607,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     maxMediaBytes,
     getPhoto,
     getVideo,
+    getContextMedia,
     close: () => {
       clearInterval(sweep);
       for (const room of rooms.values()) clearTimeout(room.timer);

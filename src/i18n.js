@@ -12,6 +12,12 @@ export const LANGS = [
 
 // Les libellés « wa.* » et « meta.* » reprennent les menus de WhatsApp et d'Instagram / Messenger dans chaque langue.
 const fr = {
+  'media.photo': 'Photo',
+  'media.video': 'Vidéo',
+  'media.audio': 'Message vocal',
+  'media.sticker': 'Sticker',
+  'media.gif': 'GIF',
+  'media.other': 'Pièce jointe',
   'legal.link': 'Confidentialité & mentions légales',
   'picker.theme': 'Thème',
   'picker.lang': 'Langue',
@@ -48,6 +54,8 @@ const fr = {
   'lobby.photos': 'Photos',
   'lobby.videos': 'Vidéos',
   'lobby.videoLimit': '15 s et 5 Mo maximum',
+  'lobby.audios': 'Vocaux',
+  'lobby.audioLimit': '20 s maximum',
   'lobby.start': 'Lancer',
   'lobby.waiting': 'En attente de l’hôte…',
   host: 'hôte',
@@ -92,6 +100,12 @@ const fr = {
 };
 
 const en = {
+  'media.photo': 'Photo',
+  'media.video': 'Video',
+  'media.audio': 'Voice message',
+  'media.sticker': 'Sticker',
+  'media.gif': 'GIF',
+  'media.other': 'Attachment',
   'legal.link': 'Privacy & legal notice',
   'picker.theme': 'Theme',
   'picker.lang': 'Language',
@@ -128,6 +142,8 @@ const en = {
   'lobby.photos': 'Photos',
   'lobby.videos': 'Videos',
   'lobby.videoLimit': '15 s and 5 MB max',
+  'lobby.audios': 'Voice messages',
+  'lobby.audioLimit': '20 s max',
   'lobby.start': 'Start',
   'lobby.waiting': 'Waiting for the host…',
   host: 'host',
@@ -172,6 +188,12 @@ const en = {
 };
 
 const de = {
+  'media.photo': 'Foto',
+  'media.video': 'Video',
+  'media.audio': 'Sprachnachricht',
+  'media.sticker': 'Sticker',
+  'media.gif': 'GIF',
+  'media.other': 'Anhang',
   'legal.link': 'Datenschutz & Impressum',
   'picker.theme': 'Design',
   'picker.lang': 'Sprache',
@@ -208,6 +230,8 @@ const de = {
   'lobby.photos': 'Fotos',
   'lobby.videos': 'Videos',
   'lobby.videoLimit': 'max. 15 s und 5 MB',
+  'lobby.audios': 'Sprachnachrichten',
+  'lobby.audioLimit': 'max. 20 s',
   'lobby.start': 'Starten',
   'lobby.waiting': 'Warten auf den Host…',
   host: 'Host',
@@ -252,6 +276,12 @@ const de = {
 };
 
 const es = {
+  'media.photo': 'Foto',
+  'media.video': 'Vídeo',
+  'media.audio': 'Mensaje de voz',
+  'media.sticker': 'Sticker',
+  'media.gif': 'GIF',
+  'media.other': 'Archivo adjunto',
   'legal.link': 'Privacidad y aviso legal',
   'picker.theme': 'Tema',
   'picker.lang': 'Idioma',
@@ -288,6 +318,8 @@ const es = {
   'lobby.photos': 'Fotos',
   'lobby.videos': 'Vídeos',
   'lobby.videoLimit': '15 s y 5 MB como máximo',
+  'lobby.audios': 'Mensajes de voz',
+  'lobby.audioLimit': '20 s como máximo',
   'lobby.start': 'Empezar',
   'lobby.waiting': 'Esperando al anfitrión…',
   host: 'anfitrión',
@@ -332,6 +364,12 @@ const es = {
 };
 
 const it = {
+  'media.photo': 'Foto',
+  'media.video': 'Video',
+  'media.audio': 'Messaggio vocale',
+  'media.sticker': 'Sticker',
+  'media.gif': 'GIF',
+  'media.other': 'Allegato',
   'legal.link': 'Privacy e note legali',
   'picker.theme': 'Tema',
   'picker.lang': 'Lingua',
@@ -368,6 +406,8 @@ const it = {
   'lobby.photos': 'Foto',
   'lobby.videos': 'Video',
   'lobby.videoLimit': '15 s e 5 MB al massimo',
+  'lobby.audios': 'Messaggi vocali',
+  'lobby.audioLimit': '20 s al massimo',
   'lobby.start': 'Inizia',
   'lobby.waiting': 'In attesa dell’host…',
   host: 'host',
@@ -412,6 +452,12 @@ const it = {
 };
 
 const pt = {
+  'media.photo': 'Foto',
+  'media.video': 'Vídeo',
+  'media.audio': 'Mensagem de voz',
+  'media.sticker': 'Figurinha',
+  'media.gif': 'GIF',
+  'media.other': 'Anexo',
   'legal.link': 'Privacidade e aviso legal',
   'picker.theme': 'Tema',
   'picker.lang': 'Idioma',
@@ -448,6 +494,8 @@ const pt = {
   'lobby.photos': 'Fotos',
   'lobby.videos': 'Vídeos',
   'lobby.videoLimit': '15 s e 5 MB no máximo',
+  'lobby.audios': 'Mensagens de voz',
+  'lobby.audioLimit': '20 s no máximo',
   'lobby.start': 'Começar',
   'lobby.waiting': 'Aguardando o anfitrião…',
   host: 'anfitrião',
@@ -492,6 +540,12 @@ const pt = {
 };
 
 const ru = {
+  'media.photo': 'Фото',
+  'media.video': 'Видео',
+  'media.audio': 'Голосовое сообщение',
+  'media.sticker': 'Стикер',
+  'media.gif': 'GIF',
+  'media.other': 'Вложение',
   'legal.link': 'Конфиденциальность и правовая информация',
   'picker.theme': 'Тема',
   'picker.lang': 'Язык',
@@ -528,6 +582,8 @@ const ru = {
   'lobby.photos': 'Фото',
   'lobby.videos': 'Видео',
   'lobby.videoLimit': 'не более 15 с и 5 МБ',
+  'lobby.audios': 'Голосовые',
+  'lobby.audioLimit': 'не более 20 с',
   'lobby.start': 'Начать',
   'lobby.waiting': 'Ждём хоста…',
   host: 'хост',
