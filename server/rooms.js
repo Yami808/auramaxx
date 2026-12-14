@@ -167,7 +167,7 @@ export function maskContext(lines, author) {
 // Les vidéos ont été envoyées avant, une par une (game:video) : une manche vidéo ne donne que
 // l'identifiant reçu alors, retrouvé dans `uploads` (chaque vidéo ne sert qu'une fois).
 // Messagerie d'origine, pour afficher les messages à ses couleurs.
-export const PLATFORMS = ['whatsapp', 'instagram', 'messenger'];
+export const PLATFORMS = ['whatsapp', 'instagram', 'messenger', 'telegram'];
 
 export function sanitizeGame(payload, uploads = new Map()) {
   if (!payload || !Array.isArray(payload.participants) || !Array.isArray(payload.rounds)) return null;

@@ -186,7 +186,8 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .setting.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
 
 /* Choix de l'appli et tutoriels d'export */
-.apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 440px) { .apps { grid-template-columns: repeat(2, 1fr); } }
 .app-tile {
   display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 6px;
   background: var(--card); color: var(--text); border: 2px solid var(--card-2); border-radius: var(--radius);
@@ -198,6 +199,7 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-whatsapp { background: #25d366; }
 .app-instagram { background: linear-gradient(45deg, #f9b233, #e1306c 50%, #833ab4); }
 .app-messenger { background: linear-gradient(45deg, #0a7cff, #a033ff 70%, #ff5c87); }
+.app-telegram { background: linear-gradient(#37aee2, #1e96c8); }
 
 .dropzone-compact { min-height: 110px; padding: 16px; }
 .drop-label { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
@@ -369,6 +371,38 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-scheme='light'] .chat-messenger {
   --chat-bg: #ffffff; --chat-in: #f0f0f0; --chat-in-text: #050505; --chat-meta: #65676b; --chat-name: #65676b;
 }
+
+/* Telegram : fond dégradé, bulles arrondies avec un coin presque droit en bas à gauche, noms colorés et réactions dans la bulle */
+.chat-telegram {
+  --chat-bg: #0e1621; --chat-in: #182533; --chat-in-text: #f5f5f5; --chat-out: #2b5278; --chat-out-text: #ffffff;
+  --chat-meta: #8296a8; --chat-radius: 15px; --chat-pill: #2b3f54;
+}
+[data-scheme='light'] .chat-telegram {
+  --chat-bg: #d5e0b9; --chat-in: #ffffff; --chat-in-text: #000000; --chat-out: #effdde; --chat-out-text: #000000;
+  --chat-meta: #56684f; --chat-pill: #dcedf9;
+  background-image: linear-gradient(160deg, #dbddbb, #a9c9a0 50%, #d5d88d);
+}
+.chat-telegram .bubble { border-bottom-left-radius: 4px; }
+.chat-telegram .msg-author { margin: 0; font-size: 0.8rem; }
+.chat-telegram .msg-reactions { align-self: flex-start; margin: 4px 0 2px; padding: 2px 9px; border: 0; background: var(--chat-pill); }
+.chat-telegram .msg-main .msg-reactions { background: color-mix(in srgb, var(--chat-out-text) 15%, transparent); color: inherit; }
+.chat-telegram .bubble.media > .msg-reactions { margin-left: 6px; }
+.chat-telegram .name-0 { color: #ff8e86; }
+.chat-telegram .name-1 { color: #ffa357; }
+.chat-telegram .name-2 { color: #b18fff; }
+.chat-telegram .name-3 { color: #4dd6bf; }
+.chat-telegram .name-4 { color: #45e8d1; }
+.chat-telegram .name-5 { color: #7ac9ff; }
+.chat-telegram .name-6 { color: #ff7fd5; }
+.chat-telegram .name-7 { color: #e5ca77; }
+[data-scheme='light'] .chat-telegram .name-0 { color: #c03d33; }
+[data-scheme='light'] .chat-telegram .name-1 { color: #b4560f; }
+[data-scheme='light'] .chat-telegram .name-2 { color: #8544d6; }
+[data-scheme='light'] .chat-telegram .name-3 { color: #37811c; }
+[data-scheme='light'] .chat-telegram .name-4 { color: #197b91; }
+[data-scheme='light'] .chat-telegram .name-5 { color: #1277b0; }
+[data-scheme='light'] .chat-telegram .name-6 { color: #cd4073; }
+[data-scheme='light'] .chat-telegram .name-7 { color: #8f6500; }
 
 /* Pied de page et page confidentialité & mentions légales */
 .footer { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: auto; padding-top: 28px; }

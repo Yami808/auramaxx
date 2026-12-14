@@ -382,4 +382,57 @@ fs.writeFileSync(
 
 fs.writeFileSync(path.join(OUT, 'surf.mp4'), surf);
 
+// --- Telegram Desktop : « Exporter l'historique » au format JSON (dossier ChatExport_…, ici zippé) --------
+const TG = 'ChatExport_2026-12-12';
+const TG_T0 = Date.UTC(2026, 11, 12, 18, 0, 0) / 1000;
+const TG_IDS = { Nadia: 'user101', 'Bastien Roux': 'user102', Yanis: 'user103', Clara: 'user104' };
+const NOT_INCLUDED = '(File not included. Change data exporting settings to download.)';
+let tgId = 1;
+const tgDate = (sec) => ({ date: new Date((TG_T0 + sec) * 1000).toISOString().slice(0, 19), date_unixtime: String(TG_T0 + sec) });
+const tgText = (text) => ({ text, text_entities: (Array.isArray(text) ? text : [text]).filter(Boolean).map((x) => (typeof x === 'string' ? { type: 'plain', text: x } : x)) });
+const tgMsg = (from, sec, text = '', extra = {}) => ({ id: tgId++, type: 'message', ...tgDate(sec), from, from_id: TG_IDS[from], ...extra, ...tgText(text) });
+const tgReact = (emoji, names, count = names.length) => ({ type: 'emoji', count, emoji, recent: names.map((n) => ({ from: n, from_id: TG_IDS[n], date: tgDate(0).date })) });
+const tgFile = (file, media_type, mime_type, extra = {}) => ({ file, file_name: file.split('/').pop(), file_size: 1000, media_type, mime_type, ...extra });
+// Vocal factice : signature Ogg seule, sans son.
+const oggHead = new Uint8Array(Buffer.concat([Buffer.from('OggS'), Buffer.alloc(60)]));
+const telegramJson = {
+  name: 'Escape Game 🔐',
+  type: 'private_supergroup',
+  id: 1234567890,
+  messages: [
+    { id: tgId++, type: 'service', ...tgDate(0), actor: 'Nadia', actor_id: 'user101', action: 'create_group', title: 'Escape Game 🔐', members: Object.keys(TG_IDS), text: '', text_entities: [] },
+    tgMsg('Nadia', 60, ['Rendez-vous samedi 20 h, ', { type: 'bold', text: 'soyez à l’heure' }, ' cette fois']),
+    tgMsg('Bastien Roux', 95, 'La dernière fois on est restés enfermés parce que Yanis lisait le règlement', { reactions: [tgReact('😂', ['Nadia', 'Clara']), tgReact('🔥', ['Yanis'])] }),
+    tgMsg('Yanis', 120, 'Il y avait 14 pages et personne ne les a lues'),
+    tgMsg('Clara', 130, 'mdrrrr'),
+    tgMsg('Nadia', 400, 'La seule photo de nous avant la panique', { photo: 'photos/photo_1@12-12-2026_19-06-40.jpg', photo_file_size: 1000, width: 400, height: 300, reactions: [tgReact('🤣', ['Clara'], 3)] }),
+    tgMsg('Yanis', 420, 'ptdrr bastien a déjà peur'),
+    tgMsg('Bastien Roux', 900, '', tgFile('video_files/surf.mp4', 'video_file', 'video/mp4', { duration_seconds: 2, width: 160, height: 96, reactions: [tgReact('😂', ['Nadia', 'Yanis'])] })),
+    tgMsg('Clara', 915, 'MDRRR'),
+    tgMsg('Yanis', 1500, '', tgFile('voice_messages/audio_1@12-12-2026_19-25-00.ogg', 'voice_message', 'audio/ogg', { duration_seconds: 4 })),
+    tgMsg('Clara', 1520, '', tgFile('stickers/AnimatedSticker.tgs', 'sticker', 'application/x-tgsticker', { thumbnail: 'stickers/AnimatedSticker.tgs_thumb.jpg', thumbnail_file_size: 900, sticker_emoji: '😂', width: 512, height: 512 })),
+    tgMsg('Nadia', 1600, '', tgFile('round_video_messages/file_1@12-12-2026_19-26-40.mp4', 'video_message', 'video/mp4', { duration_seconds: 2, width: 96, height: 96 })),
+    tgMsg('Nadia', 1700, '', { file: NOT_INCLUDED, file_name: 'animation.gif.mp4', file_size: 1000, media_type: 'animation', mime_type: 'video/mp4' }),
+    tgMsg('Yanis', 2000, '', { poll: { question: 'On y retourne ?', closed: false, total_voters: 0, answers: [] } }),
+    tgMsg('Bastien Roux', 2400, 'J’ai retrouvé la clé de la salle 3 dans ma poche, je fais quoi'),
+    tgMsg('Nadia', 2410, 'NON 😂😂😂'),
+    tgMsg('Clara', 2420, 'je suis morte'),
+    tgMsg('Yanis', 2460, 'C’était écrit page 9 de rendre la clé'),
+    tgMsg('Nadia', 2470, 'ptdrrr'),
+    tgMsg('Clara', 2480, 'hahahaha la page 9'),
+  ],
+};
+const telegramFiles = {
+  [`${TG}/result.json`]: strToU8(JSON.stringify(telegramJson, null, 1)),
+  [`${TG}/photos/photo_1@12-12-2026_19-06-40.jpg`]: png(400, 300, [120, 100, 170]),
+  [`${TG}/photos/photo_1@12-12-2026_19-06-40_thumb.jpg`]: png(40, 30, [120, 100, 170]),
+  [`${TG}/video_files/surf.mp4`]: surf,
+  [`${TG}/round_video_messages/file_1@12-12-2026_19-26-40.mp4`]: surf,
+  [`${TG}/voice_messages/audio_1@12-12-2026_19-25-00.ogg`]: oggHead,
+  [`${TG}/stickers/AnimatedSticker.tgs`]: new Uint8Array([0x1f, 0x8b]),
+  [`${TG}/stickers/AnimatedSticker.tgs_thumb.jpg`]: png(128, 128, [250, 200, 60]),
+};
+fs.writeFileSync(path.join(OUT, 'telegram-export.zip'), zipSync(telegramFiles));
+fs.writeFileSync(path.join(OUT, 'telegram-export-html.zip'), zipSync({ [`${TG}/messages.html`]: strToU8('<html><body>Escape Game</body></html>') }));
+
 console.log('Exemples écrits dans', OUT);

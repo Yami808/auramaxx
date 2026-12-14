@@ -52,7 +52,7 @@ async function selectChecked(conv, drawn, check, { max, tries, maxBytes, file })
   const chosen = new Map();
   for (const s of drawn.filter((x) => x.score > 0).slice(0, tries)) {
     if (chosen.size >= max) break;
-    const data = conv.readFile(file(s.message));
+    const data = await conv.readFile(file(s.message));
     if (!data || data.length > maxBytes) continue;
     const ready = await check(data);
     if (ready) chosen.set(s, ready);
@@ -114,7 +114,7 @@ async function attachContextMedia(conv, rounds, prepare, { reels }) {
     if (!ready || (left[quota] <= 0 && !cache.has(file.path))) return rest;
     if (!cache.has(file.path)) {
       left[quota]--;
-      const data = conv.readFile(file.path);
+      const data = await conv.readFile(file.path);
       cache.set(file.path, data ? await ready(data) : null);
     }
     const media = cache.get(file.path);
@@ -173,12 +173,12 @@ export async function buildGame(conv, scored, opts) {
       if (s.kind === 'video') return { ...round, video: videoData.get(s), seconds: secondsOf(videoData.get(s)) };
       if (s.kind === 'audio') return { ...round, audio: audioData.get(s), seconds: secondsOf(audioData.get(s)) };
       if (s.kind === 'sticker') {
-        const data = conv.readFile(s.message.sticker);
+        const data = await conv.readFile(s.message.sticker);
         const sticker = data && (await prepareSticker(data));
         return sticker ? { ...round, sticker } : null; // sticker illisible : manche écartée
       }
       if (s.kind !== 'photo') return round;
-      const data = conv.readFile(s.message.photo);
+      const data = await conv.readFile(s.message.photo);
       const photo = data && (await compress(data));
       return photo ? { ...round, photo } : null; // photo illisible : manche écartée
     }),

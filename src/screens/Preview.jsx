@@ -4,8 +4,7 @@ import { Stats } from '../components.jsx';
 import { formatDelay, useT } from '../i18n.js';
 import { scoreWithFunny } from '../lib/funny.js';
 import { bestCandidates } from '../lib/score.js';
-
-const PLATFORM = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger' };
+import { APPS } from './ExportGuide.jsx';
 
 // Aperçu solo : participants, nombre de messages et photos retenus, puis classement des meilleurs.
 export default function Preview({ conv, onReset }) {
@@ -20,22 +19,30 @@ export default function Preview({ conv, onReset }) {
 
   useEffect(() => {
     const made = {};
-    for (const b of best) {
-      if (b.kind === 'text' || b.kind === 'reel') continue;
-      const data = conv.readFile(b.message.photo ?? b.message.video ?? b.message.sticker ?? b.message.audio);
-      const type = { video: 'video/mp4', audio: 'audio/ogg', sticker: 'image/webp' }[b.kind];
-      if (data) made[b.message.id] = URL.createObjectURL(new Blob([data], type ? { type } : {}));
-    }
-    setUrls(made);
-    return () => Object.values(made).forEach((u) => URL.revokeObjectURL(u));
+    let stopped = false;
+    const load = async () => {
+      for (const b of best) {
+        if (b.kind === 'text' || b.kind === 'reel') continue;
+        const data = await conv.readFile(b.message.photo ?? b.message.video ?? b.message.sticker ?? b.message.audio);
+        if (stopped) return;
+        const type = { video: 'video/mp4', audio: 'audio/ogg', sticker: 'image/webp' }[b.kind];
+        if (data) made[b.message.id] = URL.createObjectURL(new Blob([data], type ? { type } : {}));
+      }
+      setUrls(made);
+    };
+    load();
+    return () => {
+      stopped = true;
+      Object.values(made).forEach((u) => URL.revokeObjectURL(u));
+    };
   }, [best]);
 
   return (
     <div className="stack">
       <div className="card stack">
         <div className="row">
-          <h2>{conv.title ?? PLATFORM[conv.platform]}</h2>
-          {conv.title && <span className="tag">{PLATFORM[conv.platform]}</span>}
+          <h2>{conv.title ?? APPS[conv.platform].name}</h2>
+          {conv.title && <span className="tag">{APPS[conv.platform].name}</span>}
         </div>
         <Stats counts={{ participants: conv.participants.length, messages: texts, photos, videos, reels, audios }} />
         <ul className="players">

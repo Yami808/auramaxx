@@ -3,6 +3,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { participantsOf } from './parsers/common.js';
 import { isMetaJson, parseMeta } from './parsers/meta.js';
+import { isTelegramJson, parseTelegram, telegramChats } from './parsers/telegram.js';
 import { parseWhatsApp, whatsAppScore } from './parsers/whatsapp.js';
 
 export class ImportError extends Error {
@@ -15,6 +16,9 @@ export class ImportError extends Error {
 // messages/<inbox|archived_threads|e2ee_cutover|filtered_threads|message_requests>/<conversation>/message_N.json
 const THREAD_JSON = /(?:^|\/)messages\/([a-z_0-9]+\/[^/]+)\/message_\d+\.json$/;
 const THREAD_HTML = /(?:^|\/)messages\/[a-z_0-9]+\/[^/]+\/message_\d+\.html$/;
+// Telegram Desktop : …/ChatExport_2026-12-14/result.json, ou messages.html, messages2.html… au format HTML
+const TELEGRAM_JSON = /(?:^|\/)result\.json$/;
+const TELEGRAM_HTML = /(?:^|\/)messages\d*\.html$/;
 const FACEBOOK_ONLY = /(?:^|\/)(?:your_facebook_activity|messages\/(?:archived_threads|e2ee_cutover|filtered_threads))\//;
 const isZip = (data) => data[0] === 0x50 && data[1] === 0x4b;
 
@@ -92,12 +96,35 @@ function metaConversations(entries, files, readFile) {
   });
 }
 
+// Une entrée par conversation de chaque result.json.
+function telegramConversations(entries, files, readFile) {
+  const present = new Set(files);
+  return entries.flatMap(({ path, json }) => {
+    const dir = path.slice(0, path.lastIndexOf('/') + 1);
+    return telegramChats(json).map((chat, i) => {
+      const conv = parseTelegram(chat, { files: present, dir });
+      return { key: `${path}#${i}`, platform: 'telegram', title: conv.title ?? 'Telegram', size: conv.messages.length, load: () => finish(conv, readFile) };
+    });
+  });
+}
+
+// Conversations Meta ou Telegram trouvées dans des fichiers JSON (null : aucune).
+function jsonConversations(entries, files, readFile) {
+  const meta = entries.filter((x) => isMetaJson(x.json));
+  if (meta.length) return metaConversations(meta, files, readFile);
+  const telegram = entries.filter((x) => isTelegramJson(x.json));
+  if (!telegram.length) return null;
+  const list = telegramConversations(telegram, files, readFile);
+  if (!list.length) throw new ImportError('empty');
+  return list;
+}
+
 // Un ou plusieurs zips (Facebook coupe les gros exports : facebook-…-1.zip, facebook-…-2.zip, avec
 // parfois les photos d'une conversation dans une autre partie que ses message_N.json).
 function openZips(zips) {
   const content = {};
   const where = new Map(); // chemin -> données du zip qui le contient
-  const wanted = (p) => /\.txt$/i.test(p) || THREAD_JSON.test(p);
+  const wanted = (p) => /\.txt$/i.test(p) || THREAD_JSON.test(p) || TELEGRAM_JSON.test(p);
   for (const { data } of zips) {
     const part = unzipSync(data, {
       filter: (f) => {
@@ -114,11 +141,11 @@ function openZips(zips) {
   };
   const name = zips[0].name;
 
-  const metaEntries = Object.keys(content)
-    .filter((p) => THREAD_JSON.test(p))
-    .map((path) => ({ path, json: parseJson(content[path]) }))
-    .filter((x) => isMetaJson(x.json));
-  if (metaEntries.length) return metaConversations(metaEntries, files, readFile);
+  const jsonEntries = Object.keys(content)
+    .filter((p) => /\.json$/.test(p))
+    .map((path) => ({ path, json: parseJson(content[path]) }));
+  const found = jsonConversations(jsonEntries, files, readFile);
+  if (found) return found;
   if (files.some((p) => THREAD_HTML.test(p))) throw new ImportError('html');
 
   // WhatsApp : le .txt qui ressemble le plus à une conversation.
@@ -131,39 +158,77 @@ function openZips(zips) {
     const conv = whatsAppConversation(whatsAppTitle(best.p) ? best.p : name, best.text, files, readFile);
     return [conv];
   }
+  if (files.some((p) => TELEGRAM_HTML.test(p))) throw new ImportError('html');
   throw new ImportError('unknown');
 }
 
 /**
- * @param {{ name: string, data: Uint8Array }[]} files fichiers choisis par l'utilisateur
+ * @param {{ name: string, data?: Uint8Array, read?: () => Promise<Uint8Array|null> }[]} files fichiers choisis par l'utilisateur ;
+ *   dans un dossier, les médias ne sont lus qu'au besoin (`read`) : `readFile` peut alors renvoyer une promesse
  * @returns {{ key: string, platform: string, title: string|null, load: () => object }[]}
  */
 export function openExport(files) {
   if (!files.length) throw new ImportError('unknown');
-  const zips = files.filter((f) => isZip(f.data));
+  const zips = files.filter((f) => f.data && isZip(f.data));
   if (zips.length && zips.length === files.length) return openZips(zips);
 
   const jsonEntries = files
-    .filter((f) => /\.json$/i.test(f.name))
-    .map((f) => ({ path: f.name, json: parseJson(f.data) }))
-    .filter((x) => isMetaJson(x.json));
-  if (jsonEntries.length) {
-    // Dossier déposé tel quel : les photos sont parmi les fichiers choisis.
-    const byName = new Map(files.map((f) => [f.name, f.data]));
-    return metaConversations(jsonEntries, [...byName.keys()], (path) => byName.get(path) ?? null);
-  }
+    .filter((f) => f.data && /\.json$/i.test(f.name))
+    .map((f) => ({ path: f.name, json: parseJson(f.data) }));
+  // Dossier déposé tel quel : les médias sont parmi les fichiers choisis.
+  const byName = new Map(files.map((f) => [f.name, f]));
+  const names = [...byName.keys()];
+  const readFile = (path) => {
+    const f = byName.get(path);
+    return f?.data ?? f?.read?.() ?? null;
+  };
+  const found = jsonConversations(jsonEntries, names, readFile);
+  if (found) return found;
   if (files.some((f) => /\.html?$/i.test(f.name))) throw new ImportError('html');
 
-  const txt = files.find((f) => /\.txt$/i.test(f.name)) ?? files[0];
+  const txt = files.find((f) => f.data && /\.txt$/i.test(f.name)) ?? files[0];
+  if (!txt.data) throw new ImportError('unknown');
   const text = decode(txt.data);
-  if (whatsAppScore(text) > 0) return [whatsAppConversation(txt.name, text, [], () => null)];
+  if (whatsAppScore(text) > 0) return [whatsAppConversation(txt.name, text, names, readFile)];
   throw new ImportError('unknown');
 }
 
-// Version navigateur : lit les File choisis ou déposés.
+const readBytes = async (file) => new Uint8Array(await file.arrayBuffer());
+const READ_NOW = /\.(?:zip|txt|json|html?)$/i;
+
+// Version navigateur : lit les File choisis ou déposés. Dans un dossier, seuls les textes et archives sont lus tout de suite :
+// un export Telegram peut contenir des gigaoctets de médias.
 export async function openExportFromFiles(fileList) {
+  const list = [...fileList];
   const files = await Promise.all(
-    [...fileList].map(async (f) => ({ name: f.webkitRelativePath || f.name, data: new Uint8Array(await f.arrayBuffer()) })),
+    list.map(async (f) => {
+      const name = f.path ?? (f.webkitRelativePath || f.name);
+      const file = f.file ?? f;
+      if (list.length === 1 || READ_NOW.test(name)) return { name, data: await readBytes(file) };
+      return { name, read: () => readBytes(file).catch(() => null) }; // fichier déplacé ou effacé entre-temps
+    }),
   );
   return openExport(files);
+}
+
+// Fichiers d'un glisser-déposer, dossiers compris : { path, file }. À appeler pendant l'événement, qui vide sa liste ensuite.
+export async function droppedFiles(dataTransfer) {
+  const entries = [...(dataTransfer.items ?? [])].map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
+  if (!entries.some((e) => e.isDirectory)) return dataTransfer.files;
+  const out = [];
+  const walk = async (entry) => {
+    if (entry.isFile) {
+      out.push({ path: entry.fullPath.replace(/^\//, ''), file: await new Promise((resolve, reject) => entry.file(resolve, reject)) });
+      return;
+    }
+    const reader = entry.createReader();
+    // readEntries donne au plus 100 éléments à la fois : on recommence jusqu'à une liste vide.
+    for (;;) {
+      const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+      if (!batch.length) return;
+      for (const e of batch) await walk(e);
+    }
+  };
+  for (const e of entries) await walk(e);
+  return out;
 }

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useT } from '../i18n.js';
-import { openExportFromFiles } from '../lib/importer.js';
+import { droppedFiles, openExportFromFiles } from '../lib/importer.js';
 import { searchConversations } from '../lib/search.js';
 
 // Codes d'erreur de l'import (traduits par les clés « import.* »).
 const ERRORS = ['html', 'empty', 'unknown'];
 const errorKey = (e) => `import.${ERRORS.includes(e?.code) ? e.code : 'unknown'}`;
 
-export default function Import({ onLoaded, label, compact = false }) {
+export default function Import({ onLoaded, label, hint = '.zip · .txt · .json', folder = false, compact = false }) {
   const t = useT();
   const [error, setError] = useState(null); // clé de traduction
   const [busy, setBusy] = useState(false);
@@ -23,13 +23,15 @@ export default function Import({ onLoaded, label, compact = false }) {
     }
   };
 
-  const open = async (files) => {
-    if (!files?.length) return;
+  // `picked` : fichiers choisis, ou promesse des fichiers déposés (dossiers parcourus).
+  const open = async (picked) => {
     setError(null);
     setChoices(null);
     setQuery('');
     setBusy(true);
     try {
+      const files = await picked;
+      if (!files?.length) return;
       const list = await openExportFromFiles(files);
       if (list.length === 1) load(list[0]);
       else setChoices(list.sort((a, b) => (b.size ?? 0) - (a.size ?? 0)));
@@ -86,16 +88,22 @@ export default function Import({ onLoaded, label, compact = false }) {
         onDrop={(e) => {
           e.preventDefault();
           setDrag(false);
-          open(e.dataTransfer.files);
+          open(droppedFiles(e.dataTransfer));
         }}
       >
-        <input type="file" accept=".zip,.txt,.json,.html" multiple hidden onChange={(e) => open(e.target.files)} />
+        <input
+          type="file"
+          multiple
+          hidden
+          {...(folder ? { webkitdirectory: '' } : { accept: '.zip,.txt,.json,.html' })}
+          onChange={(e) => open(e.target.files)}
+        />
         <span className="drop-label">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 16V4m-4 4 4-4 4 4M4 20h16" />
           </svg>
           {busy ? '…' : (label ?? t('import.label'))}
-          {!busy && <small>.zip · .txt · .json</small>}
+          {!busy && hint && <small>{hint}</small>}
         </span>
       </label>
     </div>

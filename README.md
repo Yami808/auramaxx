@@ -10,6 +10,11 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 - **WhatsApp** : export `.txt` seul ou `.zip` « avec médias » ; Android et iPhone, français et anglais, format 12 h / 24 h, dates jour/mois ou mois/jour détectées automatiquement.
 - Pièces jointes WhatsApp reliées aux fichiers du zip dans tous les formats d'export : Android (`IMG-….jpg (fichier joint)`), iPhone (`<attached: …>`, `< pièce jointe : … >` des versions récentes), avec la légende avant ou après le fichier. Les documents sont ignorés.
 - **Instagram** et **Messenger** : export Meta au format JSON (`.zip`, plusieurs `.zip` d'un export découpé, ou dossier/fichiers `message_N.json` déposés).
+- **Telegram** : export JSON de Telegram Desktop, dossier `ChatExport_…` choisi ou déposé tel quel, ou en `.zip` ; export du compte entier accepté (groupes et discussions privées, sans les bots ni les canaux).
+  - Photos, vidéos, messages vidéo ronds, GIF, vocaux et stickers sont repris. Les stickers animés (`.tgs`, `.webm`) sont montrés par leur aperçu fixe.
+  - Réactions : Telegram ne nomme que les dernières personnes ; les autres comptent sans nom.
+  - Deux personnes du même nom sont distinguées (« Hugo », « Hugo (2) ») ; les messages des comptes supprimés sont ignorés.
+- Dans un dossier, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire.
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.
 - Choix de la conversation quand l'export en contient plusieurs : triées par nombre de messages, avec une **barre de recherche**.
 - Correction de l'encodage cassé des exports Meta (« Ã© » → « é »).
@@ -17,7 +22,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 - Message d'erreur clair si l'export est au format HTML ou non reconnu.
 
 ### Guides d'export intégrés
-- Tutoriel pas à pas par application : WhatsApp (iPhone / Mac, Android, PC), Instagram et Messenger (téléphone, PC). L'appareil est détecté automatiquement.
+- Tutoriel pas à pas par application : WhatsApp (iPhone / Mac, Android, PC), Instagram et Messenger (téléphone, PC), Telegram (Telegram Desktop, seule app à proposer l'export). L'appareil est détecté automatiquement.
 - Sur PC (Windows ou WhatsApp Web), WhatsApp exporte sans les médias : le tutoriel le signale.
 
 ### Sélection des meilleurs moments
@@ -34,10 +39,10 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
   | Manche | Maximum | Conditions |
   | --- | --- | --- |
   | Texte | – | au moins 4 mots, rires non compris |
-  | Photo | 15 | JPG, PNG, GIF (image fixe) ; WebP venant d'Instagram ou Messenger |
-  | Vidéo ou GIF WhatsApp | 5 | MP4/MOV, 15 s et 5 Mo au plus ; en boucle, sans son au départ |
+  | Photo | 15 | JPG, PNG, GIF (image fixe) ; WebP venant d'Instagram, Messenger ou Telegram |
+  | Vidéo, GIF WhatsApp ou Telegram | 5 | MP4/MOV, 15 s et 5 Mo au plus ; en boucle, sans son au départ |
   | Sticker | 5 | WebP (animé ou non) ou PNG ; doit avoir autant fait réagir qu'un texte |
-  | Vocal | 3 | Ogg/Opus (format de WhatsApp), 20 s et 300 Ko au plus |
+  | Vocal | 3 | Ogg/Opus (format de WhatsApp et Telegram), 20 s et 300 Ko au plus |
 
 - **Tirage au sort pondéré** : chaque partie pioche une nouvelle sélection parmi tous les messages retenus ; plus un message a fait réagir, plus il a de chances de sortir. Même chose pour les photos, vidéos, stickers et vocaux proposés à chaque partie, tirés parmi tous ceux retenus.
 - **Mémoire des 5 dernières parties** par conversation, dans le navigateur de l'hôte (`localStorage`, rien n'est envoyé au serveur) : les messages déjà joués passent derrière les autres, et ne reviennent que quand il n'en reste plus de nouveaux.
@@ -51,7 +56,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 - Réglages de l'hôte : **nombre de manches** (3 à 30, 10 par défaut), **temps pour voter** (5 à 60 s, 10 s par défaut) et **photos** (avec les stickers) / **vidéos** / **vocaux** activés ou non, quand la conversation en contient.
 
 ### Déroulé d'une partie
-- La conversation s'affiche **aux couleurs de la messagerie d'origine** (WhatsApp, Instagram, Messenger).
+- La conversation s'affiche **aux couleurs de la messagerie d'origine** (WhatsApp, Instagram, Messenger, Telegram).
 - Chaque manche affiche le message ou le média à deviner, avec **jusqu'à 4 messages d'avant** pour le contexte (sans remonter au-delà de 30 min de silence). Pendant le vote, leurs noms sont masqués : « ??? » pour l'auteur à deviner, une lettre (A, B…) par autre personne, pour qu'on ne devine ni par l'enchaînement ni par élimination. Le nom de l'auteur à deviner est aussi caché dans le texte (« @Hugo », « hugo », « Chloe » pour Chloé, mention par numéro) : mot entier, sans tenir compte des majuscules ni des accents, jusqu'à la révélation.
 - Les **médias des messages autour** s'affichent aussi (photos, stickers, vocaux, GIF et vidéos courtes), en version allégée et dans la limite de 20 photos, 20 stickers, 10 vocaux et 4 GIF ou vidéos par partie ; au-delà, un libellé « Photo », « Vocal »… les remplace.
 - Les **réels Instagram partagés** (Instagram et Messenger) s'affichent en carte : créateur, légende et lien, car l'export ne contient pas la vidéo. Le lecteur d'Instagram est chargé d'office pour le réel à deviner, et au clic sur **« Lire le réel »** pour ceux des messages autour ; cela ne marche que pour les réels publics encore en ligne. Instagram interdit la lecture automatique : chaque joueur appuie sur la flèche. 5 manches réel au plus par partie, réglées par l'option vidéos.
@@ -123,7 +128,7 @@ Variables d'environnement : `SITE_URL` (adresse publique, à renseigner seulemen
 | Dossier | Contenu |
 | --- | --- |
 | `src/lib/` | Import, analyse, score et choix des manches, dans le navigateur |
-| `src/lib/parsers/` | Lecture des exports WhatsApp et Meta |
+| `src/lib/parsers/` | Lecture des exports WhatsApp, Meta et Telegram |
 | `src/screens/` | Écrans : accueil, tutoriels, salon, partie, aperçu, mentions légales |
 | `server/` | Serveur Express et Socket.IO : salons, médias en mémoire, pages et référencement |
 | `tests/` | Tests Vitest |

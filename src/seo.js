@@ -5,7 +5,7 @@ export const SEO = {
     locale: 'fr_FR',
     title: 'Auramaxx : qui a envoyé ce message ?',
     description:
-      'Importe une conversation de groupe WhatsApp, Instagram ou Messenger. Le jeu en tire les messages les plus drôles, et chacun devine qui les a envoyés.',
+      'Importe une conversation de groupe WhatsApp, Instagram, Messenger ou Telegram. Le jeu en tire les messages les plus drôles, et chacun devine qui les a envoyés.',
     heading: 'Qui a envoyé ce message ?',
     intro:
       'Importe votre conversation de groupe. Le jeu en tire les messages, photos et vidéos qui vous ont le plus fait rire, et chacun devine qui les a envoyés.',
@@ -15,7 +15,7 @@ export const SEO = {
     locale: 'en_US',
     title: 'Auramaxx: who sent that message?',
     description:
-      'Import a WhatsApp, Instagram or Messenger group chat. The game picks out the funniest messages, and everyone guesses who sent them.',
+      'Import a WhatsApp, Instagram, Messenger or Telegram group chat. The game picks out the funniest messages, and everyone guesses who sent them.',
     heading: 'Who sent that message?',
     intro:
       'Import your group chat. The game picks out the messages, photos and videos that made you laugh the most, and everyone guesses who sent them.',
@@ -25,7 +25,7 @@ export const SEO = {
     locale: 'de_DE',
     title: 'Auramaxx: Wer hat das geschrieben?',
     description:
-      'Importiere einen Gruppenchat aus WhatsApp, Instagram oder Messenger. Das Spiel sucht die lustigsten Nachrichten heraus und alle raten, von wem sie sind.',
+      'Importiere einen Gruppenchat aus WhatsApp, Instagram, Messenger oder Telegram. Das Spiel sucht die lustigsten Nachrichten und alle raten, von wem sie sind.',
     heading: 'Wer hat das geschrieben?',
     intro:
       'Importiere euren Gruppenchat. Das Spiel sucht die Nachrichten, Fotos und Videos heraus, über die ihr am meisten gelacht habt, und alle raten, von wem sie sind.',
@@ -35,7 +35,7 @@ export const SEO = {
     locale: 'es_ES',
     title: 'Auramaxx: ¿quién envió este mensaje?',
     description:
-      'Importa un chat de grupo de WhatsApp, Instagram o Messenger. El juego elige los mensajes más graciosos y cada uno adivina quién los envió.',
+      'Importa un chat de grupo de WhatsApp, Instagram, Messenger o Telegram. El juego elige los mensajes más graciosos y cada uno adivina quién los envió.',
     heading: '¿Quién envió este mensaje?',
     intro:
       'Importa vuestro chat de grupo. El juego elige los mensajes, fotos y vídeos que más os hicieron reír, y cada uno adivina quién los envió.',
@@ -45,7 +45,7 @@ export const SEO = {
     locale: 'it_IT',
     title: 'Auramaxx: chi ha mandato questo messaggio?',
     description:
-      'Importa una chat di gruppo di WhatsApp, Instagram o Messenger. Il gioco sceglie i messaggi più divertenti e ognuno indovina chi li ha mandati.',
+      'Importa una chat di gruppo di WhatsApp, Instagram, Messenger o Telegram. Il gioco sceglie i messaggi più divertenti e ognuno indovina chi li ha mandati.',
     heading: 'Chi ha mandato questo messaggio?',
     intro:
       'Importa la vostra chat di gruppo. Il gioco sceglie i messaggi, le foto e i video che vi hanno fatto più ridere, e ognuno indovina chi li ha mandati.',
@@ -55,7 +55,7 @@ export const SEO = {
     locale: 'pt_BR',
     title: 'Auramaxx: quem mandou essa mensagem?',
     description:
-      'Importe uma conversa de grupo do WhatsApp, Instagram ou Messenger. O jogo escolhe as mensagens mais engraçadas e cada um adivinha quem mandou.',
+      'Importe uma conversa de grupo do WhatsApp, Instagram, Messenger ou Telegram. O jogo escolhe as mensagens mais engraçadas e cada um adivinha quem mandou.',
     heading: 'Quem mandou essa mensagem?',
     intro:
       'Importe a conversa do grupo. O jogo escolhe as mensagens, fotos e vídeos que mais fizeram vocês rirem, e cada um adivinha quem mandou.',
@@ -65,7 +65,7 @@ export const SEO = {
     locale: 'ru_RU',
     title: 'Auramaxx: кто это написал?',
     description:
-      'Импортируй групповой чат из WhatsApp, Instagram или Messenger. Игра выберет самые смешные сообщения, а друзья угадают, кто их отправил.',
+      'Импортируй групповой чат из WhatsApp, Instagram, Messenger или Telegram. Игра выберет самые смешные сообщения, а друзья угадают, кто их отправил.',
     heading: 'Кто это написал?',
     intro:
       'Импортируй ваш групповой чат. Игра выберет сообщения, фото и видео, над которыми вы смеялись больше всего, а каждый угадает, кто их отправил.',

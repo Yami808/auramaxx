@@ -16,6 +16,7 @@ export const APPS = {
     ),
   },
   messenger: { name: 'Messenger', glyph: <path d="M12 3.5c-4.9 0-8.5 3.4-8.5 7.8 0 2.4 1.1 4.5 2.9 5.9V21l3.1-1.7c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.4 8.5-7.8S16.9 3.5 12 3.5zM7 14l3.5-3.6 2 2L16.5 9 13 12.7l-2-2z" /> },
+  telegram: { name: 'Telegram', glyph: <path d="M20.5 4.5 3.5 11.2l5.2 2 2 6.3 3-3.6 4.3 3.1zM8.7 13.2l7.3-5-5.3 7z" /> },
 };
 
 export function AppGlyph({ id }) {
@@ -44,7 +45,7 @@ const meta = (t, entry, profile) => [
   { path: [t('meta.start'), t('meta.notification'), t('meta.download')] },
 ];
 
-// Chemins de menus vérifiés dans les pages d'aide de WhatsApp, Instagram, Facebook et Messenger (décembre 2026).
+// Chemins de menus vérifiés dans les pages d'aide de WhatsApp, Instagram, Facebook et Messenger, et dans le code de Telegram Desktop (décembre 2026).
 // Variantes par appareil : `on` dit si c'est celui du visiteur, `notes` s'affiche sous les étapes (`warn` : mise en garde).
 const isAndroid = () => /android/i.test(navigator.userAgent);
 const isApple = () => /iphone|ipad|macintosh/i.test(navigator.userAgent);
@@ -104,6 +105,38 @@ const GUIDES = {
       { id: 'pc', label: 'PC', on: () => true, steps: meta(t, ['facebook.com', t('meta.profilePhoto'), ...settings], 'Facebook'), notes },
     ];
   },
+  // Même tutoriel partout : seul Telegram Desktop (Windows, Mac, Linux) exporte. Libellés repris de translations.telegram.org.
+  telegram: (t) => [
+    {
+      id: 'desktop',
+      on: () => true,
+      steps: [
+        { text: t('tg.install') },
+        { path: [t('wa.group'), '⋮', t('tg.export')] },
+        {
+          text: t('guide.pickTelegram', {
+            photos: t('tg.photos'),
+            videos: t('tg.videos'),
+            voice: t('tg.voice'),
+            round: t('tg.round'),
+            stickers: t('tg.stickers'),
+            gifs: t('tg.gifs'),
+          }),
+        },
+        { path: [t('tg.format'), t('tg.json'), t('tg.start')] },
+        { path: [t('tg.done')], then: `, ${t('tg.folderHere')}` },
+      ],
+      notes: [{ text: t('guide.telegramDesktop'), warn: true }, { text: t('guide.telegramWait') }],
+    },
+  ],
+};
+
+// Zone d'import sous le tutoriel. Telegram exporte un dossier (glisser un .zip de ce dossier marche aussi).
+const IMPORTS = {
+  whatsapp: { label: 'guide.importZip' },
+  instagram: { label: 'guide.importMeta' },
+  messenger: { label: 'guide.importMeta' },
+  telegram: { label: 'guide.importTelegram', folder: true, hint: null },
 };
 
 export default function ExportGuide({ app, onBack, onLoaded }) {
@@ -122,13 +155,15 @@ export default function ExportGuide({ app, onBack, onLoaded }) {
         <h2 className="grow">{APPS[app].name}</h2>
       </div>
 
-      <div className="seg" role="tablist">
-        {variants.map(({ id, label }) => (
-          <button key={id} type="button" role="tab" aria-selected={id === current} className={id === current ? 'on' : ''} onClick={() => setChosen(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      {variants.length > 1 && (
+        <div className="seg" role="tablist">
+          {variants.map(({ id, label }) => (
+            <button key={id} type="button" role="tab" aria-selected={id === current} className={id === current ? 'on' : ''} onClick={() => setChosen(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <ol className="guide">
         {steps.map((s, i) => (
@@ -144,7 +179,7 @@ export default function ExportGuide({ app, onBack, onLoaded }) {
 
       <p className="one-conv">{t('guide.onePerGame')}</p>
 
-      <Import onLoaded={onLoaded} label={t(app === 'whatsapp' ? 'guide.importZip' : 'guide.importMeta')} />
+      <Import onLoaded={onLoaded} {...IMPORTS[app]} label={t(IMPORTS[app].label)} />
     </div>
   );
 }

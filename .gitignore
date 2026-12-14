@@ -19,6 +19,10 @@ notes*.json
 *.zip
 *.txt
 message_*.json
+ChatExport_*/
+DataExport_*/
+result*.json
+*.ogg
 *.opus
 *.mp4
 !/samples/**

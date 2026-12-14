@@ -5,14 +5,12 @@ import { SEO } from '../seo.js';
 import ExportGuide, { APPS, AppGlyph } from './ExportGuide.jsx';
 import Import from './Import.jsx';
 
-const PLATFORM = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger' };
-
 export function ConvSummary({ conv, analysis }) {
   return (
     <div className="card stack">
       <div className="row">
-        <h2 className="grow">{conv.title ?? PLATFORM[conv.platform]}</h2>
-        {conv.title && <span className="tag">{PLATFORM[conv.platform]}</span>}
+        <h2 className="grow">{conv.title ?? APPS[conv.platform].name}</h2>
+        {conv.title && <span className="tag">{APPS[conv.platform].name}</span>}
       </div>
       <Stats
         counts={{

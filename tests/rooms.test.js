@@ -54,7 +54,8 @@ describe('sanitizeGame', () => {
     expect(game('whatsapp').platform).toBe('whatsapp');
     expect(game('instagram').platform).toBe('instagram');
     expect(game('messenger').platform).toBe('messenger');
-    expect(game('telegram').platform).toBeNull();
+    expect(game('telegram').platform).toBe('telegram');
+    expect(game('signal').platform).toBeNull();
     expect(game(undefined).platform).toBeNull();
   });
 });

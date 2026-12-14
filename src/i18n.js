@@ -11,7 +11,7 @@ export const LANGS = [
 ];
 
 // Les clés « stats.* » donnent les formes du nom selon le nombre : « un|plusieurs », ou « 1|2 à 4|5 et plus » en russe (voir formatCount).
-// Les libellés « wa.* » et « meta.* » reprennent les menus de WhatsApp et d'Instagram / Messenger dans chaque langue.
+// Les libellés « wa.* », « meta.* » et « tg.* » reprennent les menus de WhatsApp, d'Instagram / Messenger et de Telegram dans chaque langue.
 const fr = {
   'media.photo': 'Photo',
   'media.video': 'Vidéo',
@@ -124,6 +124,23 @@ const fr = {
   'meta.settingsPrivacy': 'Paramètres et confidentialité',
   'meta.settings': 'Paramètres',
   'meta.start': 'Commencer l’exportation',
+  'tg.install': 'Sur PC ou Mac, installe Telegram Desktop (desktop.telegram.org) et connecte-toi.',
+  'tg.export': 'Exporter l’historique',
+  'guide.pickTelegram': 'Coche « {photos} », « {videos} », « {voice} », « {round} », « {stickers} » et « {gifs} ».',
+  'tg.photos': 'Photos',
+  'tg.videos': 'Vidéos',
+  'tg.voice': 'Messages vocaux',
+  'tg.round': 'Messages vidéo',
+  'tg.stickers': 'Autocollants',
+  'tg.gifs': 'GIF',
+  'tg.format': 'Format',
+  'tg.json': 'JSON lisible par machine',
+  'tg.start': 'Exporter',
+  'tg.done': 'Afficher mes données',
+  'tg.folderHere': 'puis ici : le dossier ChatExport',
+  'guide.telegramDesktop': 'Seul Telegram Desktop sait exporter : pas l’app du téléphone, ni Telegram Web, ni l’app « Telegram » du Mac App Store.',
+  'guide.telegramWait': 'Par sécurité, Telegram peut te faire attendre avant l’export : refais alors la demande à la date indiquée, sur le même ordinateur.',
+  'guide.importTelegram': 'Importer le dossier ChatExport',
 };
 
 const en = {
@@ -238,6 +255,23 @@ const en = {
   'meta.settingsPrivacy': 'Settings & privacy',
   'meta.settings': 'Settings',
   'meta.start': 'Start export',
+  'tg.install': 'On a PC or Mac, install Telegram Desktop (desktop.telegram.org) and log in.',
+  'tg.export': 'Export chat history',
+  'guide.pickTelegram': 'Tick “{photos}”, “{videos}”, “{voice}”, “{round}”, “{stickers}” and “{gifs}”.',
+  'tg.photos': 'Photos',
+  'tg.videos': 'Videos',
+  'tg.voice': 'Voice messages',
+  'tg.round': 'Video messages',
+  'tg.stickers': 'Stickers',
+  'tg.gifs': 'GIFs',
+  'tg.format': 'Format',
+  'tg.json': 'Machine-readable JSON',
+  'tg.start': 'Export',
+  'tg.done': 'Show my data',
+  'tg.folderHere': 'then here: the ChatExport folder',
+  'guide.telegramDesktop': 'Only Telegram Desktop can export: not the phone app, Telegram Web or the “Telegram” app from the Mac App Store.',
+  'guide.telegramWait': 'For security, Telegram may make you wait before exporting: if so, ask again on the date shown, on the same computer.',
+  'guide.importTelegram': 'Import the ChatExport folder',
 };
 
 const de = {
@@ -352,6 +386,23 @@ const de = {
   'meta.settingsPrivacy': 'Einstellungen und Privatsphäre',
   'meta.settings': 'Einstellungen',
   'meta.start': 'Export starten',
+  'tg.install': 'Installiere Telegram Desktop (desktop.telegram.org) auf PC oder Mac und melde dich an.',
+  'tg.export': 'Chatverlauf exportieren',
+  'guide.pickTelegram': 'Aktiviere „{photos}“, „{videos}“, „{voice}“, „{round}“, „{stickers}“ und „{gifs}“.',
+  'tg.photos': 'Bilder',
+  'tg.videos': 'Videos',
+  'tg.voice': 'Sprachnachrichten',
+  'tg.round': 'Videonachrichten',
+  'tg.stickers': 'Sticker',
+  'tg.gifs': 'GIFs',
+  'tg.format': 'Format',
+  'tg.json': 'JSON-Format (ideal für Entwickler)',
+  'tg.start': 'Exportieren',
+  'tg.done': 'Daten anzeigen',
+  'tg.folderHere': 'dann hier: der Ordner ChatExport',
+  'guide.telegramDesktop': 'Nur Telegram Desktop kann exportieren: nicht die Handy-App, nicht Telegram Web und nicht die App „Telegram“ aus dem Mac App Store.',
+  'guide.telegramWait': 'Aus Sicherheitsgründen kann Telegram dich vor dem Export warten lassen: Stelle die Anfrage dann am angegebenen Datum am selben Computer erneut.',
+  'guide.importTelegram': 'Ordner ChatExport importieren',
 };
 
 const es = {
@@ -466,6 +517,23 @@ const es = {
   'meta.settingsPrivacy': 'Configuración y privacidad',
   'meta.settings': 'Configuración',
   'meta.start': 'Iniciar exportación',
+  'tg.install': 'En un PC o Mac, instala Telegram Desktop (desktop.telegram.org) e inicia sesión.',
+  'tg.export': 'Exportar chat',
+  'guide.pickTelegram': 'Marca «{photos}», «{videos}», «{voice}», «{round}», «{stickers}» y «{gifs}».',
+  'tg.photos': 'Fotos',
+  'tg.videos': 'Videos',
+  'tg.voice': 'Mensajes de voz',
+  'tg.round': 'Videomensajes',
+  'tg.stickers': 'Stickers',
+  'tg.gifs': 'GIF',
+  'tg.format': 'Formato',
+  'tg.json': 'JSON legible por máquinas',
+  'tg.start': 'Exportar',
+  'tg.done': 'Mostrar mis datos',
+  'tg.folderHere': 'luego aquí: la carpeta ChatExport',
+  'guide.telegramDesktop': 'Solo Telegram Desktop puede exportar: ni la app del móvil, ni Telegram Web, ni la app «Telegram» del Mac App Store.',
+  'guide.telegramWait': 'Por seguridad, Telegram puede hacerte esperar antes de exportar: repite entonces la solicitud en la fecha indicada, en el mismo ordenador.',
+  'guide.importTelegram': 'Importar la carpeta ChatExport',
 };
 
 const it = {
@@ -580,6 +648,23 @@ const it = {
   'meta.settingsPrivacy': 'Impostazioni e privacy',
   'meta.settings': 'Impostazioni',
   'meta.start': 'Avvia esportazione',
+  'tg.install': 'Su PC o Mac, installa Telegram Desktop (desktop.telegram.org) e accedi.',
+  'tg.export': 'Esporta cronologia chat',
+  'guide.pickTelegram': 'Seleziona «{photos}», «{videos}», «{voice}», «{round}», «{stickers}» e «{gifs}».',
+  'tg.photos': 'Foto',
+  'tg.videos': 'Video',
+  'tg.voice': 'Messaggi vocali',
+  'tg.round': 'Videomessaggi',
+  'tg.stickers': 'Sticker',
+  'tg.gifs': 'GIF',
+  'tg.format': 'Formato',
+  'tg.json': 'JSON per i computer',
+  'tg.start': 'Esporta',
+  'tg.done': 'Mostra i miei dati',
+  'tg.folderHere': 'poi qui: la cartella ChatExport',
+  'guide.telegramDesktop': 'Solo Telegram Desktop può esportare: non l’app del telefono, né Telegram Web, né l’app «Telegram» del Mac App Store.',
+  'guide.telegramWait': 'Per sicurezza, Telegram può farti aspettare prima dell’esportazione: in quel caso ripeti la richiesta alla data indicata, sullo stesso computer.',
+  'guide.importTelegram': 'Importa la cartella ChatExport',
 };
 
 const pt = {
@@ -694,6 +779,23 @@ const pt = {
   'meta.settingsPrivacy': 'Configurações e privacidade',
   'meta.settings': 'Configurações',
   'meta.start': 'Iniciar a exportação',
+  'tg.install': 'No PC ou Mac, instale o Telegram Desktop (desktop.telegram.org) e entre na sua conta.',
+  'tg.export': 'Exportar histórico do chat',
+  'guide.pickTelegram': 'Marque “{photos}”, “{videos}”, “{voice}”, “{round}”, “{stickers}” e “{gifs}”.',
+  'tg.photos': 'Fotos',
+  'tg.videos': 'Vídeos',
+  'tg.voice': 'Mensagens de voz',
+  'tg.round': 'Mensagens de vídeo',
+  'tg.stickers': 'Stickers',
+  'tg.gifs': 'GIFs',
+  'tg.format': 'Formato',
+  'tg.json': 'JSON para leitura por máquinas',
+  'tg.start': 'Exportar',
+  'tg.done': 'Mostrar meus dados',
+  'tg.folderHere': 'depois aqui: a pasta ChatExport',
+  'guide.telegramDesktop': 'Só o Telegram Desktop exporta: nem o app do celular, nem o Telegram Web, nem o app “Telegram” da Mac App Store.',
+  'guide.telegramWait': 'Por segurança, o Telegram pode fazer você esperar antes de exportar: nesse caso, repita o pedido na data indicada, no mesmo computador.',
+  'guide.importTelegram': 'Importar a pasta ChatExport',
 };
 
 const ru = {
@@ -808,6 +910,23 @@ const ru = {
   'meta.settingsPrivacy': 'Настройки и конфиденциальность',
   'meta.settings': 'Настройки',
   'meta.start': 'Начать экспорт',
+  'tg.install': 'Установите Telegram Desktop (desktop.telegram.org) на ПК или Mac и войдите в аккаунт.',
+  'tg.export': 'Экспорт истории чата',
+  'guide.pickTelegram': 'Отметьте «{photos}», «{videos}», «{voice}», «{round}», «{stickers}» и «{gifs}».',
+  'tg.photos': 'Фотографии',
+  'tg.videos': 'Видеозаписи',
+  'tg.voice': 'Голосовые сообщения',
+  'tg.round': 'Видеосообщения',
+  'tg.stickers': 'Стикеры',
+  'tg.gifs': 'GIF',
+  'tg.format': 'Формат',
+  'tg.json': 'Машиночитаемый JSON',
+  'tg.start': 'Экспортировать',
+  'tg.done': 'Просмотреть',
+  'tg.folderHere': 'затем здесь: папка ChatExport',
+  'guide.telegramDesktop': 'Экспорт есть только в Telegram Desktop: его нет в приложении на телефоне, в Telegram Web и в приложении «Telegram» из Mac App Store.',
+  'guide.telegramWait': 'В целях безопасности Telegram может попросить подождать: тогда повторите запрос в указанную дату на том же компьютере.',
+  'guide.importTelegram': 'Импортировать папку ChatExport',
 };
 
 export const DICTS = { fr, en, de, es, it, pt, ru };
