@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useT } from '../i18n.js';
 import { openExportFromFiles } from '../lib/importer.js';
+import { searchConversations } from '../lib/search.js';
 
 // Codes d'erreur de l'import (traduits par les clés « import.* »).
 const ERRORS = ['html', 'empty', 'unknown'];
@@ -11,6 +12,7 @@ export default function Import({ onLoaded, label, compact = false }) {
   const [error, setError] = useState(null); // clé de traduction
   const [busy, setBusy] = useState(false);
   const [choices, setChoices] = useState(null);
+  const [query, setQuery] = useState('');
   const [drag, setDrag] = useState(false);
 
   const load = (entry) => {
@@ -25,6 +27,7 @@ export default function Import({ onLoaded, label, compact = false }) {
     if (!files?.length) return;
     setError(null);
     setChoices(null);
+    setQuery('');
     setBusy(true);
     try {
       const list = await openExportFromFiles(files);
@@ -39,13 +42,24 @@ export default function Import({ onLoaded, label, compact = false }) {
   };
 
   if (choices) {
+    const found = searchConversations(choices, query);
     return (
       <div className="stack">
         <div className="one-conv">
           <span>1</span> {t('import.pickOne')}
         </div>
+        <input
+          type="search"
+          className="input"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('import.search')}
+          aria-label={t('import.search')}
+          autoComplete="off"
+        />
+        {!found.length && <p className="muted small" role="status">{t('import.noMatch')}</p>}
         <ul className="list">
-          {choices.map((c) => (
+          {found.map((c) => (
             <li key={c.key}>
               <button type="button" className="choice" onClick={() => load(c)}>
                 <span className="grow">{c.title ?? c.key}</span>
