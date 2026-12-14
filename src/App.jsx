@@ -18,7 +18,7 @@ const THEME_KEY = 'auramaxx_theme';
 const LANG_KEY = 'auramaxx_lang';
 
 // Codes d'erreur renvoyés par le serveur (traduits par les clés « err.* »).
-const ERRORS = ['noRoom', 'full', 'name', 'tooMany', 'invalid', 'busy', 'closed', 'lost'];
+const ERRORS = ['noRoom', 'full', 'playing', 'name', 'tooMany', 'invalid', 'busy', 'closed', 'lost'];
 const errorKey = (code, fallback) => `err.${ERRORS.includes(code) ? code : fallback}`;
 const readTheme = () => {
   const stored = localStorage.getItem(THEME_KEY);

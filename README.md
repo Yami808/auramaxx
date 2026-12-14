@@ -6,6 +6,17 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 
 ## Fonctionnalités
 
+### En bref
+- **Import** depuis 6 messageries : WhatsApp, Instagram, Messenger, Telegram, Snapchat et Discord, avec un tutoriel pour chacune.
+- **Choix automatique** des moments qui ont fait rire ou réagir, différents d'une partie à l'autre.
+- **6 types de manches** : texte, photo, vidéo ou GIF, sticker, vocal, réel Instagram.
+- **Parties en direct** jusqu'à 16 joueurs, par lien ou par code : vote chronométré, révélation, points, classement.
+- **Réglages de l'hôte** : nombre de manches, temps de vote, types de médias.
+- **Interface** en 7 langues et 6 thèmes, aux couleurs de la messagerie importée, avec réglage du son.
+- **Confidentialité** : conversation gardée dans le navigateur de l'hôte, passages joués effacés en fin de partie, salon fermé aux nouveaux venus pendant la partie.
+
+Le détail est ci-dessous.
+
 ### Import de conversations
 - **WhatsApp** : export `.txt` seul ou `.zip` « avec médias » ; Android et iPhone, français et anglais, format 12 h / 24 h, dates jour/mois ou mois/jour détectées automatiquement.
 - Pièces jointes WhatsApp reliées aux fichiers du zip dans tous les formats d'export : Android (`IMG-….jpg (fichier joint)`), iPhone (`<attached: …>`, `< pièce jointe : … >` des versions récentes), avec la légende avant ou après le fichier. Les documents sont ignorés.
@@ -27,7 +38,8 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
   - Ni fils, ni forums, ni salons vocaux ou à limite d'âge, ni groupes privés hors serveur.
 - Dans un dossier, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire.
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.
-- Choix de la conversation quand l'export en contient plusieurs : triées par nombre de messages, avec une **barre de recherche**.
+- Choix de la conversation quand l'export en contient plusieurs : triées par nombre de messages, avec une **barre de recherche** (sans tenir compte des majuscules, des accents ni des polices fantaisie).
+- **Résumé de la conversation** après l'import : participants, messages, et photos, vidéos, réels et vocaux retenus.
 - Correction de l'encodage cassé des exports Meta (« Ã© » → « é »).
 - Filtrage des messages système (ajouts, départs, appels, messages supprimés, sondages, réactions automatiques…).
 - Message d'erreur clair si l'export est au format HTML ou non reconnu.
@@ -51,9 +63,10 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
   | --- | --- | --- |
   | Texte | – | au moins 4 mots, rires non compris |
   | Photo | 15 | JPG, PNG, GIF (image fixe) ; WebP venant d'Instagram, Messenger ou Telegram |
-  | Vidéo, GIF WhatsApp ou Telegram | 5 | MP4/MOV, 15 s et 5 Mo au plus ; en boucle, sans son au départ |
+  | Vidéo, GIF WhatsApp ou Telegram | 5 | MP4/MOV, 15 s et 5 Mo au plus ; en boucle |
   | Sticker | 5 | WebP (animé ou non) ou PNG ; doit avoir autant fait réagir qu'un texte |
   | Vocal | 3 | Ogg/Opus (format de WhatsApp et Telegram), 20 s et 300 Ko au plus |
+  | Réel Instagram | 5 | partagé sur Instagram ou Messenger, public et encore en ligne pour être lu |
 
 - **Tirage au sort pondéré** : chaque partie pioche une nouvelle sélection parmi tous les messages retenus ; plus un message a fait réagir, plus il a de chances de sortir. Même chose pour les photos, vidéos, stickers et vocaux proposés à chaque partie, tirés parmi tous ceux retenus.
 - **Mémoire des 5 dernières parties** par conversation, dans le navigateur de l'hôte (`localStorage`, rien n'est envoyé au serveur) : les messages déjà joués passent derrière les autres, et ne reviennent que quand il n'en reste plus de nouveaux.
@@ -63,7 +76,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 ### Salons multijoueurs
 - Création d'un salon avec un **code à 5 caractères** et un **lien partageable** (`/r/CODE`).
 - Jusqu'à **16 joueurs**, prénoms dédoublonnés automatiquement, prénom mémorisé.
-- **Reconnexion** automatique après rechargement de la page ; message clair si la connexion tombe pendant une action.
+- **Reconnexion** automatique après rechargement de la page ; message clair si la connexion tombe pendant une action. Si l'hôte recharge la page, il doit réimporter la conversation pour lancer une nouvelle partie.
 - Réglages de l'hôte : **nombre de manches** (3 à 30, 10 par défaut), **temps pour voter** (5 à 60 s, 10 s par défaut) et **photos** (avec les stickers) / **vidéos** / **vocaux** activés ou non, quand la conversation en contient.
 
 ### Déroulé d'une partie
@@ -71,7 +84,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 - Chaque manche affiche le message ou le média à deviner, avec **jusqu'à 4 messages d'avant** pour le contexte (sans remonter au-delà de 30 min de silence). Pendant le vote, leurs noms sont masqués : « ??? » pour l'auteur à deviner, une lettre (A, B…) par autre personne, pour qu'on ne devine ni par l'enchaînement ni par élimination. Le nom de l'auteur à deviner est aussi caché dans le texte (« @Hugo », « hugo », « Chloe » pour Chloé, mention par numéro) : mot entier, sans tenir compte des majuscules ni des accents, jusqu'à la révélation.
 - Les **médias des messages autour** s'affichent aussi (photos, stickers, vocaux, GIF et vidéos courtes), en version allégée et dans la limite de 20 photos, 20 stickers, 10 vocaux et 4 GIF ou vidéos par partie ; au-delà, un libellé « Photo », « Vocal »… les remplace.
 - Les **réels Instagram partagés** (Instagram et Messenger) s'affichent en carte : créateur, légende et lien, car l'export ne contient pas la vidéo. Le lecteur d'Instagram est chargé d'office pour le réel à deviner, et au clic sur **« Lire le réel »** pour ceux des messages autour ; cela ne marche que pour les réels publics encore en ligne. Instagram interdit la lecture automatique : chaque joueur appuie sur la flèche. 5 manches réel au plus par partie, réglées par l'option vidéos.
-- Les **vidéos et vocaux** à deviner sont lus d'office avec le son. **Bouton de son et volume** en haut à droite, choix mémorisé (sans effet sur le lecteur d'Instagram).
+- Les **vidéos et vocaux** à deviner sont lus d'office avec le son ; si le navigateur le bloque, la vidéo démarre en muet et le son arrive au premier clic. **Bouton de son et volume** en haut à droite, choix mémorisé (sans effet sur le lecteur d'Instagram).
 - Une manche réel, vidéo ou vocal dure au moins **le temps du média + 5 s**. La durée d'un réel est lue par le serveur dans la page du lecteur d'Instagram (3 min retenues au plus ; 30 s supposées si Instagram ne répond pas ; temps habituel si le réel n'est plus lisible).
 - **10 s** par défaut (réglable dans le salon) pour voter parmi les participants de la conversation. On peut **changer de vote** tant qu'il reste du temps : seul le dernier compte, bonus de rapidité compris. Le chrono va toujours au bout : les votes ne le raccourcissent pas, même quand tout le monde a voté.
 - **Révélation** : auteur, votes de chacun, vrais noms des messages d'avant, **jusqu'à 5 messages d'après** (dans les 10 min) avec les rires et réactions mis en avant (avec leur délai).
@@ -90,6 +103,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 - Seuls les messages et médias retenus pour la partie, avec leur contexte et les noms des participants, sont envoyés au serveur, **en mémoire uniquement**, effacés en fin de partie ou à la fermeture du salon. Rien n'est écrit sur disque.
 - Photos redimensionnées (1280 px max) et recompressées en JPEG, **sans métadonnées** (GPS, appareil…), servies sans cache. Stickers débarrassés de leurs blocs EXIF et XMP. Vocaux envoyés tels quels : leur en-tête ne contient que le nom de l'encodeur.
 - Vidéos envoyées telles quelles (pas de recompression), une par une avant le lancement, après effacement de leurs métadonnées (boîtes `udta`, `meta` et XMP, données ajoutées en fin de fichier : position GPS, appareil…). Le serveur vérifie la signature MP4 et la taille, et les sert sans cache avec les requêtes Range (nécessaires à Safari).
+- **Partie en cours = salon verrouillé** : aucun nouveau joueur, même avec le lien ; seuls ceux déjà entrés retrouvent leur place, grâce au jeton de leur onglet. On peut de nouveau rejoindre à la fin.
 - Salon fermé si l'hôte part, après 10 min sans l'hôte ou 2 min sans joueur.
 - Pendant le vote, rien dans DevTools ne donne la réponse : l'auteur, les vrais noms du contexte, les réactions et les messages d'après n'arrivent qu'à la révélation, et les manches suivantes (textes et médias) restent inaccessibles jusqu'à leur tour. Seul l'hôte, qui a importé la conversation, a tout dans son navigateur.
 - Limites par adresse : 5 salons créés et 15 codes faux par minute ; au-delà, même un bon code est refusé, pour qu'on ne puisse pas deviner les codes en les essayant tous. Sur Render, l'adresse vient de `CF-Connecting-IP`, que le visiteur ne peut pas falsifier.

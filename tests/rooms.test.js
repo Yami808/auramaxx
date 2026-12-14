@@ -286,6 +286,9 @@ describe('salon', () => {
     const host = player();
     const guest = player();
     const { code } = await host.emit('room:create', { name: 'Alice' });
+    const { token } = await guest.emit('room:join', { code, name: 'Zoé' });
+    guest.socket.disconnect();
+    await host.until((s) => s.players.some((p) => !p.connected));
     await host.emit('game:start', GAME);
     const room = handlers.rooms.get(code);
     const end = room.startedAt + 600;
@@ -295,8 +298,9 @@ describe('salon', () => {
     expect(room.deadline).toBe(end);
     host.socket.emit('game:vote', { choice: 'Chloé' });
     await host.until((s) => s.round.myVote === 'Chloé');
-    await guest.emit('room:join', { code, name: 'Zoé' });
-    await guest.emit('room:leave');
+    const back = player();
+    expect((await back.emit('room:join', { code, token })).ok).toBe(true);
+    await back.emit('room:leave');
     expect(room.phase).toBe('vote');
     expect(room.deadline).toBe(end);
     await host.until((s) => s.phase === 'reveal');
@@ -417,6 +421,32 @@ describe('salon', () => {
     const back = await again.emit('room:join', { code, token: first.token });
     expect(back.playerId).toBe(first.playerId);
     await host.until((s) => s.players.length === 2 && s.players.every((p) => p.connected));
+  });
+
+  it('partie en cours : aucun nouveau joueur, mais on retrouve sa place', async () => {
+    const host = player();
+    const guest = player();
+    const intrus = player();
+    const { code } = await host.emit('room:create', { name: 'Alice' });
+    const { token, playerId } = await guest.emit('room:join', { code, name: 'Bob' });
+    await host.emit('game:start', { ...GAME, rounds: GAME.rounds.slice(0, 1) });
+    const refused = async () => {
+      expect(await intrus.emit('room:join', { code, name: 'Bob' })).toEqual({ error: 'playing' });
+      expect(await intrus.emit('room:join', { code, name: 'Bob', token: 'faux' })).toEqual({ error: 'playing' });
+      expect(await intrus.emit('room:join', { code, name: 'Bob', token: playerId })).toEqual({ error: 'playing' }); // l'identifiant public n'ouvre rien
+    };
+    await refused();
+    guest.socket.disconnect();
+    expect((await player().emit('room:join', { code, token })).playerId).toBe(playerId);
+    await host.until((s) => s.phase === 'reveal');
+    await refused();
+    expect(intrus.state).toBeNull(); // aucun message reçu
+    expect(host.state.players).toHaveLength(2);
+
+    host.socket.emit('game:next');
+    await host.until((s) => s.phase === 'ended');
+    expect((await intrus.emit('room:join', { code, name: 'Zoé' })).ok).toBe(true);
+    expect(intrus.state.round).toBeNull();
   });
 
   it('ferme le salon quand l’hôte quitte', async () => {

@@ -616,6 +616,8 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
       // Déjà assis dans ce salon (double clic) : on garde sa place.
       const seat = socket.data.roomCode === code && room.players.get(socket.data.playerId);
       if (seat) return reply(cb, attach(socket, room, seat));
+      // Partie en cours : personne de nouveau n'entre, pour ne pas lire des messages sans y avoir été attendu.
+      if (room.phase === 'vote' || room.phase === 'reveal') return reply(cb, { error: 'playing' });
       const name = cleanName(payload?.name);
       if (!name) return reply(cb, { error: 'name' });
       if (room.players.size >= MAX_PLAYERS) return reply(cb, { error: 'full' });
