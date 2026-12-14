@@ -9,7 +9,7 @@ const list = (lines) => lines.map(([author, sec, text, extra]) => ({ author, tim
 const OVEN = list([
   ['Ana', 0, 'vous êtes rentrés ?'],
   ['Tom', 10, 'j’ai mis le chat dans la machine à laver mdrr 😂😂'],
-  ['Max', 15, 'ptdr'],
+  ['Max', 15, 'PTDRRRR'],
 ]);
 
 describe('forme drôle', () => {
@@ -53,7 +53,11 @@ describe('réaction qui commence par un rire', () => {
   ]);
   it('vise le message le plus travaillé d’avant, pas le dernier', () => {
     expect(reactionTarget(wedding, 3)).toBe(0);
-    expect(findFunny({ messages: wedding }, { min: 0 })[0].index).toBe(0);
+  });
+  it('ne suffit pas à elle seule : l’auteur doit rire de sa blague', () => {
+    expect(findFunny({ messages: wedding })).toEqual([]);
+    const own = wedding.map((m, i) => (i ? m : { ...m, text: 'je me suis trompé de mariage mdr' }));
+    expect(findFunny({ messages: [own[0], own[3]] }).map((f) => f.index)).toEqual([0]);
   });
   it('n’est jamais proposée elle-même, même si elle fait rire', () => {
     const scores = funnyScores({ messages: [...wedding, ...list([['Ana', 18, 'ptdr']])] });
@@ -83,6 +87,13 @@ describe('findFunny', () => {
   });
   it('ignore un message qui ne fait réagir que son auteur', () => {
     expect(findFunny({ messages: OVEN.slice(0, 2) })).toEqual([]);
+  });
+  it('un seul petit rire en réponse ne suffit pas', () => {
+    expect(findFunny({ messages: [...OVEN.slice(0, 2), { ...OVEN[2], text: 'mdr' }] })).toEqual([]);
+  });
+  it('ignore un rire au milieu du message, même bien accueilli', () => {
+    const middle = { ...OVEN[1], text: 'j’ai mis le chat mdrr dans la machine à laver' };
+    expect(findFunny({ messages: [OVEN[0], middle, OVEN[2]] })).toEqual([]);
   });
   it('un seul message par moment, et respecte les maximums', () => {
     const twice = [...OVEN, ...OVEN.map((m) => ({ ...m, timestamp: m.timestamp + 60_000 }))];

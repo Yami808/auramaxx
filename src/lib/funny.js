@@ -1,8 +1,9 @@
 // Messages drôles par leur forme, même sans gros rire des autres.
-// Règles apprises des choix d'un joueur sur une vraie conversation (41 échanges notés) :
+// Règles apprises des choix d'un joueur sur une vraie conversation (une soixantaine d'échanges notés) :
 //  - un rire à la FIN d'un vrai message : l'auteur raconte sa propre blague, d'autant plus s'il insiste (« … 😂😂😂 ») ;
 //  - un rire au DÉBUT (« mdrr t'es sérieux ») : c'est une réaction, le message drôle est un de ceux d'avant ;
-//  - parmi ceux d'avant, c'est le plus travaillé (crié ou long), pas forcément le dernier.
+//  - parmi ceux d'avant, c'est le plus travaillé (crié ou long), pas forcément le dernier ;
+//  - cette réaction seule ne prouve rien (1 bon sur 12) : il faut aussi que l'auteur rie à la fin de son message.
 // Pas encore branché sur les parties : sert à un outil d'aperçu local.
 import { laughStrength, words } from './laughs.js';
 import { eligibility, scoreConversation } from './score.js';
@@ -13,7 +14,9 @@ const CAPS_SHARE = 0.6;
 const LOOK_BACK = { messages: 4, ms: 20 * 60_000 }; // un rire en début de message vise un des 4 d'avant
 const FULL_LENGTH = 12; // au-delà, un message plus long n'est pas plus drôle
 const SAME_MOMENT_MS = 30 * 60_000; // un seul message par moment de la conversation
-const MIN_SCORE = 2.3; // en dessous, trop de ratés
+// Rires reçus des autres : un seul petit rire, même immédiat, vaut 2 au plus et ne suffit donc pas…
+const MIN_REACTION = 2.1;
+const MIN_REACTION_AIMED = 1; // … sauf si quelqu'un répond en plus à ce message en commençant par un rire
 
 // Nombre de mots hors rires (« mdr », « hahaha », « hdjskdhs »…).
 export const meaningfulWords = (text) => words(text ?? '').filter((w) => !laughStrength(w)).length;
@@ -88,7 +91,8 @@ export function reactionTarget(messages, i) {
 
 /**
  * Note de chaque message pouvant servir de manche texte (0 : rien de drôle repéré).
- * Il faut un signe dans la forme ET la réaction de quelqu'un d'autre : l'un sans l'autre se trompe trop souvent.
+ * Il faut que l'auteur rie à la fin de son message ET une vraie réaction de quelqu'un d'autre :
+ * l'un sans l'autre se trompe trop souvent. Mieux vaut peu de messages, mais les bons.
  */
 export function funnyScores(conv) {
   const { messages } = conv;
@@ -103,27 +107,27 @@ export function funnyScores(conv) {
   return messages.map((m, i) => {
     if (eligibility(m) !== 'text') return 0;
     const s = funnyShape(messages, i);
-    if (s.laugh.place === 'start') return 0;
+    if (s.laugh.place !== 'end') return 0;
     const people = aimed.get(i)?.size ?? 0;
-    const own = ownJoke(s);
-    const others = Math.min(reactions[i].score, 4) * 0.6 + Math.min(people, 2) * 1.5;
-    if (others <= 0 || (own <= 0 && !people)) return 0;
+    const reaction = reactions[i].score;
+    if (reaction < (people ? MIN_REACTION_AIMED : MIN_REACTION)) return 0;
+    const others = Math.min(reaction, 4) * 0.6 + Math.min(people, 2) * 1.5;
     // Les majuscules comptent peu ici : certains groupes crient tout le temps.
-    return Math.round((own + others + length(s) * 0.6 + (s.shouted ? 0.3 : 0)) * 100) / 100;
+    return Math.round((ownJoke(s) + others + length(s) * 0.6 + (s.shouted ? 0.3 : 0)) * 100) / 100;
   });
 }
 
 /**
  * Messages drôles que la sélection actuelle du jeu ne retient pas, du plus net au moins net.
- * @param {{ max?: number, min?: number, perAuthor?: number, skip?: (index: number) => boolean }} options
+ * @param {{ max?: number, perAuthor?: number, skip?: (index: number) => boolean }} options
  * @returns {{ index: number, score: number }[]}
  */
-export function findFunny(conv, { max = 30, min = MIN_SCORE, perAuthor = Infinity, skip = () => false } = {}) {
+export function findFunny(conv, { max = 30, perAuthor = Infinity, skip = () => false } = {}) {
   const { messages } = conv;
   const current = scoreConversation(conv);
   const found = funnyScores(conv)
     .map((score, index) => ({ index, score }))
-    .filter((f) => f.score > 0 && f.score >= min && !current[f.index].hyped && !skip(f.index))
+    .filter((f) => f.score > 0 && !current[f.index].hyped && !skip(f.index))
     .sort((a, b) => b.score - a.score || a.index - b.index);
 
   const kept = [];
