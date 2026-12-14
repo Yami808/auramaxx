@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useT } from '../i18n.js';
+import { SEO } from '../seo.js';
 import ExportGuide, { APPS, AppGlyph } from './ExportGuide.jsx';
 import Import from './Import.jsx';
 
@@ -76,7 +77,7 @@ function NameForm({ name, label, onSubmit }) {
   );
 }
 
-export default function Home({ conv, analysis, onImport, joinCode, setJoinCode, name, error, clearError, actions }) {
+export default function Home({ lang, conv, analysis, onImport, joinCode, setJoinCode, name, error, clearError, actions }) {
   const t = useT();
   const [code, setCode] = useState('');
   const [guide, setGuide] = useState(null); // appli dont on affiche le tutoriel d'export
@@ -128,6 +129,10 @@ export default function Home({ conv, analysis, onImport, joinCode, setJoinCode, 
   return (
     <div className="stack">
       {error && <div className="error">{error}</div>}
+      <div className="intro">
+        <h1>{SEO[lang].heading}</h1>
+        <p>{SEO[lang].intro}</p>
+      </div>
       <div className="apps">
         {Object.keys(APPS).map((id) => (
           <button key={id} type="button" className="app-tile" onClick={() => setGuide(id)}>
@@ -160,6 +165,7 @@ export default function Home({ conv, analysis, onImport, joinCode, setJoinCode, 
           {t('home.join')}
         </button>
       </form>
+      <p className="muted small center">{SEO[lang].privacy}</p>
     </div>
   );
 }

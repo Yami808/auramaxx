@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import { DEFAULT_THEME, LangPicker, THEMES, ThemePicker } from './components.jsx';
 import { I18nContext, detectLang, makeT } from './i18n.js';
 import { analyze } from './lib/rounds.js';
+import { SEO, langFromPath } from './seo.js';
 import Game from './screens/Game.jsx';
 import Home from './screens/Home.jsx';
 import Legal from './screens/Legal.jsx';
@@ -39,7 +40,7 @@ export default function App() {
   const [me, setMe] = useState(null);
   const [error, setError] = useState(null); // clé de traduction
   const [theme, setTheme] = useState(readTheme);
-  const [lang, setLang] = useState(() => detectLang(localStorage.getItem(LANG_KEY)));
+  const [lang, setLang] = useState(() => langFromPath(location.pathname) ?? detectLang(localStorage.getItem(LANG_KEY)));
   const t = useMemo(() => makeT(lang), [lang]);
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [joinCode, setJoinCode] = useState(codeFromPath);
@@ -56,6 +57,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title = SEO[lang].title;
   }, [lang]);
 
   const pickTheme = (value) => {
@@ -66,6 +68,7 @@ export default function App() {
   const pickLang = (value) => {
     setLang(value);
     localStorage.setItem(LANG_KEY, value);
+    if (langFromPath(location.pathname)) goTo(`/${value}`);
   };
 
   useEffect(() => {
@@ -184,6 +187,7 @@ export default function App() {
   } else {
     screen = (
       <Home
+        lang={lang}
         conv={conv}
         analysis={analysis}
         onImport={setConv}

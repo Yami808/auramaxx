@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { sendBuffer } from './media.js';
 import { mediaLimit, registerRoomHandlers } from './rooms.js';
+import { registerPages, siteUrl } from './seo.js';
 
 const PORT = Number(process.env.PORT || 3010);
 // En local on n'écoute que sur 127.0.0.1 ; chez l'hébergeur HOST=0.0.0.0.
@@ -91,8 +92,8 @@ app.get('/media/:code/:key', (req, res) => {
 // En production (npm run build && npm start), le serveur sert aussi l'interface.
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 if (fs.existsSync(dist)) {
-  app.use(express.static(dist));
-  app.use((req, res, next) => (req.method === 'GET' ? res.sendFile(path.join(dist, 'index.html')) : next()));
+  app.use(express.static(dist, { index: false }));
+  registerPages(app, fs.readFileSync(path.join(dist, 'index.html'), 'utf8'), siteUrl(process.env));
 }
 
 app.use((err, req, res, _next) => {

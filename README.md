@@ -59,6 +59,11 @@ Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en ext
 - Page `/legal` (lien en bas de l'accueil), dans les 7 langues de l'interface : ce qui est traité et combien de temps, stockage local, règles d'utilisation, éditeur et hébergeur. Aucun cookie, donc pas de bandeau.
 - Adresse de contact de l'éditeur : variable `VITE_CONTACT`, lue au build (à saisir dans le tableau de bord Render) ; la ligne est masquée si elle est vide.
 
+### Référencement
+- Titre, description et texte d'accueil dans les 7 langues : `src/seo.js`.
+- `/` suit la langue du navigateur ; `/fr`, `/en`, `/de`… donnent une langue fixe, pour que Google trouve chaque version (`hreflang`). Les salons (`/r/…`) et `/legal` sont en `noindex`.
+- `/robots.txt` et `/sitemap.xml` sont produits par le serveur. Images des aperçus de lien : `public/og/`, régénérées par `npm run og` (Chrome requis).
+
 ### Aperçu solo
 - `/?apercu` : classement des messages et photos retenus avec leur score, pour vérifier la sélection sans lancer de partie.
 
@@ -81,7 +86,7 @@ Interface sur http://127.0.0.1:5180 (serveur sur le port 3010).
 | `npm test` | Tests (Vitest) |
 | `npm run samples` | Régénère les exports d'exemple dans `samples/` |
 
-Variables d'environnement : `PORT` (3010 par défaut), `HOST` (`127.0.0.1` par défaut, `0.0.0.0` chez un hébergeur), `MAX_MEDIA_MB` (200 par défaut, 52 au minimum) : mémoire maximale des photos et vidéos, tous salons confondus, en Mo. Au-delà, les nouveaux lancements reçoivent « Serveur saturé ». À régler selon la RAM de l'instance, environ (RAM − 150 Mo) × 0,6 : 200 à 250 pour 512 Mo, 500 à 600 pour 1 Go, 1100 à 1200 pour 2 Go. Une valeur invalide est signalée dans le journal et remplacée par 200. `TRUST_PROXY=1` : derrière un proxy autre que Render (détecté tout seul), lire l'adresse du client dans `X-Forwarded-For`.
+Variables d'environnement : `SITE_URL` (adresse publique, à renseigner seulement avec un nom de domaine à soi ; sinon Render la fournit), `PORT` (3010 par défaut), `HOST` (`127.0.0.1` par défaut, `0.0.0.0` chez un hébergeur), `MAX_MEDIA_MB` (200 par défaut, 52 au minimum) : mémoire maximale des photos et vidéos, tous salons confondus, en Mo. Au-delà, les nouveaux lancements reçoivent « Serveur saturé ». À régler selon la RAM de l'instance, environ (RAM − 150 Mo) × 0,6 : 200 à 250 pour 512 Mo, 500 à 600 pour 1 Go, 1100 à 1200 pour 2 Go. Une valeur invalide est signalée dans le journal et remplacée par 200. `TRUST_PROXY=1` : derrière un proxy autre que Render (détecté tout seul), lire l'adresse du client dans `X-Forwarded-For`.
 
 ## Hébergement (Render)
 
