@@ -22,6 +22,8 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
   - Les 10 000 derniers messages du salon sont lus, sans les bots ; dans un grand salon, seuls les 30 auteurs les plus bavards sont gardés.
   - Photos, vidéos, vocaux et stickers sont repris, sauf les stickers animés Lottie ; les liens de GIF (Tenor, Giphy, Klipy) sont affichés « GIF ».
   - Réactions : Discord donne leur nombre, pas les noms. Un émoji de serveur dont le nom évoque un rire (`:kekw:`) compte comme un 😂.
+  - Les salons que l'hôte lit mais pas le bot sont nommés, avec la façon de lui en donner l'accès et un bouton pour actualiser la liste.
+  - Pour retirer le bot : Paramètres du serveur › Intégrations › Auramaxx, ou clic droit sur le bot › Expulser.
   - Ni fils, ni forums, ni salons vocaux ou à limite d'âge, ni groupes privés hors serveur.
 - Dans un dossier, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire.
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.

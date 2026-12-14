@@ -9,7 +9,7 @@ export const SEO = {
     heading: 'Qui a envoyé ce message ?',
     intro:
       'Importe votre conversation de groupe. Le jeu en tire les messages, photos et vidéos qui vous ont le plus fait rire, et chacun devine qui les a envoyés.',
-    privacy: 'Gratuit et sans compte. La conversation reste dans ton navigateur, seuls les passages joués sont envoyés, puis effacés.',
+    privacy: 'Gratuit et sans compte. La conversation reste dans ton navigateur, seuls les passages joués sont envoyés, puis effacés. Avec Discord, elle passe d’abord par notre serveur, sans y être gardée.',
   },
   en: {
     locale: 'en_US',
@@ -19,7 +19,7 @@ export const SEO = {
     heading: 'Who sent that message?',
     intro:
       'Import your group chat. The game picks out the messages, photos and videos that made you laugh the most, and everyone guesses who sent them.',
-    privacy: 'Free, no account needed. The chat stays in your browser: only the parts you play are sent, then deleted.',
+    privacy: 'Free, no account needed. The chat stays in your browser: only the parts you play are sent, then deleted. With Discord, it first passes through our server, without being kept there.',
   },
   de: {
     locale: 'de_DE',
@@ -29,7 +29,7 @@ export const SEO = {
     heading: 'Wer hat das geschrieben?',
     intro:
       'Importiere euren Gruppenchat. Das Spiel sucht die Nachrichten, Fotos und Videos heraus, über die ihr am meisten gelacht habt, und alle raten, von wem sie sind.',
-    privacy: 'Kostenlos und ohne Konto. Der Chat bleibt in deinem Browser: Nur die gespielten Ausschnitte werden gesendet und danach gelöscht.',
+    privacy: 'Kostenlos und ohne Konto. Der Chat bleibt in deinem Browser: Nur die gespielten Ausschnitte werden gesendet und danach gelöscht. Bei Discord läuft er zuerst über unseren Server, ohne dort gespeichert zu werden.',
   },
   es: {
     locale: 'es_ES',
@@ -39,7 +39,7 @@ export const SEO = {
     heading: '¿Quién envió este mensaje?',
     intro:
       'Importa vuestro chat de grupo. El juego elige los mensajes, fotos y vídeos que más os hicieron reír, y cada uno adivina quién los envió.',
-    privacy: 'Gratis y sin cuenta. El chat se queda en tu navegador: solo se envían los fragmentos de la partida, y luego se borran.',
+    privacy: 'Gratis y sin cuenta. El chat se queda en tu navegador: solo se envían los fragmentos de la partida, y luego se borran. Con Discord, pasa antes por nuestro servidor, sin guardarse allí.',
   },
   it: {
     locale: 'it_IT',
@@ -49,7 +49,7 @@ export const SEO = {
     heading: 'Chi ha mandato questo messaggio?',
     intro:
       'Importa la vostra chat di gruppo. Il gioco sceglie i messaggi, le foto e i video che vi hanno fatto più ridere, e ognuno indovina chi li ha mandati.',
-    privacy: 'Gratis e senza account. La chat resta nel tuo browser: vengono inviate solo le parti giocate, poi cancellate.',
+    privacy: 'Gratis e senza account. La chat resta nel tuo browser: vengono inviate solo le parti giocate, poi cancellate. Con Discord passa prima dal nostro server, senza essere conservata.',
   },
   pt: {
     locale: 'pt_BR',
@@ -59,7 +59,7 @@ export const SEO = {
     heading: 'Quem mandou essa mensagem?',
     intro:
       'Importe a conversa do grupo. O jogo escolhe as mensagens, fotos e vídeos que mais fizeram vocês rirem, e cada um adivinha quem mandou.',
-    privacy: 'Grátis e sem conta. A conversa fica no seu navegador: só os trechos jogados são enviados e depois apagados.',
+    privacy: 'Grátis e sem conta. A conversa fica no seu navegador: só os trechos jogados são enviados e depois apagados. Com o Discord, ela passa primeiro pelo nosso servidor, sem ficar guardada lá.',
   },
   ru: {
     locale: 'ru_RU',
@@ -69,7 +69,7 @@ export const SEO = {
     heading: 'Кто это написал?',
     intro:
       'Импортируй ваш групповой чат. Игра выберет сообщения, фото и видео, над которыми вы смеялись больше всего, а каждый угадает, кто их отправил.',
-    privacy: 'Бесплатно и без аккаунта. Чат остаётся в твоём браузере: отправляются только фрагменты для игры, потом они удаляются.',
+    privacy: 'Бесплатно и без аккаунта. Чат остаётся в твоём браузере: отправляются только фрагменты для игры, потом они удаляются. При импорте из Discord он сначала проходит через наш сервер, но там не сохраняется.',
   },
 };
 

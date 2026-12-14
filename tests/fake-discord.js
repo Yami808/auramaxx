@@ -50,5 +50,5 @@ export function fakeDiscord({ messages = [], files = {}, me = LEA } = {}) {
     }
     return json({}, 404);
   };
-  return { fetch, calls };
+  return { fetch, calls, channels };
 }

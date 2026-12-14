@@ -1,7 +1,7 @@
 // Import depuis Discord : connexion de l'hôte, salons qu'il peut lire, messages et fichiers, lus par le bot.
 // Rien n'est gardé : les messages traversent le serveur jusqu'au navigateur de l'hôte, et la session est un jeton signé
 // que seul ce navigateur possède (ni base de données, ni cookie).
-// Le bot lit plus de salons que l'hôte : ses droits à lui sont donc vérifiés à chaque demande (visibleChannels).
+// Le bot lit plus de salons que l'hôte : ses droits à lui sont donc vérifiés à chaque demande (readableChannels).
 import crypto from 'node:crypto';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -181,7 +181,10 @@ export function registerDiscord(app, config, { trustProxy = false, fetch = globa
   }
 
   // Salons textuels du serveur que l'hôte ET le bot peuvent lire. Les salons à limite d'âge ne sont pas proposés.
-  async function visibleChannels(guildId, userId) {
+  // `blocked` : ceux que l'hôte lit mais pas le bot, pour lui dire où donner l'accès. `fresh` : sans attendre la fin du cache,
+  // car on ouvre souvent cette liste juste après avoir changé les droits.
+  async function readableChannels(guildId, userId, fresh = false) {
+    if (fresh) for (const path of cache.keys()) if (path.startsWith(`/guilds/${guildId}`)) cache.delete(path);
     const bot = await cached('/users/@me');
     const [guild, channels, member, botMember] = await Promise.all([
       cached(`/guilds/${guildId}`),
@@ -189,13 +192,15 @@ export function registerDiscord(app, config, { trustProxy = false, fetch = globa
       cached(`/guilds/${guildId}/members/${userId}`),
       cached(`/guilds/${guildId}/members/${bot.id}`),
     ]);
-    return channels
-      .filter((c) => TEXT_CHANNELS.has(c.type) && !c.nsfw)
-      .filter((channel) => canRead(channelPermissions({ guild, member, userId, channel })) && canRead(channelPermissions({ guild, member: botMember, userId: bot.id, channel })))
+    const mine = channels
+      .filter((c) => TEXT_CHANNELS.has(c.type) && !c.nsfw && canRead(channelPermissions({ guild, member, userId, channel: c })))
       .sort((a, b) => a.position - b.position);
+    const botReads = (channel) => canRead(channelPermissions({ guild, member: botMember, userId: bot.id, channel }));
+    return { visible: mine.filter(botReads), blocked: mine.filter((c) => !botReads(c)) };
   }
 
   const canLogin = rateLimiter(10, 60_000);
+  const canRefresh = rateLimiter(20, 60_000);
   const canRequest = rateLimiter(600, 60_000);
 
   const route = (handler) => async (req, res) => {
@@ -258,8 +263,8 @@ export function registerDiscord(app, config, { trustProxy = false, fetch = globa
     '/guilds/:guild/channels',
     route(async (req, res) => {
       const s = session(req);
-      const channels = await visibleChannels(guildOf(req, s), s.user);
-      res.json({ channels: channels.map(({ id, name }) => ({ id, name })) });
+      const { visible, blocked } = await readableChannels(guildOf(req, s), s.user, canRefresh(s.user));
+      res.json({ channels: visible.map(({ id, name }) => ({ id, name })), blocked: blocked.map((c) => c.name) });
     }),
   );
 
@@ -268,9 +273,9 @@ export function registerDiscord(app, config, { trustProxy = false, fetch = globa
     '/guilds/:guild/channels/:channel/messages',
     route(async (req, res) => {
       const s = session(req);
-      const channels = await visibleChannels(guildOf(req, s), s.user);
+      const { visible } = await readableChannels(guildOf(req, s), s.user);
       const { channel } = req.params;
-      if (!channels.some((c) => c.id === channel)) throw new DiscordError('access', 403);
+      if (!visible.some((c) => c.id === channel)) throw new DiscordError('access', 403);
       const { before } = req.query;
       if (before !== undefined && !SNOWFLAKE.test(before)) throw new DiscordError('failed', 400);
       const page = await call(`/channels/${channel}/messages?limit=100${before ? `&before=${before}` : ''}`);

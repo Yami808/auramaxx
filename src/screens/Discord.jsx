@@ -11,7 +11,7 @@ const loginOnce = (code) => (pending ??= login(code).then((s) => (session = s)))
 
 const errorKey = (e) => (e?.code === 'empty' ? 'import.empty' : `dc.err.${['login', 'access', 'busy'].includes(e?.code) ? e.code : 'failed'}`);
 
-function Picker({ title, empty, items, onPick, onBack }) {
+function Picker({ title, empty, items, onPick, onBack, children }) {
   const t = useT();
   const [query, setQuery] = useState('');
   const found = searchConversations(items, query);
@@ -35,6 +35,7 @@ function Picker({ title, empty, items, onPick, onBack }) {
           </li>
         ))}
       </ul>
+      {children}
       <button type="button" className="btn btn-ghost" onClick={onBack}>
         {t('back')}
       </button>
@@ -48,6 +49,7 @@ export default function Discord({ settings, back, onLoaded }) {
   const [guilds, setGuilds] = useState(() => session?.guilds ?? null);
   const [guild, setGuild] = useState(null);
   const [channels, setChannels] = useState(null);
+  const [blocked, setBlocked] = useState([]); // salons que l'hôte lit, mais pas le bot
   const [busy, setBusy] = useState(() => Boolean(back?.code && !session));
   const [count, setCount] = useState(null); // messages lus, pendant le chargement
   const [error, setError] = useState(() => (back?.error ? errorKey({ code: back.error }) : null));
@@ -67,9 +69,10 @@ export default function Discord({ settings, back, onLoaded }) {
     setError(null);
     setBusy(true);
     try {
-      const list = await listChannels(session.token, picked);
+      const found = await listChannels(session.token, picked);
       setGuild(picked);
-      setChannels(list);
+      setBlocked(found.blocked);
+      setChannels(found.channels);
     } catch (e) {
       fail(e);
     } finally {
@@ -135,7 +138,17 @@ export default function Discord({ settings, back, onLoaded }) {
             setError(null);
             setChannels(null);
           }}
-        />
+        >
+          {(blocked.length > 0 || !channels.length) && (
+            <div className="guide-warn stack">
+              {blocked.length > 0 && <p>{t('dc.blocked', { list: blocked.map((n) => `#${n}`).join(', ') })}</p>}
+              <p>{t('dc.unlock')}</p>
+            </div>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={() => openGuild(guild)}>
+            {t('dc.refresh')}
+          </button>
+        </Picker>
       </div>
     );
   if (guilds)

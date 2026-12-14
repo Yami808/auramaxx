@@ -51,10 +51,22 @@ describe('relais Discord', () => {
   it('ne montre que les salons lisibles par l’hôte, même si le bot en lit d’autres', async () => {
     await start();
     const { token } = await enter();
-    expect((await listChannels(token, guild)).map((c) => c.name)).toEqual(['général']);
+    const { channels, blocked } = await listChannels(token, guild);
+    expect(channels.map((c) => c.name)).toEqual(['général']);
+    expect(blocked).toEqual([]); // « secret », que l'hôte ne lit pas, n'est même pas nommé
     await expect(loadChannel(token, guild, { id: IDS.secret, name: 'secret' })).rejects.toMatchObject({ code: 'access' });
     await expect(listChannels(token, { id: IDS.other })).rejects.toMatchObject({ code: 'access' });
     await expect(listChannels('faux.jeton', guild)).rejects.toMatchObject({ code: 'login' });
+  });
+
+  it('nomme les salons fermés au bot, et voit tout de suite un droit ajouté', async () => {
+    const discord = await start();
+    const general = discord.channels.find((c) => c.id === IDS.general);
+    general.permission_overwrites = [{ id: IDS.guild, type: 0, allow: '0', deny: '1024' }, { id: IDS.lea, type: 1, allow: '1024', deny: '0' }];
+    const { token } = await enter();
+    expect(await listChannels(token, guild)).toEqual({ channels: [], blocked: ['général'] });
+    general.permission_overwrites.push({ id: IDS.bot, type: 1, allow: '1024', deny: '0' });
+    expect(await listChannels(token, guild)).toMatchObject({ channels: [{ name: 'général' }], blocked: [] });
   });
 
   it('lit un salon page par page, jusqu’au maximum demandé', async () => {

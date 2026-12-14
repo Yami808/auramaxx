@@ -82,8 +82,9 @@ export async function login(code, origin = location.origin) {
   return res.json();
 }
 
+/** @returns {Promise<{ channels: { id: string, name: string }[], blocked: string[] }>} blocked : salons lus par l'hôte, pas par le bot */
 export async function listChannels(token, guild) {
-  return (await (await api(`/guilds/${guild.id}/channels`, { token })).json()).channels;
+  return (await api(`/guilds/${guild.id}/channels`, { token })).json();
 }
 
 /** Lit les derniers messages du salon, par pages de 100. `onProgress` reçoit le nombre de messages lus. */

@@ -176,6 +176,9 @@ const fr = {
   'dc.err.access': 'Accès refusé : le bot ou toi ne pouvez pas lire ce salon.',
   'dc.err.busy': 'Discord reçoit trop de demandes, réessaie dans une minute.',
   'dc.err.failed': 'Discord ne répond pas, réessaie.',
+  'dc.blocked': 'Le bot n’a pas accès à : {list}.',
+  'dc.unlock': 'Pour lui ouvrir un salon : Modifier le salon › Permissions › ajouter « Auramaxx », puis autoriser « Voir le salon » et « Voir les anciens messages ».',
+  'dc.refresh': 'Actualiser les salons',
 };
 
 const en = {
@@ -342,6 +345,9 @@ const en = {
   'dc.err.access': 'Access denied: you or the bot cannot read this channel.',
   'dc.err.busy': 'Discord is getting too many requests, try again in a minute.',
   'dc.err.failed': 'Discord is not responding, try again.',
+  'dc.blocked': 'The bot cannot access: {list}.',
+  'dc.unlock': 'To open a channel to it: Edit Channel › Permissions › add “Auramaxx”, then allow “View Channel” and “Read Message History”.',
+  'dc.refresh': 'Refresh channels',
 };
 
 const de = {
@@ -508,6 +514,9 @@ const de = {
   'dc.err.access': 'Zugriff verweigert: Du oder der Bot könnt diesen Kanal nicht lesen.',
   'dc.err.busy': 'Discord erhält zu viele Anfragen, versuche es in einer Minute erneut.',
   'dc.err.failed': 'Discord antwortet nicht, versuche es erneut.',
+  'dc.blocked': 'Der Bot hat keinen Zugriff auf: {list}.',
+  'dc.unlock': 'So gibst du ihm Zugriff: Kanal bearbeiten › Berechtigungen › „Auramaxx“ hinzufügen, dann „Kanal ansehen“ und „Nachrichtenverlauf anzeigen“ erlauben.',
+  'dc.refresh': 'Kanäle aktualisieren',
 };
 
 const es = {
@@ -674,6 +683,9 @@ const es = {
   'dc.err.access': 'Acceso denegado: tú o el bot no podéis leer este canal.',
   'dc.err.busy': 'Discord recibe demasiadas solicitudes, inténtalo en un minuto.',
   'dc.err.failed': 'Discord no responde, inténtalo de nuevo.',
+  'dc.blocked': 'El bot no tiene acceso a: {list}.',
+  'dc.unlock': 'Para darle acceso a un canal: Editar canal › Permisos › añadir «Auramaxx» y permitir «Ver canal» y «Leer el historial de mensajes».',
+  'dc.refresh': 'Actualizar canales',
 };
 
 const it = {
@@ -840,6 +852,9 @@ const it = {
   'dc.err.access': 'Accesso negato: tu o il bot non potete leggere questo canale.',
   'dc.err.busy': 'Discord riceve troppe richieste, riprova tra un minuto.',
   'dc.err.failed': 'Discord non risponde, riprova.',
+  'dc.blocked': 'Il bot non ha accesso a: {list}.',
+  'dc.unlock': 'Per dargli accesso a un canale: Modifica canale › Permessi › aggiungi «Auramaxx», poi consenti «Visualizza canale» e «Leggi la cronologia dei messaggi».',
+  'dc.refresh': 'Aggiorna i canali',
 };
 
 const pt = {
@@ -1006,6 +1021,9 @@ const pt = {
   'dc.err.access': 'Acesso negado: você ou o bot não podem ler este canal.',
   'dc.err.busy': 'O Discord está recebendo pedidos demais, tente de novo em um minuto.',
   'dc.err.failed': 'O Discord não responde, tente de novo.',
+  'dc.blocked': 'O bot não tem acesso a: {list}.',
+  'dc.unlock': 'Para dar acesso a um canal: Editar canal › Permissões › adicionar “Auramaxx” e permitir “Ver canal” e “Ver histórico de mensagens”.',
+  'dc.refresh': 'Atualizar canais',
 };
 
 const ru = {
@@ -1172,6 +1190,9 @@ const ru = {
   'dc.err.access': 'Доступ запрещён: вы или бот не можете читать этот канал.',
   'dc.err.busy': 'Discord получает слишком много запросов, попробуйте через минуту.',
   'dc.err.failed': 'Discord не отвечает, попробуйте ещё раз.',
+  'dc.blocked': 'У бота нет доступа к: {list}.',
+  'dc.unlock': 'Чтобы открыть ему канал: Настроить канал › Права доступа › добавьте «Auramaxx» и разрешите «Просматривать канал» и «Читать историю сообщений».',
+  'dc.refresh': 'Обновить каналы',
 };
 
 export const DICTS = { fr, en, de, es, it, pt, ru };
