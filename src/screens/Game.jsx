@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Chat, Message, MessageText, mediaLabel } from '../chat.jsx';
+import { useEffect, useState } from 'react';
+import { Chat, Message, MessageText, ReelCard, mediaLabel } from '../chat.jsx';
 import { formatDelay, useT } from '../i18n.js';
+import { Sounded } from '../sound.jsx';
 
 function useNow(intervalMs = 200) {
   const [now, setNow] = useState(Date.now());
@@ -30,33 +31,6 @@ function NextIn({ room }) {
   return <span className="muted small">{t('time.s', { n: s })}</span>;
 }
 
-// Vidéo de la manche : en boucle, sans son au départ (sinon le navigateur bloque la lecture automatique).
-function RoundVideo({ src, sound, setSound }) {
-  const t = useT();
-  const ref = useRef(null);
-  useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    video.muted = !sound;
-    video.play().catch(() => {
-      // Lecture avec le son refusée par le navigateur : on repasse en muet.
-      if (!video.muted) setSound(false);
-    });
-  }, [src, sound, setSound]);
-  const label = t(sound ? 'game.soundOff' : 'game.soundOn');
-  return (
-    <div className="round-video">
-      <video ref={ref} className="round-photo" src={src} autoPlay loop muted playsInline preload="auto" />
-      <button type="button" className="sound" onClick={() => setSound(!sound)} aria-label={label} title={label}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M11 5 6.5 9H3v6h3.5l4.5 4z" fill="currentColor" />
-          {sound ? <path d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.4a8 8 0 0 1 0 11.2" /> : <path d="m15.5 9.5 5 5m0-5-5 5" />}
-        </svg>
-      </button>
-    </div>
-  );
-}
-
 // Messages autour de la manche. Pendant le vote, les noms d'avant sont masqués par le serveur (« ??? », « A », « B »…).
 function Thread({ platform, lines, prefix }) {
   const t = useT();
@@ -68,13 +42,14 @@ function Thread({ platform, lines, prefix }) {
       mystery={l.mystery}
       reacted={l.reacted}
       meta={l.reacted ? formatDelay(t, l.delayMs) : null}
-      media={!!(l.photo || l.sticker || l.gif || l.video)}
+      media={!!(l.photo || l.sticker || l.gif || l.video || l.reel)}
     >
       {l.photo && <img className="round-photo context-photo" src={l.photo} alt="" />}
       {l.sticker && <img className="context-sticker" src={l.sticker} alt="" />}
       {l.gif && <video className="round-photo context-photo" src={l.gif} autoPlay loop muted playsInline preload="auto" />}
-      {l.video && <video className="round-photo context-photo" src={l.video} controls playsInline preload="metadata" />}
-      {l.audio && <audio className="context-audio" src={l.audio} controls preload="metadata" />}
+      {l.video && <Sounded as="video" className="round-photo context-photo" src={l.video} controls playsInline preload="metadata" />}
+      {l.reel && <ReelCard reel={l.reel} />}
+      {l.audio && <Sounded as="audio" className="context-audio" src={l.audio} controls preload="metadata" />}
       <MessageText text={l.text} />
     </Message>
   ));
@@ -128,8 +103,6 @@ function Ended({ room, me, actions }) {
 
 export default function Game({ room, me, actions }) {
   const t = useT();
-  // Le choix du son vaut pour toutes les vidéos de la partie.
-  const [sound, setSound] = useState(false);
   if (room.phase === 'ended') return <Ended room={room} me={me} actions={actions} />;
 
   const { round, reveal } = room;
@@ -152,22 +125,23 @@ export default function Game({ room, me, actions }) {
       {room.phase === 'vote' && <Countdown room={room} />}
 
       <Chat platform={room.platform}>
-        {round.before?.length > 0 && <Thread platform={room.platform} lines={round.before} prefix="b" />}
+        {round.before?.length > 0 && <Thread platform={room.platform} lines={round.before} prefix={`b${room.roundIndex}-`} />}
         <Message
           platform={room.platform}
           main
           author={reveal ? reveal.author : '???'}
           mystery={!reveal}
-          media={!!(round.photo || round.video || round.sticker)}
+          media={!!(round.photo || round.video || round.sticker || round.reel)}
           reactions={reveal?.reactions.map((r) => r.emoji)}
         >
           {round.photo && <img className="round-photo" src={round.photo} alt="" />}
-          {round.video && <RoundVideo key={round.video} src={round.video} sound={sound} setSound={setSound} />}
+          {round.video && <Sounded as="video" auto key={round.video} className="round-photo" src={round.video} loop playsInline preload="auto" />}
           {round.sticker && <img className="round-sticker" src={round.sticker} alt="" />}
-          {round.audio && <audio key={round.audio} className="round-audio" src={round.audio} controls preload="auto" />}
+          {round.reel && <ReelCard auto key={room.roundIndex} reel={round.reel} />}
+          {round.audio && <Sounded as="audio" auto key={round.audio} className="round-audio" src={round.audio} controls preload="auto" />}
           <MessageText text={round.text} />
         </Message>
-        {reveal?.after?.length > 0 && <Thread platform={room.platform} lines={reveal.after} prefix="a" />}
+        {reveal?.after?.length > 0 && <Thread platform={room.platform} lines={reveal.after} prefix={`a${room.roundIndex}-`} />}
         {reveal && reveal.laughs.length > 0 && (
           <div className="chat-laughs">
             {reveal.laughs.map((l) => (

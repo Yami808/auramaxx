@@ -40,6 +40,17 @@ const SYSTEM = [
 ];
 const isSystemText = (text) => SYSTEM.some((r) => r.test(text));
 
+// Réel Instagram : /reel/ID, /reels/ID, /tv/ID ou /compte/reel/ID. Les liens courts /share/reel/… ne donnent pas
+// l'identifiant du réel, et /reels/audio/… mène à une musique : ignorés.
+const REEL_URL = /https?:\/\/(?:www\.|m\.)?instagram\.com\/(?:(?!share\/)[\w.]+\/)?(?:reels?|tv)\/(?!audio\/)([\w-]{5,40})(?![\w-])[^\s]*/i;
+
+// Réel partagé dans un message : par le bouton Partager (share.link) ou en collant son lien dans le texte.
+function reelOf(share, text) {
+  const id = (share?.link?.match?.(REEL_URL) ?? text.match(REEL_URL))?.[1];
+  if (!id) return null;
+  return { id, owner: fixMetaEncoding(share?.original_content_owner ?? '').trim(), caption: fixMetaEncoding(share?.share_text ?? '').trim() };
+}
+
 // Types Messenger qui ne sont jamais un vrai message (arrivées, départs, appels).
 const SYSTEM_TYPES = new Set(['Subscribe', 'Unsubscribe', 'Call']);
 
@@ -90,7 +101,8 @@ export function parseMeta(jsons, { files = [], platform = 'instagram' } = {}) {
         ...(m.sticker ? [{ ...m.sticker, type: 'sticker' }] : []),
         ...(m.files ?? []).map((p) => ({ ...p, type: 'document' })),
       ];
-      if (!media.length && (!text || isSystemText(text))) continue;
+      const reel = media.length ? null : reelOf(m.share, text);
+      if (!media.length && !reel && (!text || isSystemText(text))) continue;
 
       const reactions = (m.reactions ?? []).map((r) => ({
         actor: fixMetaEncoding(r.actor ?? '').trim(),
@@ -98,6 +110,11 @@ export function parseMeta(jsons, { files = [], platform = 'instagram' } = {}) {
       }));
 
       const base = { author, timestamp: m.timestamp_ms, reactions };
+      if (reel) {
+        const own = isSystemText(text) ? '' : text.replace(REEL_URL, '').trim();
+        messages.push({ ...base, text: own, reel, attachment: { name: null, kind: 'reel', missing: false } });
+        continue;
+      }
       if (!media.length) {
         messages.push({ ...base, text });
         continue;

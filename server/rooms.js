@@ -2,6 +2,7 @@
 // Confidentialité : le serveur ne reçoit que les messages (photos et vidéos comprises) retenus pour la partie, les garde en mémoire
 // le temps de la partie et les oublie à la fin ou à la fermeture du salon. Rien n'est écrit sur disque.
 import crypto from 'node:crypto';
+import { fetchReelSeconds } from './reels.js';
 
 export const DEFAULT_TIMINGS = {
   voteMs: 10_000, // temps pour voter, tant que l'hôte ne l'a pas réglé
@@ -14,12 +15,16 @@ export const DEFAULT_TIMINGS = {
 // Temps de vote réglable par l'hôte dans le salon, en secondes (mêmes bornes dans src/screens/Lobby.jsx).
 const VOTE_SECONDS = { min: 5, max: 60 };
 
+// Une manche réel, vidéo ou vocal dure au moins le temps du média plus cette marge.
+export const MEDIA_MARGIN_MS = 5000;
+const MAX_REEL_SECONDS = 180; // un réel très long ne bloque pas la partie
+
 const MAX_PLAYERS = 16;
 const MAX_ROOMS = 2000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I
 const CODE_LENGTH = 5;
 
-const LIMITS = { photos: 15, photoBytes: 450_000, contextPhotos: 20, contextPhotoBytes: 160_000, contextStickers: 20, contextStickerBytes: 80_000, contextAudios: 10, contextAudioBytes: 300_000, contextClips: 4, contextClipBytes: 1_000_000, videos: 5, videoBytes: 5 * 1024 * 1024, stickers: 5, stickerBytes: 500_000, audios: 3, audioBytes: 300_000, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
+const LIMITS = { photos: 15, photoBytes: 450_000, contextPhotos: 20, contextPhotoBytes: 160_000, contextStickers: 20, contextStickerBytes: 80_000, contextAudios: 10, contextAudioBytes: 300_000, contextClips: 4, contextClipBytes: 1_000_000, reels: 5, reelCaption: 300, videos: 5, videoBytes: 5 * 1024 * 1024, stickers: 5, stickerBytes: 500_000, audios: 3, audioBytes: 300_000, mediaSeconds: 20, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
 
 // Pièces jointes d'un lancement, au plus : le média de chaque manche et ceux des messages autour.
 export const MAX_ATTACHMENTS = LIMITS.rounds * (1 + LIMITS.before + LIMITS.after);
@@ -67,13 +72,25 @@ export const CONTEXT_MEDIA = {
 };
 export const contextBudget = () => ({ photos: LIMITS.contextPhotos, stickers: LIMITS.contextStickers, audios: LIMITS.contextAudios, clips: LIMITS.contextClips });
 
+// Réel Instagram : seul son identifiant est accepté, jamais une adresse (la page construit elle-même le lien vers Instagram).
+function cleanReel(reel) {
+  if (typeof reel?.id !== 'string' || !/^[\w-]{5,40}$/.test(reel.id)) return null;
+  return { id: reel.id, owner: str(reel.owner, LIMITS.name), caption: str(reel.caption, LIMITS.reelCaption) };
+}
+const hideInReel = (reel, name) => ({ ...reel, owner: hideName(reel.owner, name), caption: hideName(reel.caption, name) });
+
 function contextLines(list, max, budget = { photos: 0 }) {
   const out = [];
   for (const x of Array.isArray(list) ? list.slice(0, max) : []) {
     const author = str(x?.author, LIMITS.name);
     const text = str(x?.text, LIMITS.context);
     const kind = Object.keys(CONTEXT_MEDIA).find((k) => x?.[k]);
-    if (!author || (!text && !x?.photo && !kind)) break; // média refusé (format, poids) : son libellé plus bas
+    if (!author || (!text && !x?.photo && !kind && !x?.reel)) break; // média refusé (format, poids) : son libellé plus bas
+    if (x.reel) {
+      const reel = cleanReel(x.reel);
+      out.push(reel ? { author, text, reel } : { author, text: text || '[réel]' });
+      continue;
+    }
     if (x.photo) {
       const hasPhoto = isJpeg(x.photo) && x.photo.length <= LIMITS.contextPhotoBytes;
       if (hasPhoto && budget.photos > 0) {
@@ -138,6 +155,7 @@ export function maskContext(lines, author) {
   return lines.map(({ text, author: a, photo, ...rest }) => {
     const hidden = hideName(text, author);
     const media = photo ? { photo } : {};
+    if (rest.reel) media.reel = hideInReel(rest.reel, author);
     for (const k of Object.keys(CONTEXT_MEDIA)) if (rest[k]) media[k] = rest[k];
     if (a === author) return { author: '???', text: hidden, mystery: true, ...media };
     if (!letters.has(a)) letters.set(a, String.fromCharCode(65 + letters.size));
@@ -160,6 +178,7 @@ export function sanitizeGame(payload, uploads = new Map()) {
   let photos = 0;
   let stickers = 0;
   let audios = 0;
+  let reels = 0;
   const used = new Set();
   const budget = contextBudget();
   for (const r of payload.rounds.slice(0, LIMITS.rounds)) {
@@ -193,12 +212,19 @@ export function sanitizeGame(payload, uploads = new Map()) {
       if (audios >= LIMITS.audios || !data || !isOgg(data) || data.length > LIMITS.audioBytes) continue;
       audios++;
       media = { audio: Buffer.from(data), audioKey: randomToken() };
+    } else if (r.kind === 'reel') {
+      const reel = cleanReel(r.reel);
+      if (reels >= LIMITS.reels || !reel) continue;
+      reels++;
+      media = { reel };
     } else if (!text) continue;
     rounds.push({
-      kind: isPhoto ? 'photo' : isVideo ? 'video' : isSticker ? 'sticker' : isAudio ? 'audio' : 'text',
+      kind: media.reel ? 'reel' : isPhoto ? 'photo' : isVideo ? 'video' : isSticker ? 'sticker' : isAudio ? 'audio' : 'text',
       author,
       text,
       ...media,
+      // Durée de la vidéo ou du vocal, mesurée par l'hôte ; celle d'un réel est demandée à Instagram au lancement.
+      ...((isVideo || isAudio) && r.seconds > 0 ? { seconds: Math.min(Number(r.seconds), LIMITS.mediaSeconds) } : {}),
       before: contextLines(r.before, LIMITS.before, budget),
       after: contextLines(r.after, LIMITS.after, budget).map((line, k) => (r.after[k]?.reacted === true ? { ...line, reacted: true, delayMs: ms(r.after[k].delayMs) } : line)),
       reactions: (Array.isArray(r.reactions) ? r.reactions : [])
@@ -275,7 +301,7 @@ export function clientAddress(handshake, trustProxy) {
   return handshake?.address;
 }
 
-export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB, trustProxy = false, ...timings } = {}) {
+export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB, trustProxy = false, reelSeconds = fetchReelSeconds, ...timings } = {}) {
   const T = { ...DEFAULT_TIMINGS, ...timings };
   const rooms = new Map();
   const canCreate = rateLimiter(5, 60_000);
@@ -322,11 +348,12 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
             video: round.video ? `/video/${room.code}/${round.videoKey}` : null,
             sticker: round.sticker ? `/media/${room.code}/${round.stickerKey}` : null,
             audio: round.audio ? `/media/${room.code}/${round.audioKey}` : null,
+            reel: round.reel ? (room.phase === 'vote' ? hideInReel(round.reel, round.author) : round.reel) : null,
             before: room.phase === 'vote' ? maskContext(publicLines(room, round.before), round.author) : publicLines(room, round.before),
             choices: room.participants,
             myVote: room.votes.get(viewerId)?.choice ?? null,
             timeLeftMs: room.phase === 'vote' ? Math.max(0, room.deadline - Date.now()) : 0,
-            durationMs: room.voteMs,
+            durationMs: room.roundMs,
           }
         : null,
       // L'auteur n'est envoyé qu'une fois les votes terminés.
@@ -416,6 +443,25 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     room.index = -1;
     for (const p of room.players.values()) p.score = 0;
     nextRound(room);
+    for (const round of room.rounds) if (round.reel) timeReel(room, round);
+  }
+
+  // Durée d'un réel : si elle arrive alors que sa manche a commencé (la première, en général), le vote est rallongé.
+  async function timeReel(room, round) {
+    const seconds = await reelSeconds(round.reel.id);
+    if (!(seconds > 0)) return; // réel illisible : temps de vote habituel
+    round.seconds = Math.min(seconds, MAX_REEL_SECONDS);
+    if (room.phase !== 'vote' || room.rounds[room.index] !== round) return;
+    startClock(room);
+    broadcast(room);
+  }
+
+  function startClock(room) {
+    clearTimeout(room.timer);
+    const { seconds } = room.rounds[room.index];
+    room.roundMs = Math.max(room.voteMs, seconds ? Math.round(seconds * 1000) + MEDIA_MARGIN_MS : 0);
+    room.deadline = room.startedAt + room.roundMs;
+    room.timer = setTimeout(() => reveal(room), room.deadline - Date.now() + 300);
   }
 
   const voters = (room) => [...room.players.values()].filter(isConnected);
@@ -428,8 +474,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     room.votes = new Map();
     room.startedAt = Date.now();
     // Le chrono va toujours au bout : ni les votes, ni les arrivées ou départs ne le changent.
-    room.deadline = room.startedAt + room.voteMs;
-    room.timer = setTimeout(() => reveal(room), room.voteMs + 300);
+    startClock(room);
     broadcast(room);
   }
 
@@ -438,7 +483,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     if (room.phase !== 'vote' || !room.participants.includes(choice)) return;
     if (room.votes.get(playerId)?.choice === choice) return; // même réponse : elle garde son bonus
     const round = room.rounds[room.index];
-    const speed = Math.max(0, 1 - (Date.now() - room.startedAt) / room.voteMs);
+    const speed = Math.max(0, 1 - (Date.now() - room.startedAt) / room.roundMs);
     room.votes.set(playerId, { choice, points: choice === round.author ? 100 + Math.round(50 * speed) : 0 });
     broadcast(room);
   }

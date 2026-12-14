@@ -1,5 +1,6 @@
 // Conversation affichée aux couleurs de la messagerie d'origine (WhatsApp, Instagram, Messenger).
 // Les couleurs sont dans styles.css (.chat-whatsapp…), en version claire ou sombre selon le thème.
+import { useState } from 'react';
 import { useT } from './i18n.js';
 
 const NAME_COLORS = 8; // classes .name-0 à .name-7 : une couleur stable par auteur, comme dans les groupes WhatsApp
@@ -24,6 +25,7 @@ const MEDIA_TOKENS = {
   '[audio]': ['🎤', 'media.audio'],
   '[sticker]': ['💬', 'media.sticker'],
   '[gif]': ['🎞️', 'media.gif'],
+  '[réel]': ['🎬', 'media.reel'],
   '[média]': ['📎', 'media.other'],
 };
 export const mediaLabel = (t, text) => (MEDIA_TOKENS[text] ? `${MEDIA_TOKENS[text][0]} ${t(MEDIA_TOKENS[text][1])}` : text);
@@ -33,6 +35,48 @@ export function MessageText({ text }) {
   const t = useT();
   if (!text) return null;
   return MEDIA_TOKENS[text] ? <p className="msg-text msg-media-label">{mediaLabel(t, text)}</p> : <p className="msg-text">{text}</p>;
+}
+
+// Réel Instagram partagé : une carte, car l'export n'en donne que le lien. La vidéo passe par le lecteur
+// d'Instagram (réels publics et encore en ligne seulement), chargé d'office pour le réel à deviner (`auto`), sinon au clic
+// sur « Lire le réel ». Instagram interdit la lecture automatique : il reste à appuyer sur sa flèche.
+export function ReelCard({ reel, auto = false }) {
+  const t = useT();
+  const [playing, setPlaying] = useState(auto);
+  const url = `https://www.instagram.com/reel/${reel.id}/`;
+  return (
+    <div className="reel">
+      <div className="reel-head">
+        <span aria-hidden>🎬</span>
+        <b>{t('media.reel')}</b>
+        {reel.owner && <span className="reel-owner">{reel.owner}</span>}
+      </div>
+      {reel.caption && <p className="reel-caption">{reel.caption}</p>}
+      {playing ? (
+        <>
+          <iframe
+            className="reel-player"
+            src={`${url}embed/`}
+            title={t('media.reel')}
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            referrerPolicy="no-referrer"
+          />
+          <p className="reel-notice">{t('reel.tap')}</p>
+        </>
+      ) : (
+        <>
+          <button type="button" className="reel-play" onClick={() => setPlaying(true)}>
+            {t('reel.play')}
+          </button>
+          <p className="reel-notice">{t('reel.notice')}</p>
+        </>
+      )}
+      <a className="reel-link" href={url} target="_blank" rel="noopener noreferrer">
+        {t('reel.open')}
+      </a>
+    </div>
+  );
 }
 
 export function Chat({ platform, children }) {

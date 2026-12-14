@@ -45,6 +45,7 @@ const trustProxy = process.env.RENDER ? 'render' : process.env.TRUST_PROXY === '
 const roomHandlers = registerRoomHandlers(io, { maxMediaBytes: media.bytes, trustProxy });
 
 // Aucune ressource externe : tout vient du site lui-même (blob: pour les aperçus de photos et vidéos de l'hôte).
+// Seule exception, le lecteur d'Instagram (iframe), chargé quand une manche montre un réel.
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -52,6 +53,7 @@ const CSP = [
   "img-src 'self' blob: data:",
   "media-src 'self' blob:",
   "connect-src 'self'",
+  'frame-src https://www.instagram.com',
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",

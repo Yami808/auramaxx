@@ -20,6 +20,7 @@ export function ConvSummary({ conv, analysis }) {
           messages: analysis.texts,
           photos: analysis.photos,
           videos: analysis.videos,
+          reels: analysis.reels,
           audios: analysis.audios,
         }}
       />

@@ -25,7 +25,7 @@ const TEXTS = {
       {
         title: 'Ce qui est gardé dans ton navigateur',
         items: [
-          'Ton prénom de jeu, le thème et la langue choisis, pour ne pas les redemander.',
+          'Ton prénom de jeu, le thème, la langue et le volume choisis, pour ne pas les redemander.',
           'Ta place dans le salon, le temps de l’onglet, pour revenir après un rechargement.',
           'Chez l’hôte : la liste des manches déjà jouées sur une conversation (date et auteur, pas le texte), pour varier les parties.',
           'Rien de tout ça n’est un cookie ni n’est envoyé à quiconque. Tu peux l’effacer en vidant les données du site dans ton navigateur.',
@@ -34,7 +34,7 @@ const TEXTS = {
       {
         title: 'Ce qui n’existe pas',
         items: [
-          'Aucun cookie, aucune mesure d’audience, aucune publicité, aucun service tiers chargé par la page.',
+          'Aucun cookie, aucune mesure d’audience, aucune publicité, aucun service tiers chargé par la page, sauf le lecteur d’Instagram, chargé automatiquement quand une manche montre un réel : Meta voit alors ton adresse IP et peut déposer ses propres cookies. Notre serveur demande aussi à Instagram la durée de ces réels, sans rien transmettre sur les joueurs.',
           'Ton adresse IP sert seulement, en mémoire, à limiter les abus (création de salons, codes essayés) ; elle n’est pas conservée. L’hébergeur peut garder des journaux techniques selon sa propre politique.',
         ],
       },
@@ -75,7 +75,7 @@ const TEXTS = {
       {
         title: 'What is kept in your browser',
         items: [
-          'Your player name, chosen theme and language, so you are not asked again.',
+          'Your player name, chosen theme, language and volume, so you are not asked again.',
           'Your seat in the room, for as long as the tab is open, to get back in after a reload.',
           'For the host: the rounds already played on a chat (date and author, not the text), to vary the games.',
           'None of this is a cookie or sent to anyone. You can erase it by clearing this site’s data in your browser.',
@@ -84,7 +84,7 @@ const TEXTS = {
       {
         title: 'What does not exist',
         items: [
-          'No cookies, no analytics, no ads, no third-party service loaded by the page.',
+          'No cookies, no analytics, no ads, no third-party service loaded by the page, except Instagram’s player, loaded automatically when a round shows a reel: Meta then sees your IP address and may set its own cookies. Our server also asks Instagram how long these reels are, without passing on anything about the players.',
           'Your IP address is only used, in memory, to limit abuse (room creation, codes tried); it is not stored. The hosting provider may keep technical logs under its own policy.',
         ],
       },
@@ -125,7 +125,7 @@ const TEXTS = {
       {
         title: 'Was in deinem Browser gespeichert wird',
         items: [
-          'Dein Spielername, das gewählte Design und die Sprache, damit du nicht erneut gefragt wirst.',
+          'Dein Spielername, das gewählte Design, die Sprache und die Lautstärke, damit du nicht erneut gefragt wirst.',
           'Dein Platz im Raum, solange der Tab offen ist, um nach einem Neuladen zurückzukommen.',
           'Beim Host: die bereits gespielten Runden eines Chats (Datum und Absender, nicht der Text), damit die Spiele abwechslungsreich bleiben.',
           'Nichts davon ist ein Cookie oder wird an jemanden gesendet. Du kannst es löschen, indem du die Daten dieser Website in deinem Browser löschst.',
@@ -134,7 +134,7 @@ const TEXTS = {
       {
         title: 'Was es nicht gibt',
         items: [
-          'Keine Cookies, keine Besucherstatistik, keine Werbung, keine Dienste von Drittanbietern auf der Seite.',
+          'Keine Cookies, keine Besucherstatistik, keine Werbung, keine Dienste von Drittanbietern auf der Seite, außer dem Instagram-Player, der automatisch geladen wird, wenn eine Runde ein Reel zeigt: Meta sieht dann deine IP-Adresse und kann eigene Cookies setzen. Unser Server fragt außerdem bei Instagram die Länge dieser Reels ab, ohne etwas über die Spieler zu übermitteln.',
           'Deine IP-Adresse wird nur im Arbeitsspeicher genutzt, um Missbrauch zu begrenzen (Erstellen von Räumen, ausprobierte Codes); sie wird nicht gespeichert. Der Hoster kann nach seinen eigenen Richtlinien technische Protokolle führen.',
         ],
       },
@@ -175,7 +175,7 @@ const TEXTS = {
       {
         title: 'Qué se guarda en tu navegador',
         items: [
-          'Tu nombre de jugador, el tema y el idioma elegidos, para no volver a pedírtelos.',
+          'Tu nombre de jugador, el tema, el idioma y el volumen elegidos, para no volver a pedírtelos.',
           'Tu sitio en la sala, mientras la pestaña esté abierta, para volver tras recargar la página.',
           'En el anfitrión: las rondas ya jugadas de un chat (fecha y autor, no el texto), para variar las partidas.',
           'Nada de esto es una cookie ni se envía a nadie. Puedes borrarlo eliminando los datos de este sitio en tu navegador.',
@@ -184,7 +184,7 @@ const TEXTS = {
       {
         title: 'Lo que no existe',
         items: [
-          'Ni cookies, ni estadísticas de visitas, ni publicidad, ni servicios de terceros cargados por la página.',
+          'Ni cookies, ni estadísticas de visitas, ni publicidad, ni servicios de terceros cargados por la página, salvo el reproductor de Instagram, que se carga automáticamente cuando una ronda muestra un reel: Meta ve entonces tu dirección IP y puede instalar sus propias cookies. Nuestro servidor también pregunta a Instagram la duración de esos reels, sin transmitir nada sobre los jugadores.',
           'Tu dirección IP solo se usa en memoria para limitar abusos (creación de salas, códigos probados); no se guarda. El proveedor de alojamiento puede conservar registros técnicos según su propia política.',
         ],
       },
@@ -225,7 +225,7 @@ const TEXTS = {
       {
         title: 'Cosa viene salvato nel tuo browser',
         items: [
-          'Il tuo nome di gioco, il tema e la lingua scelti, per non chiederteli di nuovo.',
+          'Il tuo nome di gioco, il tema, la lingua e il volume scelti, per non chiederteli di nuovo.',
           'Il tuo posto nella stanza, finché la scheda è aperta, per rientrare dopo un ricaricamento.',
           'Per l’host: i round già giocati su una chat (data e autore, non il testo), per variare le partite.',
           'Niente di tutto questo è un cookie né viene inviato a qualcuno. Puoi cancellarlo eliminando i dati di questo sito nel browser.',
@@ -234,7 +234,7 @@ const TEXTS = {
       {
         title: 'Cosa non esiste',
         items: [
-          'Nessun cookie, nessuna statistica sulle visite, nessuna pubblicità, nessun servizio di terze parti caricato dalla pagina.',
+          'Nessun cookie, nessuna statistica sulle visite, nessuna pubblicità, nessun servizio di terze parti caricato dalla pagina, tranne il player di Instagram, caricato automaticamente quando un round mostra un reel: Meta vede allora il tuo indirizzo IP e può installare i propri cookie. Il nostro server chiede inoltre a Instagram la durata di questi reel, senza trasmettere nulla sui giocatori.',
           'Il tuo indirizzo IP viene usato solo in memoria per limitare gli abusi (creazione di stanze, codici provati); non viene conservato. Il fornitore di hosting può conservare log tecnici secondo la propria politica.',
         ],
       },
@@ -275,7 +275,7 @@ const TEXTS = {
       {
         title: 'O que fica guardado no teu navegador',
         items: [
-          'O teu nome de jogador, o tema e a língua escolhidos, para não voltarmos a pedir.',
+          'O teu nome de jogador, o tema, a língua e o volume escolhidos, para não voltarmos a pedir.',
           'O teu lugar na sala, enquanto o separador estiver aberto, para voltares depois de recarregar a página.',
           'No anfitrião: as rondas já jogadas numa conversa (data e autor, não o texto), para variar os jogos.',
           'Nada disto é um cookie nem é enviado a ninguém. Podes apagá-lo limpando os dados deste site no teu navegador.',
@@ -284,7 +284,7 @@ const TEXTS = {
       {
         title: 'O que não existe',
         items: [
-          'Nenhum cookie, nenhuma estatística de visitas, nenhuma publicidade, nenhum serviço de terceiros carregado pela página.',
+          'Nenhum cookie, nenhuma estatística de visitas, nenhuma publicidade, nenhum serviço de terceiros carregado pela página, exceto o leitor do Instagram, carregado automaticamente quando uma ronda mostra um reel: a Meta vê então o teu endereço IP e pode instalar os seus próprios cookies. O nosso servidor também pergunta ao Instagram a duração desses reels, sem transmitir nada sobre os jogadores.',
           'O teu endereço IP só é usado em memória para limitar abusos (criação de salas, códigos tentados); não é guardado. O fornecedor de alojamento pode manter registos técnicos segundo a sua própria política.',
         ],
       },
@@ -325,7 +325,7 @@ const TEXTS = {
       {
         title: 'Что хранится в твоём браузере',
         items: [
-          'Твоё игровое имя, выбранные тема и язык, чтобы не спрашивать их снова.',
+          'Твоё игровое имя, выбранные тема, язык и громкость, чтобы не спрашивать их снова.',
           'Твоё место в комнате, пока открыта вкладка, чтобы вернуться после перезагрузки страницы.',
           'У ведущего: уже сыгранные раунды по переписке (дата и автор, без текста), чтобы игры были разнообразнее.',
           'Ничего из этого не является cookie и никому не отправляется. Всё это можно стереть, удалив данные этого сайта в браузере.',
@@ -334,7 +334,7 @@ const TEXTS = {
       {
         title: 'Чего здесь нет',
         items: [
-          'Никаких cookie, никакой статистики посещений, никакой рекламы, никаких сторонних сервисов на странице.',
+          'Никаких cookie, никакой статистики посещений, никакой рекламы, никаких сторонних сервисов на странице, кроме плеера Instagram, который загружается автоматически, когда в раунде показан рилс: тогда Meta видит твой IP-адрес и может сохранить свои cookie. Наш сервер также запрашивает у Instagram длительность этих рилсов, не передавая ничего об игроках.',
           'Твой IP-адрес используется только в памяти, чтобы ограничивать злоупотребления (создание комнат, перебор кодов); он не сохраняется. Хостинг-провайдер может вести технические журналы по своим правилам.',
         ],
       },

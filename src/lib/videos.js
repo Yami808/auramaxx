@@ -76,12 +76,20 @@ function probe(data, { type = 'video/mp4', element = 'video' } = {}) {
   });
 }
 
+// Durée, en secondes, des fichiers acceptés par checkVideo et checkVoice : une manche dure au moins ce temps-là.
+const durations = new WeakMap();
+export const secondsOf = (data) => durations.get(data);
+const timed = (data, seconds) => {
+  durations.set(data, seconds);
+  return data;
+};
+
 /** @returns {Promise<Uint8Array|null>} la vidéo prête à envoyer, ou null si elle est trop longue, trop lourde ou illisible */
 export async function checkVideo(data, { maxBytes = MAX_VIDEO_BYTES, maxSeconds = MAX_VIDEO_SECONDS } = {}) {
   if (!isMp4(data) || data.length > maxBytes) return null;
   const duration = await probe(data);
   if (!Number.isFinite(duration) || duration <= 0 || duration > maxSeconds) return null;
-  return stripVideoMetadata(data);
+  return timed(stripVideoMetadata(data), duration);
 }
 
 // GIF et vidéos des messages autour de la manche : plus légers que ceux des manches.
@@ -100,5 +108,5 @@ export async function checkVoice(data) {
   const duration = await probe(data, { type: 'audio/ogg', element: 'audio' });
   // Certains vocaux Ogg n'annoncent pas leur durée (Infinity) : on se fie alors au poids (~2 Ko/s chez WhatsApp).
   const seconds = Number.isFinite(duration) && duration > 0 ? duration : duration === Infinity ? data.length / 2000 : null;
-  return seconds && seconds <= MAX_VOICE_SECONDS ? data : null;
+  return seconds && seconds <= MAX_VOICE_SECONDS ? timed(data, seconds) : null;
 }

@@ -35,7 +35,7 @@ const STICKER_STRENGTH = 1; // × HYPE_WEIGHT, comme un « NON » ou un 😱
 const STICKER_SHARE = 0.5;
 // Médias qui se suffisent à eux-mêmes (part pleine des rires, seuil réduit). Le sticker n'en fait pas partie :
 // il lui faut un vrai engouement, comme un texte.
-const isMediaMessage = (m) => !!(m.photo || m.video || m.audio);
+const isMediaMessage = (m) => !!(m.photo || m.video || m.audio || m.reel);
 
 // Contexte affiché autour d'une manche.
 export const CONTEXT = { before: 4, after: 5, gapMinutes: 30, afterMinutes: 10, chars: 300 };
@@ -145,7 +145,7 @@ export function laughsAfter(messages, i) {
 }
 
 // Marqueur de média sans texte, remplacé à l'affichage par un libellé traduit (voir MEDIA_TOKENS dans Game.jsx).
-const MEDIA_KINDS = { image: '[photo]', video: '[vidéo]', gif: '[gif]', audio: '[audio]', sticker: '[sticker]' };
+const MEDIA_KINDS = { image: '[photo]', video: '[vidéo]', gif: '[gif]', audio: '[audio]', sticker: '[sticker]', reel: '[réel]' };
 const mediaLabel = (m) => MEDIA_KINDS[m.attachment?.kind] ?? (m.photo ? '[photo]' : m.video ? '[vidéo]' : '[média]');
 // Fichier à montrer à la place du libellé : photo, sticker, vocal, GIF ou vidéo (chemin dans l'export).
 function contextFile(m) {
@@ -163,6 +163,7 @@ const contextLine = (m, index) => {
     author: m.author,
     text: (m.text || mediaLabel(m)).slice(0, CONTEXT.chars),
     index,
+    ...(m.reel ? { reel: m.reel, caption } : {}),
     ...(file?.kind === 'photo' ? { photo: file.path, caption } : file ? { file, caption } : {}),
   };
 };
@@ -187,12 +188,13 @@ export function contextAfter(messages, i) {
   return out;
 }
 
-// Le message peut-il servir de manche ? 'text', 'photo', 'video', 'sticker', 'audio' ou null.
+// Le message peut-il servir de manche ? 'text', 'photo', 'video', 'sticker', 'audio', 'reel' ou null.
 export function eligibility(message) {
   if (message.photo) return 'photo';
   if (message.video) return 'video'; // durée et poids vérifiés plus tard, dans le navigateur
   if (message.sticker) return 'sticker';
   if (message.audio) return 'audio'; // durée vérifiée plus tard, dans le navigateur
+  if (message.reel) return 'reel';
   if (message.attachment) return null; // média absent de l'export, document, contact…
   return isTextRound(message) ? 'text' : null;
 }
@@ -207,7 +209,7 @@ export function scoreConversation(conv, options = {}) {
     const reacted = reactionScore(message);
     const laughed = responseScore(received.get(i));
     const kind = eligibility(message);
-    const threshold = kind === 'photo' || kind === 'video' || kind === 'audio' ? Math.min(min, HYPE_MIN_MEDIA) : min;
+    const threshold = isMediaMessage(message) ? Math.min(min, HYPE_MIN_MEDIA) : min;
     return {
       message,
       before: contextBefore(messages, i),
@@ -224,9 +226,9 @@ export function scoreConversation(conv, options = {}) {
   });
 }
 
-// Le type de manche est-il activé par l'hôte ? Les stickers suivent l'option des photos.
-const allowed = (kind, { photos = true, videos = true, audios = true }) =>
-  kind === 'text' || ((kind === 'photo' || kind === 'sticker') && photos) || (kind === 'video' && videos) || (kind === 'audio' && audios);
+// Le type de manche est-il activé par l'hôte ? Les stickers suivent l'option des photos, les réels celle des vidéos.
+const allowed = (kind, { photos = true, videos = true, audios = true, reels = videos }) =>
+  kind === 'text' || ((kind === 'photo' || kind === 'sticker') && photos) || (kind === 'video' && videos) || (kind === 'audio' && audios) || (kind === 'reel' && reels);
 
 // Candidats retenus (ayant vraiment fait réagir), du meilleur au moins bon.
 export function bestCandidates(scored, options = {}) {
@@ -250,8 +252,8 @@ export const messageKey = (m) => `${m.timestamp}|${m.author}`;
  */
 const MEDIA_SHARE_MAX = 0.4;
 
-export function pickRounds(scored, { rounds = 10, photos = true, videos = true, audios = true, random = Math.random, recent = new Set() } = {}) {
-  const pool = scored.filter((s) => s.kind && s.score > 0 && allowed(s.kind, { photos, videos, audios }));
+export function pickRounds(scored, { rounds = 10, photos = true, videos = true, audios = true, reels = videos, random = Math.random, recent = new Set() } = {}) {
+  const pool = scored.filter((s) => s.kind && s.score > 0 && allowed(s.kind, { photos, videos, audios, reels }));
   const draw = new Map(pool.map((s) => [s, random()]));
   const picked = [];
   const perAuthor = new Map();

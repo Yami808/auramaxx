@@ -3,6 +3,7 @@
 //  - photo : chemin du fichier image dans l'export (seulement si le fichier est présent)
 //  - video : chemin du fichier vidéo MP4/MOV dans l'export (seulement si le fichier est présent)
 //  - audio : chemin du vocal / fichier audio ; sticker : chemin du sticker WebP ou PNG (seulement si présents)
+//  - reel : { id, owner, caption } pour un réel Instagram partagé (l'export n'en donne que le lien, jamais la vidéo)
 //  - attachment : { name, kind, missing } pour toute pièce jointe (image, vidéo, audio, sticker, document…)
 
 const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif'];

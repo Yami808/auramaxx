@@ -1,7 +1,7 @@
 // Prépare ce que l'hôte envoie au serveur au lancement : uniquement les messages, photos et vidéos retenus pour les manches.
 import { scoreWithFunny } from './funny.js';
 import { bestCandidates, drawKey, messageKey, pickRounds } from './score.js';
-import { MAX_VIDEO_BYTES } from './videos.js';
+import { MAX_VIDEO_BYTES, secondsOf } from './videos.js';
 
 export const MIN_ROUNDS = 3;
 export const MAX_ROUNDS = 30;
@@ -10,6 +10,7 @@ export const MAX_PHOTOS = 15; // par partie, pour limiter le poids envoyé au se
 export const MAX_VIDEOS = 5; // par partie : les vidéos ne sont pas recompressées, elles pèsent lourd
 export const MAX_STICKERS = 5; // manches sticker par partie
 export const MAX_AUDIOS = 3; // manches vocal par partie : un bonus, pas l'essentiel du jeu
+export const MAX_REELS = 5; // manches réel par partie : de simples liens, mais chacun prend du temps à regarder
 const MAX_AUDIO_TRIES = 15; // vocaux examinés au plus (trop longs ou illisibles sont sautés)
 export const MAX_CONTEXT_PHOTOS = 20; // photos des messages autour des manches, par partie (plus petites)
 // Autres médias des messages autour des manches, par partie. GIF et vidéos partagent le même quota.
@@ -28,11 +29,12 @@ function drawMedia(scored, kind, { random, recent }) {
     .map(({ s }) => s);
 }
 
-// Seules MAX_PHOTOS photos et MAX_STICKERS stickers (tirés au sort) peuvent être proposés à chaque partie ;
+// Seuls MAX_PHOTOS photos, MAX_STICKERS stickers et MAX_REELS réels (tirés au sort) peuvent être proposés à chaque partie ;
 // seuls les vidéos et vocaux déjà vérifiés (checked) peuvent l'être.
 function pool(scored, photos, checked, draw) {
   const keep = new Set(photos ? [...drawMedia(scored, 'photo', draw).slice(0, MAX_PHOTOS), ...drawMedia(scored, 'sticker', draw).slice(0, MAX_STICKERS)] : []);
-  return scored.filter((s) => (s.kind === 'photo' || s.kind === 'sticker' ? keep.has(s) : s.kind === 'video' || s.kind === 'audio' ? checked.has(s) : true));
+  for (const s of drawMedia(scored, 'reel', draw).slice(0, MAX_REELS)) keep.add(s);
+  return scored.filter((s) => (s.kind === 'photo' || s.kind === 'sticker' || s.kind === 'reel' ? keep.has(s) : s.kind === 'video' || s.kind === 'audio' ? checked.has(s) : true));
 }
 
 // Choisit MAX_VIDEOS vidéos jouables (tirées au sort) : lues dans l'export, assez légères,
@@ -69,6 +71,7 @@ export function analyze(conv) {
   const videos = count(retained, 'video');
   const stickers = count(retained, 'sticker');
   const audios = count(retained, 'audio');
+  const reels = count(retained, 'reel');
   // Estimation : la durée et le poids des vidéos et des vocaux ne sont vérifiés qu'au lancement.
   const photoPool = Math.min(MAX_PHOTOS, count(scored, 'photo')) + Math.min(MAX_STICKERS, count(scored, 'sticker'));
   const videoPool = Math.min(MAX_VIDEOS, count(scored, 'video'));
@@ -77,28 +80,33 @@ export function analyze(conv) {
     const good =
       texts +
       (withPhotos ? Math.min(photos, MAX_PHOTOS) + Math.min(stickers, MAX_STICKERS) : 0) +
-      (withVideos ? Math.min(videos, MAX_VIDEOS) : 0) +
+      (withVideos ? Math.min(videos, MAX_VIDEOS) + Math.min(reels, MAX_REELS) : 0) +
       (withAudios ? Math.min(audios, MAX_AUDIOS) : 0);
     const extra =
       count(weak, 'text') +
       (withPhotos ? count(weak, 'photo') + count(weak, 'sticker') : 0) +
-      (withVideos ? count(weak, 'video') : 0) +
+      (withVideos ? count(weak, 'video') + count(weak, 'reel') : 0) +
       (withAudios ? count(weak, 'audio') : 0);
     return Math.min(MAX_ROUNDS, Math.max(good, Math.min(MIN_ROUNDS, good + extra)));
   };
-  return { scored, texts, photos, videos, stickers, audios, hasPhotos: photoPool > 0, hasVideos: videoPool > 0, hasAudios: audioPool > 0, maxFor };
+  const hasVideos = videoPool + count(scored, 'reel') > 0;
+  return { scored, texts, photos, videos, stickers, audios, reels, hasPhotos: photoPool > 0, hasVideos, hasAudios: audioPool > 0, maxFor };
 }
 
-const line = ({ author, text, photo, file, caption }) =>
-  photo ? { author, text, file: { kind: 'photo', path: photo }, caption } : file ? { author, text, file, caption } : { author, text };
+const line = ({ author, text, photo, file, reel, caption }) =>
+  reel ? { author, text: caption, reel } : photo ? { author, text, file: { kind: 'photo', path: photo }, caption } : file ? { author, text, file, caption } : { author, text };
 
 // Remplace, dans le contexte des manches, le libellé (« [photo] », « [audio] »…) par le média lui-même,
 // tant que le quota de son type le permet. `prepare[kind]` lit et prépare le fichier (null s'il ne convient pas) ;
 // un média sans préparation, illisible ou hors quota reste affiché en texte.
-async function attachContextMedia(conv, rounds, prepare) {
+async function attachContextMedia(conv, rounds, prepare, { reels }) {
   const left = { ...CONTEXT_QUOTAS };
   const cache = new Map();
   const resolve = async (l) => {
+    if (l.reel && !reels) {
+      const { reel, ...rest } = l; // vidéos refusées par l'hôte : libellé seul
+      return { ...rest, text: l.text || '[réel]' };
+    }
     if (!l.file) return l;
     const { file, caption, ...rest } = l;
     const ready = prepare[file.kind];
@@ -128,6 +136,7 @@ const toRound = (s) => {
   return {
     kind: s.kind,
     author: s.message.author,
+    ...(s.kind === 'reel' ? { reel: s.message.reel } : {}),
     text: s.message.text ?? '',
     before: s.before.map(line),
     after,
@@ -157,12 +166,12 @@ export async function buildGame(conv, scored, opts) {
   const checked = new Map([...videoData, ...audioData]);
   // Sans préparation des stickers, ils ne peuvent pas servir de manche.
   const usable = prepareSticker ? scored : scored.filter((s) => s.kind !== 'sticker');
-  const picked = pickRounds(pool(usable, photos, checked, draw), { rounds: count, photos, videos: videoData.size > 0, audios: audioData.size > 0, random, recent });
+  const picked = pickRounds(pool(usable, photos, checked, draw), { rounds: count, photos, videos: videoData.size > 0, audios: audioData.size > 0, reels: videos, random, recent });
   const rounds = await Promise.all(
     picked.map(async (s) => {
       const round = toRound(s);
-      if (s.kind === 'video') return { ...round, video: videoData.get(s) };
-      if (s.kind === 'audio') return { ...round, audio: audioData.get(s) };
+      if (s.kind === 'video') return { ...round, video: videoData.get(s), seconds: secondsOf(videoData.get(s)) };
+      if (s.kind === 'audio') return { ...round, audio: audioData.get(s), seconds: secondsOf(audioData.get(s)) };
       if (s.kind === 'sticker') {
         const data = conv.readFile(s.message.sticker);
         const sticker = data && (await prepareSticker(data));
@@ -174,7 +183,7 @@ export async function buildGame(conv, scored, opts) {
       return photo ? { ...round, photo } : null; // photo illisible : manche écartée
     }),
   );
-  await attachContextMedia(conv, rounds, { ...contextMedia, photo: compressContext });
+  await attachContextMedia(conv, rounds, { ...contextMedia, photo: compressContext }, { reels: videos });
   return {
     played: picked.map((s) => messageKey(s.message)),
     platform: conv.platform,

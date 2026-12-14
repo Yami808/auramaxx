@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Chat, Message, MessageText, mediaLabel } from '../chat.jsx';
+import { Chat, Message, MessageText, ReelCard, mediaLabel } from '../chat.jsx';
 import { Stats } from '../components.jsx';
 import { formatDelay, useT } from '../i18n.js';
 import { scoreWithFunny } from '../lib/funny.js';
@@ -15,12 +15,13 @@ export default function Preview({ conv, onReset }) {
   const photos = best.filter((b) => b.kind === 'photo').length;
   const videos = best.filter((b) => b.kind === 'video').length;
   const audios = best.filter((b) => b.kind === 'audio').length;
+  const reels = best.filter((b) => b.kind === 'reel').length;
   const [urls, setUrls] = useState({});
 
   useEffect(() => {
     const made = {};
     for (const b of best) {
-      if (b.kind === 'text') continue;
+      if (b.kind === 'text' || b.kind === 'reel') continue;
       const data = conv.readFile(b.message.photo ?? b.message.video ?? b.message.sticker ?? b.message.audio);
       const type = { video: 'video/mp4', audio: 'audio/ogg', sticker: 'image/webp' }[b.kind];
       if (data) made[b.message.id] = URL.createObjectURL(new Blob([data], type ? { type } : {}));
@@ -36,7 +37,7 @@ export default function Preview({ conv, onReset }) {
           <h2>{conv.title ?? PLATFORM[conv.platform]}</h2>
           {conv.title && <span className="tag">{PLATFORM[conv.platform]}</span>}
         </div>
-        <Stats counts={{ participants: conv.participants.length, messages: texts, photos, videos, audios }} />
+        <Stats counts={{ participants: conv.participants.length, messages: texts, photos, videos, reels, audios }} />
         <ul className="players">
           {conv.participants.map((p) => (
             <li key={p.name}>
@@ -64,13 +65,14 @@ export default function Preview({ conv, onReset }) {
                 platform={conv.platform}
                 main
                 author={b.message.author}
-                media={!!urls[b.message.id] && b.kind !== 'audio'}
+                media={b.kind === 'reel' || (!!urls[b.message.id] && b.kind !== 'audio')}
                 reactions={b.reactions.map((r) => r.emoji)}
               >
                 {urls[b.message.id] && b.kind === 'photo' && <img src={urls[b.message.id]} alt="" />}
                 {urls[b.message.id] && b.kind === 'video' && <video src={urls[b.message.id]} controls muted loop playsInline />}
                 {urls[b.message.id] && b.kind === 'sticker' && <img className="round-sticker" src={urls[b.message.id]} alt="" />}
                 {urls[b.message.id] && b.kind === 'audio' && <audio className="round-audio" src={urls[b.message.id]} controls preload="metadata" />}
+                {b.message.reel && <ReelCard reel={b.message.reel} />}
                 <MessageText text={b.message.text} />
               </Message>
               {b.after.map((l) => {
