@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { findDebates } from '../src/lib/debates.js';
-import { findFunny, funnyScores, funnyShape, isOnlyLaugh, laughPlace, pickScore, reactionTarget } from '../src/lib/funny.js';
-import { attributeResponses, scoreConversation } from '../src/lib/score.js';
+import { findFunny, funnyScores, funnyShape, isOnlyLaugh, laughPlace, pickScore, reactionTarget, scoreWithFunny } from '../src/lib/funny.js';
+import { analyze, buildGame } from '../src/lib/rounds.js';
+import { HYPE_MIN_SMALL, attributeResponses, scoreConversation } from '../src/lib/score.js';
 
 const T = Date.UTC(2026, 0, 1, 20, 0);
 const list = (lines) => lines.map(([author, sec, text, extra]) => ({ author, timestamp: T + sec * 1000, text, reactions: [], ...extra }));
@@ -71,7 +72,7 @@ describe('réaction qui commence par un rire', () => {
 });
 
 describe('rires reçus par un message qui rit lui-même', () => {
-  it('sont comptés seulement si on le demande : les parties ne changent pas', () => {
+  it('sont comptés seulement si on le demande', () => {
     expect(attributeResponses(OVEN).has(1)).toBe(false);
     expect(attributeResponses(OVEN, { creditLaughing: true }).get(1)[0].author).toBe('Max');
     expect(scoreConversation({ messages: OVEN })[1].score).toBe(0);
@@ -102,6 +103,26 @@ describe('findFunny', () => {
     expect(findFunny({ messages: days })).toHaveLength(5);
     expect(findFunny({ messages: days }, { max: 3 })).toHaveLength(3);
     expect(findFunny({ messages: days }, { perAuthor: 2 })).toHaveLength(2);
+  });
+});
+
+describe('dans les parties', () => {
+  it('le message drôle rejoint les messages retenus, les autres ne changent pas', () => {
+    const before = scoreConversation({ messages: OVEN });
+    const after = scoreWithFunny({ messages: OVEN });
+    expect(before[1].hyped).toBe(false);
+    expect(after[1]).toMatchObject({ index: 1, kind: 'text', hyped: true });
+    expect(after[1].score).toBeGreaterThanOrEqual(HYPE_MIN_SMALL);
+    expect([after[0], after[2]]).toEqual([before[0], before[2]]);
+  });
+  it('il peut être joué, avec la réaction montrée à la révélation', async () => {
+    const conv = { messages: OVEN, platform: 'whatsapp', participants: ['Ana', 'Tom', 'Max'].map((name) => ({ name })) };
+    const a = analyze(conv);
+    expect(a.texts).toBe(1);
+    const { rounds } = await buildGame(conv, a.scored, { rounds: 3 });
+    expect(rounds).toHaveLength(1);
+    expect(rounds[0]).toMatchObject({ author: 'Tom', text: OVEN[1].text });
+    expect(rounds[0].after[0]).toMatchObject({ author: 'Max', reacted: true });
   });
 });
 

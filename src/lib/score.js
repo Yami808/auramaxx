@@ -56,6 +56,18 @@ export function responseStrength(text) {
   return { strength: hypeStrength(text) * HYPE_WEIGHT, laugh: false };
 }
 
+// Chercher les rires coûte cher sur une grosse conversation, et scoreWithFunny la note deux fois :
+// on retient le résultat par message (les messages importés ne changent plus).
+const remember = (compute) => {
+  const known = new WeakMap();
+  return (message) => {
+    if (!known.has(message)) known.set(message, compute(message));
+    return known.get(message);
+  };
+};
+const messageStrength = remember((m) => responseStrength(m.text));
+const isTextRound = remember((m) => words(m.text).filter((w) => !laughStrength(w)).length >= MIN_WORDS);
+
 // Mots porteurs d'un texte (4 lettres au moins, sans accents), pour voir si une réaction reprend le message.
 const keyWords = (text) => new Set(words(text ?? '').map((w) => removeAccents(w.toLowerCase())).filter((w) => w.length >= 4));
 
@@ -73,10 +85,10 @@ const isStickerReply = (messages, i) =>
   !!messages[i].sticker && i > 0 && messages[i - 1].author !== messages[i].author && messages[i].timestamp - messages[i - 1].timestamp <= STICKER_REPLY_MS;
 
 // `creditLaughing` : un vrai message qui contient un rire (« j'ai mis le chat au four mdrr ») peut recevoir les rires des autres,
-// au lieu d'être pris pour une simple réaction. Désactivé dans les parties tant que ce n'est pas validé (voir funny.js).
+// au lieu d'être pris pour une simple réaction. Sert seulement à repérer les messages drôles (voir funny.js).
 export function attributeResponses(messages, { creditLaughing = false } = {}) {
   const replies = messages.map((_, i) => isStickerReply(messages, i));
-  const strengths = messages.map((m, i) => (replies[i] ? { strength: STICKER_STRENGTH * HYPE_WEIGHT, laugh: false } : responseStrength(m.text)));
+  const strengths = messages.map((m, i) => (replies[i] ? { strength: STICKER_STRENGTH * HYPE_WEIGHT, laugh: false } : messageStrength(m)));
   const content = messages.map((m, i) => creditLaughing && strengths[i].laugh && eligibility(m) === 'text');
   const received = new Map();
   for (let j = 0; j < messages.length; j++) {
@@ -182,8 +194,7 @@ export function eligibility(message) {
   if (message.sticker) return 'sticker';
   if (message.audio) return 'audio'; // durée vérifiée plus tard, dans le navigateur
   if (message.attachment) return null; // média absent de l'export, document, contact…
-  const meaningful = words(message.text).filter((w) => !laughStrength(w));
-  return meaningful.length >= MIN_WORDS ? 'text' : null;
+  return isTextRound(message) ? 'text' : null;
 }
 
 const round2 = (x) => Math.round(x * 100) / 100;

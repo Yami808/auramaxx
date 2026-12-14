@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Chat, Message, MessageText, mediaLabel } from '../chat.jsx';
 import { formatDelay, useT } from '../i18n.js';
-import { bestCandidates, scoreConversation } from '../lib/score.js';
+import { scoreWithFunny } from '../lib/funny.js';
+import { bestCandidates } from '../lib/score.js';
 
 const PLATFORM = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger' };
 
 // Aperçu solo : participants, nombre de messages et photos retenus, puis classement des meilleurs.
 export default function Preview({ conv, onReset }) {
   const t = useT();
-  const best = useMemo(() => bestCandidates(scoreConversation(conv)), [conv]);
+  const best = useMemo(() => bestCandidates(scoreWithFunny(conv)), [conv]);
   const texts = best.filter((b) => b.kind === 'text').length;
   const photos = best.filter((b) => b.kind === 'photo').length;
   const videos = best.filter((b) => b.kind === 'video').length;

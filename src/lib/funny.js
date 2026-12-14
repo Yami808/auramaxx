@@ -4,9 +4,9 @@
 //  - un rire au DÉBUT (« mdrr t'es sérieux ») : c'est une réaction, le message drôle est un de ceux d'avant ;
 //  - parmi ceux d'avant, c'est le plus travaillé (crié ou long), pas forcément le dernier ;
 //  - cette réaction seule ne prouve rien (1 bon sur 12) : il faut aussi que l'auteur rie à la fin de son message.
-// Pas encore branché sur les parties : sert à un outil d'aperçu local.
+// Ces messages rejoignent ceux que le jeu retient déjà (voir scoreWithFunny), et servent à un outil d'aperçu local.
 import { laughStrength, words } from './laughs.js';
-import { eligibility, scoreConversation } from './score.js';
+import { eligibility, hypeMin, scoreConversation } from './score.js';
 
 const MIN_WORDS = 4;
 const SELF_LAUGH = { messages: 3, ms: 60_000 }; // l'auteur rit dans les 3 messages suivants, en moins d'une minute
@@ -89,28 +89,32 @@ export function reactionTarget(messages, i) {
   return best;
 }
 
+// Un vrai message qui contient un rire peut ici recevoir ceux des autres.
+const creditedScores = (conv) => scoreConversation(conv, { creditLaughing: true });
+
 /**
  * Note de chaque message pouvant servir de manche texte (0 : rien de drôle repéré).
  * Il faut que l'auteur rie à la fin de son message ET une vraie réaction de quelqu'un d'autre :
  * l'un sans l'autre se trompe trop souvent. Mieux vaut peu de messages, mais les bons.
  */
-export function funnyScores(conv) {
+export function funnyScores(conv, reactions = creditedScores(conv)) {
   const { messages } = conv;
-  // Un vrai message qui contient un rire peut aussi recevoir ceux des autres.
-  const reactions = scoreConversation(conv, { creditLaughing: true });
-  const aimed = new Map(); // message visé -> auteurs des réactions qui commencent par un rire
-  messages.forEach((m, i) => {
-    if (laughPlace(m.text).place !== 'start') return;
-    const target = reactionTarget(messages, i);
-    if (target !== -1 && messages[target].author !== m.author) aimed.set(target, (aimed.get(target) ?? new Set()).add(m.author));
-  });
+  // Personnes dont la réponse commence par un rire et vise le message i.
+  const aimedAt = (i) => {
+    const people = new Set();
+    for (let j = i + 1; j <= i + LOOK_BACK.messages && j < messages.length; j++) {
+      const { author, text } = messages[j];
+      if (author !== messages[i].author && laughPlace(text).place === 'start' && reactionTarget(messages, j) === i) people.add(author);
+    }
+    return people.size;
+  };
   return messages.map((m, i) => {
-    if (eligibility(m) !== 'text') return 0;
-    const s = funnyShape(messages, i);
-    if (s.laugh.place !== 'end') return 0;
-    const people = aimed.get(i)?.size ?? 0;
+    // Le moins coûteux d'abord : presque tous les messages s'arrêtent ici (conversations de 50 000 messages et plus).
     const reaction = reactions[i].score;
-    if (reaction < (people ? MIN_REACTION_AIMED : MIN_REACTION)) return 0;
+    if (reaction < MIN_REACTION_AIMED || reactions[i].kind !== 'text' || laughPlace(m.text).place !== 'end') return 0;
+    const people = aimedAt(i);
+    if (!people && reaction < MIN_REACTION) return 0;
+    const s = funnyShape(messages, i);
     const others = Math.min(reaction, 4) * 0.6 + Math.min(people, 2) * 1.5;
     // Les majuscules comptent peu ici : certains groupes crient tout le temps.
     return Math.round((ownJoke(s) + others + length(s) * 0.6 + (s.shouted ? 0.3 : 0)) * 100) / 100;
@@ -123,9 +127,12 @@ export function funnyScores(conv) {
  * @returns {{ index: number, score: number }[]}
  */
 export function findFunny(conv, { max = 30, perAuthor = Infinity, skip = () => false } = {}) {
+  return select(conv, scoreConversation(conv), creditedScores(conv), { max, perAuthor, skip });
+}
+
+function select(conv, current, reactions, { max = Infinity, perAuthor = Infinity, skip = () => false } = {}) {
   const { messages } = conv;
-  const current = scoreConversation(conv);
-  const found = funnyScores(conv)
+  const found = funnyScores(conv, reactions)
     .map((score, index) => ({ index, score }))
     .filter((f) => f.score > 0 && !current[f.index].hyped && !skip(f.index))
     .sort((a, b) => b.score - a.score || a.index - b.index);
@@ -141,4 +148,19 @@ export function findFunny(conv, { max = 30, perAuthor = Infinity, skip = () => f
     counts.set(author, (counts.get(author) ?? 0) + 1);
   }
   return kept;
+}
+
+/**
+ * Comme scoreConversation, avec les messages drôles parmi les messages retenus (`hyped`) :
+ * ils portent les rires reçus, et au moins le score minimal pour avoir leur chance au tirage.
+ */
+export function scoreWithFunny(conv) {
+  const scored = scoreConversation(conv);
+  const reactions = creditedScores(conv);
+  const min = hypeMin(new Set(conv.messages.map((m) => m.author)).size);
+  for (const { index } of select(conv, scored, reactions)) {
+    const r = reactions[index];
+    scored[index] = { ...r, score: Math.max(r.score, min), hyped: true };
+  }
+  return scored;
 }

@@ -1,5 +1,6 @@
 // Prépare ce que l'hôte envoie au serveur au lancement : uniquement les messages, photos et vidéos retenus pour les manches.
-import { bestCandidates, drawKey, messageKey, pickRounds, scoreConversation } from './score.js';
+import { scoreWithFunny } from './funny.js';
+import { bestCandidates, drawKey, messageKey, pickRounds } from './score.js';
 import { MAX_VIDEO_BYTES } from './videos.js';
 
 export const MIN_ROUNDS = 3;
@@ -58,7 +59,7 @@ async function selectChecked(conv, drawn, check, { max, tries, maxBytes, file })
 }
 
 export function analyze(conv) {
-  const scored = scoreConversation(conv);
+  const scored = scoreWithFunny(conv);
   const retained = bestCandidates(scored);
   // Messages qui ont un peu fait réagir : seulement pour atteindre le nombre minimal de manches.
   const weak = scored.filter((s) => s.kind && s.score > 0 && !s.hyped);
