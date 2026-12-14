@@ -2,7 +2,8 @@ import http from 'node:http';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_MEDIA_MB, DEFAULT_TIMINGS, MIN_MEDIA_MB, clientAddress, hideName, maskContext, mediaLimit, registerRoomHandlers, sanitizeGame } from '../server/rooms.js';
+import { gameParser } from '../server/parser.js';
+import { DEFAULT_MEDIA_MB, DEFAULT_TIMINGS, MAX_ATTACHMENTS, MIN_MEDIA_MB, clientAddress, hideName, maskContext, mediaLimit, registerRoomHandlers, sanitizeGame } from '../server/rooms.js';
 
 const GAME = {
   participants: ['Alice', 'Bob', 'Chloé'],
@@ -86,7 +87,7 @@ describe('salon', () => {
 
   beforeEach(async () => {
     server = http.createServer();
-    io = new Server(server, { maxHttpBufferSize: 14_000_000 }); // comme server/index.js
+    io = new Server(server, { maxHttpBufferSize: 14_000_000, parser: gameParser({ maxAttachments: MAX_ATTACHMENTS, maxBytes: 14_000_000 }) }); // comme server/index.js
     handlers = registerRoomHandlers(io, { voteMs: 600, revealMs: 60_000 });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${server.address().port}`;
@@ -112,6 +113,49 @@ describe('salon', () => {
     p.until = (test) => (p.state && test(p.state) ? Promise.resolve(p.state) : new Promise((resolve) => p.waiters.push({ test, resolve })));
     return p;
   }
+
+  it('lance une partie pleine de médias (plus de 10 pièces jointes)', async () => {
+    const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(50)]);
+    const host = player();
+    await host.emit('room:create', { name: 'Alice' });
+    const line = { author: 'Alice', text: '', photo };
+    const rounds = Array.from({ length: 15 }, () => ({ kind: 'photo', author: 'Bob', text: '', photo, before: Array(4).fill(line), after: Array(5).fill(line) }));
+    expect((await host.emit('game:start', { participants: ['Alice', 'Bob'], rounds })).ok).toBe(true);
+    expect(host.state.roundCount).toBe(15);
+  });
+
+  it('coupe la connexion si un message pèse trop lourd au total', async () => {
+    const host = player();
+    await host.emit('room:create', { name: 'Alice' });
+    const closed = new Promise((r) => host.socket.on('disconnect', r));
+    host.socket.emit('game:start', { rounds: [Buffer.alloc(8_000_000), Buffer.alloc(8_000_000)] });
+    await closed;
+  });
+
+  it('après trop de codes faux, refuse aussi un bon code, sauf à qui retrouve sa place', async () => {
+    const host = player();
+    const { code, token } = await host.emit('room:create', { name: 'Alice' });
+    const intrus = player();
+    for (let i = 0; i < 15; i++) expect((await intrus.emit('room:join', { code: '00000', name: 'X' })).error).toBe('noRoom');
+    expect((await intrus.emit('room:join', { code, name: 'X' })).error).toBe('tooMany');
+    expect((await player().emit('room:join', { code, token })).ok).toBe(true);
+  });
+
+  it('une connexion n’occupe qu’une place : rejoindre son propre salon ne crée pas de joueur fantôme', async () => {
+    const host = player();
+    const { code, playerId } = await host.emit('room:create', { name: 'Alice' });
+    expect((await host.emit('room:join', { code, name: 'Fantôme' })).playerId).toBe(playerId);
+    expect(handlers.rooms.get(code).players.size).toBe(1);
+    const guest = player();
+    const seat = await guest.emit('room:join', { code, name: 'Zoé' });
+    // Reprendre la place de quelqu'un d'autre avec son jeton libère la sienne.
+    const other = player();
+    const mine = await other.emit('room:join', { code, name: 'Bob' });
+    await other.emit('room:join', { code, token: seat.token });
+    expect(handlers.rooms.get(code).players.get(mine.playerId).sockets.size).toBe(0);
+    host.socket.disconnect();
+    await guest.until((s) => s.players.find((p) => p.id === playerId)?.connected === false);
+  });
 
   it('sert les photos du contexte : celles d’avant pendant le vote, celles d’après à la révélation', async () => {
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(50)]);
@@ -573,8 +617,13 @@ describe('plafond mémoire', () => {
 
 describe('clientAddress', () => {
   const hs = { address: '10.0.0.1', headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' } };
-  it("lit X-Forwarded-For derrière le proxy de l'hébergeur", () => {
-    expect(clientAddress(hs, true)).toBe('203.0.113.7');
+  it('sur Render, lit CF-Connecting-IP et ignore un X-Forwarded-For falsifié', () => {
+    expect(clientAddress({ ...hs, headers: { ...hs.headers, 'cf-connecting-ip': '198.51.100.9' } }, 'render')).toBe('198.51.100.9');
+    expect(clientAddress(hs, 'render')).toBe('203.0.113.7');
+  });
+  it('derrière un autre proxy, lit la dernière adresse (celle que le proxy ajoute) et ignore CF-Connecting-IP', () => {
+    const headers = { 'x-forwarded-for': 'faux, 203.0.113.7', 'cf-connecting-ip': 'faux' };
+    expect(clientAddress({ address: '10.0.0.1', headers }, true)).toBe('203.0.113.7');
   });
   it("ignore X-Forwarded-For sans proxy de confiance (en-tête falsifiable)", () => {
     expect(clientAddress(hs, false)).toBe('10.0.0.1');

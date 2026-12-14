@@ -35,8 +35,13 @@ export function stripVideoMetadata(data) {
         size = Number(view.getBigUint64(o + 8));
         header = 16;
       } else if (size === 0) size = end - o;
-      if (size < header || o + size > end) return; // fichier abîmé : on s'arrête là
       const type = fourcc(out, o + 4);
+      if (size < header || o + size > end) {
+        // Boîte abîmée ou données ajoutées en fin de fichier : illisibles ici, donc effacées par prudence
+        // (sauf les images d'une vidéo coupée, qui reste en partie lisible).
+        if (type !== 'mdat') out.fill(0, o, end);
+        return;
+      }
       const isXmp = type === 'uuid' && size >= header + 16 && hex(out, o + header, 16) === XMP_UUID;
       if (METADATA.has(type) || isXmp) {
         out.set([0x66, 0x72, 0x65, 0x65], o + 4); // « free »

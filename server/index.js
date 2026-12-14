@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { sendBuffer } from './media.js';
-import { mediaLimit, registerRoomHandlers } from './rooms.js';
+import { MAX_MESSAGE_BYTES, gameParser } from './parser.js';
+import { MAX_ATTACHMENTS, mediaLimit, registerRoomHandlers } from './rooms.js';
 import { registerPages, siteUrl } from './seo.js';
 
 const PORT = Number(process.env.PORT || 3010);
@@ -34,12 +35,13 @@ const io = new Server(server, {
   // Plus gros message accepté : le lancement (textes, 15 photos de 450 Ko, 5 stickers de 500 Ko, 3 vocaux de 300 Ko,
   // et pour le contexte 20 photos de 160 Ko, 20 stickers de 80 Ko, 10 vocaux de 300 Ko et 4 GIF ou vidéos de 1 Mo)
   // ou une vidéo de 5 Mo, envoyée seule (game:video). En repli HTTP (long polling), le binaire passe en base64 (+33 %).
-  maxHttpBufferSize: 30_000_000,
+  maxHttpBufferSize: MAX_MESSAGE_BYTES,
+  parser: gameParser({ maxAttachments: MAX_ATTACHMENTS }),
   allowRequest: (req, cb) => cb(null, sameOrigin(req)),
 });
 // Derrière le proxy de Render (variable RENDER posée automatiquement) ou si TRUST_PROXY=1 :
-// l'adresse du client est lue dans X-Forwarded-For pour les limites de débit.
-const trustProxy = Boolean(process.env.RENDER) || process.env.TRUST_PROXY === '1';
+// l'adresse du client est lue dans l'en-tête du proxy pour les limites de débit (voir clientAddress).
+const trustProxy = process.env.RENDER ? 'render' : process.env.TRUST_PROXY === '1';
 const roomHandlers = registerRoomHandlers(io, { maxMediaBytes: media.bytes, trustProxy });
 
 // Aucune ressource externe : tout vient du site lui-même (blob: pour les aperçus de photos et vidéos de l'hôte).

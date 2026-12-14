@@ -21,6 +21,9 @@ const CODE_LENGTH = 5;
 
 const LIMITS = { photos: 15, photoBytes: 450_000, contextPhotos: 20, contextPhotoBytes: 160_000, contextStickers: 20, contextStickerBytes: 80_000, contextAudios: 10, contextAudioBytes: 300_000, contextClips: 4, contextClipBytes: 1_000_000, videos: 5, videoBytes: 5 * 1024 * 1024, stickers: 5, stickerBytes: 500_000, audios: 3, audioBytes: 300_000, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
 
+// Pièces jointes d'un lancement, au plus : le média de chaque manche et ceux des messages autour.
+export const MAX_ATTACHMENTS = LIMITS.rounds * (1 + LIMITS.before + LIMITS.after);
+
 // Mémoire maximale des photos et vidéos, tous salons confondus. Réglable avec MAX_MEDIA_MB (voir server/index.js).
 export const DEFAULT_MEDIA_MB = 200;
 export const MIN_MEDIA_MB = 52; // de quoi tenir au moins une partie pleine (5 vidéos de 5 Mo, 15 photos, stickers, vocaux, et le contexte)
@@ -221,31 +224,54 @@ export function cleanName(name) {
 }
 
 // Limite simple de débit : au plus `max` actions par fenêtre de `windowMs`, par clé.
+// `.blocked(clé)` dit si la limite est déjà atteinte, sans compter une action de plus.
 function rateLimiter(max, windowMs) {
   const hits = new Map();
   setInterval(() => {
     const now = Date.now();
     for (const [k, h] of hits) if (now - h.start > windowMs) hits.delete(k);
   }, windowMs).unref();
-  return (key) => {
+  const hit = (key) => {
     const now = Date.now();
     let h = hits.get(key);
     if (!h || now - h.start > windowMs) hits.set(key, (h = { start: now, count: 0 }));
     return ++h.count <= max;
+  };
+  hit.blocked = (key) => {
+    const h = hits.get(key);
+    return Boolean(h) && Date.now() - h.start <= windowMs && h.count >= max;
+  };
+  return hit;
+}
+
+// Même limite pour une seule connexion : sans minuterie, qui survivrait à la déconnexion.
+function socketLimiter(max, windowMs) {
+  let start = 0;
+  let count = 0;
+  return () => {
+    const now = Date.now();
+    if (now - start > windowMs) {
+      start = now;
+      count = 0;
+    }
+    return ++count <= max;
   };
 }
 
 const isConnected = (p) => p.sockets.size > 0;
 
 /**
- * Adresse du client, pour les limites de débit. Derrière le proxy de l'hébergeur (Render), l'adresse de la
- * connexion est celle du proxy, la même pour tout le monde : on lit alors la première de X-Forwarded-For.
+ * Adresse du client, pour les limites de débit. Derrière un proxy, l'adresse de la connexion est celle du proxy,
+ * la même pour tout le monde : on lit alors un en-tête posé par le proxy.
+ * - 'render' : CF-Connecting-IP, que Cloudflare (devant Render) réécrit toujours. Le début de X-Forwarded-For
+ *   vient du visiteur, qui peut y mettre ce qu'il veut : il ne sert qu'en repli.
+ * - true (autre proxy) : la dernière adresse de X-Forwarded-For, celle que le proxy a ajoutée lui-même.
  */
 export function clientAddress(handshake, trustProxy) {
-  if (trustProxy) {
-    const first = String(handshake?.headers?.['x-forwarded-for'] ?? '').split(',')[0].trim();
-    if (first) return first;
-  }
+  const headers = handshake?.headers ?? {};
+  const forwarded = String(headers['x-forwarded-for'] ?? '').split(',').map((a) => a.trim()).filter(Boolean);
+  if (trustProxy === 'render') return String(headers['cf-connecting-ip'] ?? '').trim() || forwarded[0] || handshake?.address;
+  if (trustProxy) return forwarded.at(-1) || handshake?.address;
   return handshake?.address;
 }
 
@@ -444,7 +470,8 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
   // ---- Entrée / sortie ----
 
   function attach(socket, room, player) {
-    if (socket.data.roomCode && socket.data.roomCode !== room.code) detach(socket, { explicit: true });
+    // Une connexion n'occupe qu'une place : sinon l'ancienne resterait « connectée » et le salon ne s'effacerait jamais.
+    if (socket.data.roomCode && socket.data.playerId !== player.id) detach(socket, { explicit: socket.data.roomCode !== room.code });
     player.sockets.add(socket.id);
     socket.data.roomCode = room.code;
     socket.data.playerId = player.id;
@@ -496,8 +523,8 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
   // ---- Sockets ----
 
   io.on('connection', (socket) => {
-    const flood = rateLimiter(30, 5000);
-    socket.use((_packet, next) => (flood('x') ? next() : undefined));
+    const flood = socketLimiter(30, 5000);
+    socket.use((_packet, next) => (flood() ? next() : undefined));
     const key = clientAddress(socket.handshake, trustProxy) || socket.id;
     const reply = (cb, value) => typeof cb === 'function' && cb(value);
     const currentRoom = () => rooms.get(socket.data.roomCode);
@@ -531,13 +558,19 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     socket.on('room:join', (payload, cb) => {
       const code = str(payload?.code, CODE_LENGTH).toUpperCase();
       const room = rooms.get(code);
-      if (!room && !canTryJoin(key)) return reply(cb, { error: 'tooMany' });
-      if (!room) return reply(cb, { error: 'noRoom' });
       // Reconnexion (rechargement de la page) : on retrouve sa place grâce au jeton.
       const token = typeof payload?.token === 'string' ? payload.token : null;
-      const existing = token && [...room.players.values()].find((p) => p.token === token);
+      const existing = room && token && [...room.players.values()].find((p) => p.token === token);
       if (existing) return reply(cb, attach(socket, room, existing));
-      if (token && !payload?.name) return reply(cb, { error: 'noRoom' });
+      // Trop de codes faux : même un bon code est refusé, sinon on pourrait les essayer tous.
+      if (canTryJoin.blocked(key)) return reply(cb, { error: 'tooMany' });
+      if (!room || (token && !payload?.name)) {
+        canTryJoin(key);
+        return reply(cb, { error: 'noRoom' });
+      }
+      // Déjà assis dans ce salon (double clic) : on garde sa place.
+      const seat = socket.data.roomCode === code && room.players.get(socket.data.playerId);
+      if (seat) return reply(cb, attach(socket, room, seat));
       const name = cleanName(payload?.name);
       if (!name) return reply(cb, { error: 'name' });
       if (room.players.size >= MAX_PLAYERS) return reply(cb, { error: 'full' });

@@ -1,15 +1,17 @@
 # Auramaxx
 
-Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en extrait les messages et photos qui ont le plus fait rire, et chacun devine **qui les a envoyés**.
+Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en extrait les messages, photos, vidéos, stickers et vocaux qui ont le plus fait rire, et chacun devine **qui les a envoyés**.
+
+En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans cookie ni publicité.
 
 ## Fonctionnalités
 
 ### Import de conversations
 - **WhatsApp** : export `.txt` seul ou `.zip` « avec médias » ; Android et iPhone, français et anglais, format 12 h / 24 h, dates jour/mois ou mois/jour détectées automatiquement.
-- Pièces jointes WhatsApp reliées aux fichiers du zip dans tous les formats d'export : Android (`IMG-….jpg (fichier joint)`), iPhone (`<attached: …>`, `< pièce jointe : … >` des versions récentes), avec la légende avant ou après le fichier. Les stickers, audios et documents ne servent pas de manche.
+- Pièces jointes WhatsApp reliées aux fichiers du zip dans tous les formats d'export : Android (`IMG-….jpg (fichier joint)`), iPhone (`<attached: …>`, `< pièce jointe : … >` des versions récentes), avec la légende avant ou après le fichier. Les documents sont ignorés.
 - **Instagram** et **Messenger** : export Meta au format JSON (`.zip`, plusieurs `.zip` d'un export découpé, ou dossier/fichiers `message_N.json` déposés).
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.
-- Choix de la conversation quand l'export en contient plusieurs (triées par nombre de messages).
+- Choix de la conversation quand l'export en contient plusieurs : triées par nombre de messages, avec une **barre de recherche**.
 - Correction de l'encodage cassé des exports Meta (« Ã© » → « é »).
 - Filtrage des messages système (ajouts, départs, appels, messages supprimés, sondages, réactions automatiques…).
 - Message d'erreur clair si l'export est au format HTML ou non reconnu.
@@ -25,35 +27,54 @@ Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en ext
 - Chaque rire est attribué au message qu'il vise : surtout le dernier message d'une autre personne, un peu ceux d'avant (la mise en place d'une blague), et en priorité celui dont il reprend les mots (« mdrrr le parking »). Une photo ou une vidéo garde sa part même suivie d'une légende ou d'un commentaire.
 - Un rire rapide pèse plus lourd ; bonus si plusieurs personnes rient.
 - **Engouement minimal** : un message n'est retenu que s'il a vraiment fait réagir (un gros rire immédiat, deux rires, plusieurs réactions ; un rire franc suffit à deux ou trois). Une **photo ou une vidéo** se suffit souvent à elle-même : un seul rire franc ou une seule réaction suffit à la retenir. Un message qui a peu fait réagir ne sert qu'à atteindre le minimum de 3 manches ; un message qui n'a fait réagir personne n'est jamais proposé.
+- **Sticker envoyé en réponse** : compte comme une petite réaction, et les rires qui suivent vont surtout au message auquel il répond.
 - **Blagues de l'auteur** : un message qui finit par le rire de son propre auteur (« j'ai mis le chat au four 😂😂 ») est retenu si quelqu'un d'autre réagit franchement ; un seul petit « mdr » ne suffit pas.
-- Manches **texte** (au moins 4 mots), **photo** et **vidéo** (MP4/MOV de 15 s et 5 Mo au plus, 5 par partie ; lue en boucle, sans son au départ).
-- **Tirage au sort pondéré** : chaque partie pioche une nouvelle sélection parmi tous les messages retenus ; plus un message a fait réagir, plus il a de chances de sortir. Même chose pour les 15 photos et 5 vidéos proposées à chaque partie, tirées parmi toutes celles retenues.
+- Types de manches, avec un maximum par partie :
+
+  | Manche | Maximum | Conditions |
+  | --- | --- | --- |
+  | Texte | – | au moins 4 mots, rires non compris |
+  | Photo | 15 | JPG, PNG, GIF (image fixe) ; WebP venant d'Instagram ou Messenger |
+  | Vidéo ou GIF WhatsApp | 5 | MP4/MOV, 15 s et 5 Mo au plus ; en boucle, sans son au départ |
+  | Sticker | 5 | WebP (animé ou non) ou PNG ; doit avoir autant fait réagir qu'un texte |
+  | Vocal | 3 | Ogg/Opus (format de WhatsApp), 20 s et 300 Ko au plus |
+
+- **Tirage au sort pondéré** : chaque partie pioche une nouvelle sélection parmi tous les messages retenus ; plus un message a fait réagir, plus il a de chances de sortir. Même chose pour les photos, vidéos, stickers et vocaux proposés à chaque partie, tirés parmi tous ceux retenus.
 - **Mémoire des 5 dernières parties** par conversation, dans le navigateur de l'hôte (`localStorage`, rien n'est envoyé au serveur) : les messages déjà joués passent derrière les autres, et ne reviennent que quand il n'en reste plus de nouveaux.
-- **Part réservée aux médias** : les photos et vidéos marquent moins de points que les textes ; elles reçoivent une part des manches proportionnelle à leur place parmi les moments retenus (40 % au plus).
+- **Part réservée aux médias** : ils marquent moins de points que les textes ; ils reçoivent une part des manches proportionnelle à leur place parmi les moments retenus (40 % au plus).
 - Choix des manches équilibré entre auteurs, sans deux manches du même échange, ordre mélangé sans le même auteur deux fois de suite.
 
 ### Salons multijoueurs
 - Création d'un salon avec un **code à 5 caractères** et un **lien partageable** (`/r/CODE`).
 - Jusqu'à **16 joueurs**, prénoms dédoublonnés automatiquement, prénom mémorisé.
-- **Reconnexion** automatique après rechargement de la page.
-- Réglages de l'hôte : **nombre de manches** (3 à 30, 10 par défaut), **temps pour voter** (5 à 60 s, 10 s par défaut) et **photos** / **vidéos** activées ou non.
+- **Reconnexion** automatique après rechargement de la page ; message clair si la connexion tombe pendant une action.
+- Réglages de l'hôte : **nombre de manches** (3 à 30, 10 par défaut), **temps pour voter** (5 à 60 s, 10 s par défaut) et **photos** (avec les stickers) / **vidéos** / **vocaux** activés ou non, quand la conversation en contient.
 
 ### Déroulé d'une partie
-- Chaque manche affiche le message, la photo ou la vidéo, avec **jusqu'à 4 messages d'avant** pour le contexte (sans remonter au-delà de 30 min de silence). Pendant le vote, leurs noms sont masqués : « ??? » pour l'auteur à deviner, une lettre (A, B…) par autre personne, pour qu'on ne devine ni par l'enchaînement ni par élimination. Le nom de l'auteur à deviner est aussi caché dans le texte (« @Hugo », « hugo », « Chloe » pour Chloé, mention par numéro) : mot entier, sans tenir compte des majuscules ni des accents, jusqu'à la révélation.
+- La conversation s'affiche **aux couleurs de la messagerie d'origine** (WhatsApp, Instagram, Messenger).
+- Chaque manche affiche le message ou le média à deviner, avec **jusqu'à 4 messages d'avant** pour le contexte (sans remonter au-delà de 30 min de silence). Pendant le vote, leurs noms sont masqués : « ??? » pour l'auteur à deviner, une lettre (A, B…) par autre personne, pour qu'on ne devine ni par l'enchaînement ni par élimination. Le nom de l'auteur à deviner est aussi caché dans le texte (« @Hugo », « hugo », « Chloe » pour Chloé, mention par numéro) : mot entier, sans tenir compte des majuscules ni des accents, jusqu'à la révélation.
+- Les **médias des messages autour** s'affichent aussi (photos, stickers, vocaux, GIF et vidéos courtes), en version allégée et dans la limite de 20 photos, 20 stickers, 10 vocaux et 4 GIF ou vidéos par partie ; au-delà, un libellé « Photo », « Vocal »… les remplace.
 - **10 s** par défaut (réglable dans le salon) pour voter parmi les participants de la conversation. On peut **changer de vote** tant qu'il reste du temps : seul le dernier compte, bonus de rapidité compris. Le chrono va toujours au bout : les votes ne le raccourcissent pas, même quand tout le monde a voté.
 - **Révélation** : auteur, votes de chacun, vrais noms des messages d'avant, **jusqu'à 5 messages d'après** (dans les 10 min) avec les rires et réactions mis en avant (avec leur délai).
 - **Points** : 100 par bonne réponse + jusqu'à 50 de bonus de rapidité.
 - Classement en direct, écran de fin avec le vainqueur, bouton **Rejouer**.
-- L'hôte peut passer à la manche suivante sans attendre.
+- L'hôte peut passer à la manche suivante sans attendre (sinon, 12 s de révélation).
+
+### Interface
+- **7 langues** : français, anglais, allemand, espagnol, italien, portugais, russe. Langue du navigateur par défaut, choix mémorisé.
+- **6 thèmes**, dont 2 clairs, choix mémorisé.
+- Les **exports** lus et la **détection des rires** sont prévus pour le français et l'anglais, quelle que soit la langue de l'interface.
 
 ### Confidentialité et sécurité
 - La conversation est analysée **uniquement dans le navigateur de l'hôte**.
-- Seuls les messages et photos retenus pour la partie sont envoyés au serveur, **en mémoire uniquement**, effacés en fin de partie ou à la fermeture du salon. Rien n'est écrit sur disque.
-- Photos redimensionnées (1280 px max) et recompressées en JPEG, **sans métadonnées** (GPS, appareil…), servies sans cache.
-- Vidéos envoyées telles quelles (pas de recompression), une par une avant le lancement, après effacement de leurs métadonnées (boîtes `udta`, `meta` et XMP : position GPS, appareil…). Le serveur vérifie la signature MP4 et la taille, et les sert sans cache avec les requêtes Range (nécessaires à Safari).
+- Seuls les messages et médias retenus pour la partie, avec leur contexte et les noms des participants, sont envoyés au serveur, **en mémoire uniquement**, effacés en fin de partie ou à la fermeture du salon. Rien n'est écrit sur disque.
+- Photos redimensionnées (1280 px max) et recompressées en JPEG, **sans métadonnées** (GPS, appareil…), servies sans cache. Stickers débarrassés de leurs blocs EXIF et XMP. Vocaux envoyés tels quels : leur en-tête ne contient que le nom de l'encodeur.
+- Vidéos envoyées telles quelles (pas de recompression), une par une avant le lancement, après effacement de leurs métadonnées (boîtes `udta`, `meta` et XMP, données ajoutées en fin de fichier : position GPS, appareil…). Le serveur vérifie la signature MP4 et la taille, et les sert sans cache avec les requêtes Range (nécessaires à Safari).
 - Salon fermé si l'hôte part, après 10 min sans l'hôte ou 2 min sans joueur.
-- Pendant le vote, rien dans DevTools ne donne la réponse : l'auteur, les vrais noms du contexte, les réactions et les messages d'après n'arrivent qu'à la révélation, et les manches suivantes (textes, photos, vidéos) restent inaccessibles jusqu'à leur tour. Seul l'hôte, qui a importé la conversation, a tout dans son navigateur.
-- Limites de débit par adresse du client (lue dans `X-Forwarded-For` derrière le proxy de Render), validation de tout ce qu'envoie le client, connexions limitées à la même origine, en-têtes de sécurité HTTP (CSP sans ressource externe, HSTS, anti-iframe).
+- Pendant le vote, rien dans DevTools ne donne la réponse : l'auteur, les vrais noms du contexte, les réactions et les messages d'après n'arrivent qu'à la révélation, et les manches suivantes (textes et médias) restent inaccessibles jusqu'à leur tour. Seul l'hôte, qui a importé la conversation, a tout dans son navigateur.
+- Limites par adresse : 5 salons créés et 15 codes faux par minute ; au-delà, même un bon code est refusé, pour qu'on ne puisse pas deviner les codes en les essayant tous. Sur Render, l'adresse vient de `CF-Connecting-IP`, que le visiteur ne peut pas falsifier.
+- Une connexion n'occupe qu'une place dans un salon : pas de joueur fantôme qui empêcherait le salon de s'effacer.
+- 30 messages par connexion toutes les 5 s, 30 Mo et 500 pièces jointes au plus par message, validation de tout ce qu'envoie le client, connexions limitées à la même origine, en-têtes de sécurité HTTP (CSP sans ressource externe, HSTS, anti-iframe).
 
 ### Confidentialité & mentions légales
 - Page `/legal` (lien en bas de l'accueil), dans les 7 langues de l'interface : ce qui est traité et combien de temps, stockage local, règles d'utilisation, éditeur et hébergeur. Aucun cookie, donc pas de bandeau.
@@ -67,6 +88,9 @@ Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en ext
 ### Aperçu solo
 - `/?apercu` : classement des messages et photos retenus avec leur score, pour vérifier la sélection sans lancer de partie.
 
+### Pas encore branché
+- `src/lib/debates.js` repère les débats et guerres d'ego entre deux personnes. Testé, mais pas utilisé dans les parties.
+
 ## Démarrage
 
 ```powershell
@@ -77,19 +101,35 @@ npm install
 npm run dev
 ```
 
-Interface sur http://127.0.0.1:5180 (serveur sur le port 3010).
+Interface sur http://127.0.0.1:5180 (serveur sur le port 3010). Node 20.11 ou plus ; Render utilise Node 22.
 
 | Commande | Rôle |
 | --- | --- |
 | `npm run dev` | Serveur + interface en développement |
 | `npm run build` puis `npm start` | Production (le serveur sert l'interface) |
 | `npm test` | Tests (Vitest) |
-| `npm run samples` | Régénère les exports d'exemple dans `samples/` |
+| `npm run samples` | Régénère les exports d'exemple (inventés) dans `samples/` |
+| `npm run og` | Régénère les images des aperçus de lien (Chrome requis) |
+| `npm audit` | Cherche les failles connues des dépendances |
+| `node scripts/diagnose-media.js export.zip` | Explique pourquoi des photos ou vidéos manquent (local, rien n'est envoyé) |
 
-Variables d'environnement : `SITE_URL` (adresse publique, à renseigner seulement avec un nom de domaine à soi ; sinon Render la fournit), `PORT` (3010 par défaut), `HOST` (`127.0.0.1` par défaut, `0.0.0.0` chez un hébergeur), `MAX_MEDIA_MB` (200 par défaut, 52 au minimum) : mémoire maximale des photos et vidéos, tous salons confondus, en Mo. Au-delà, les nouveaux lancements reçoivent « Serveur saturé ». À régler selon la RAM de l'instance, environ (RAM − 150 Mo) × 0,6 : 200 à 250 pour 512 Mo, 500 à 600 pour 1 Go, 1100 à 1200 pour 2 Go. Une valeur invalide est signalée dans le journal et remplacée par 200. `TRUST_PROXY=1` : derrière un proxy autre que Render (détecté tout seul), lire l'adresse du client dans `X-Forwarded-For`.
+Variables d'environnement : `SITE_URL` (adresse publique, à renseigner seulement avec un nom de domaine à soi ; sinon Render la fournit), `PORT` (3010 par défaut), `HOST` (`127.0.0.1` par défaut, `0.0.0.0` chez un hébergeur), `MAX_MEDIA_MB` (200 par défaut, 52 au minimum) : mémoire maximale des photos et vidéos, tous salons confondus, en Mo. Au-delà, les nouveaux lancements reçoivent « Serveur saturé ». À régler selon la RAM de l'instance, environ (RAM − 150 Mo) × 0,6 : 200 à 250 pour 512 Mo, 500 à 600 pour 1 Go, 1100 à 1200 pour 2 Go. Une valeur invalide est signalée dans le journal et remplacée par 200. `TRUST_PROXY=1` : derrière un proxy autre que Render (détecté tout seul), lire l'adresse du client dans `X-Forwarded-For` (la dernière, ajoutée par ce proxy). `VITE_CONTACT` : adresse de contact des mentions légales, lue au build.
+
+## Organisation du code
+
+| Dossier | Contenu |
+| --- | --- |
+| `src/lib/` | Import, analyse, score et choix des manches, dans le navigateur |
+| `src/lib/parsers/` | Lecture des exports WhatsApp et Meta |
+| `src/screens/` | Écrans : accueil, tutoriels, salon, partie, aperçu, mentions légales |
+| `server/` | Serveur Express et Socket.IO : salons, médias en mémoire, pages et référencement |
+| `tests/` | Tests Vitest |
+| `samples/` | Exports d'exemple inventés, aucune vraie conversation |
+
+Le dépôt est public : `.gitignore` écarte `conversations/`, `apercu/`, les fichiers `.env` et tout export déposé ailleurs que dans `samples/`.
 
 ## Hébergement (Render)
 
-Le fichier `render.yaml` est un blueprint Render : sur Render, **New → Blueprint**, choisir le dépôt, et le service web est créé avec la bonne configuration (build `npm ci && npm run build`, démarrage `npm start`, `HOST=0.0.0.0`, Node 22, offre gratuite à Francfort). Aucun secret à renseigner.
+Le fichier `render.yaml` est un blueprint Render : sur Render, **New → Blueprint**, choisir le dépôt, et le service web est créé avec la bonne configuration (build `npm ci && npm run build`, démarrage `npm start`, `HOST=0.0.0.0`, Node 22, offre gratuite à Francfort). Aucun secret à renseigner ; `VITE_CONTACT` est facultatif. Un push sur `main` met le site à jour.
 
 En offre gratuite, l'instance s'endort après 15 min sans visite (premier chargement lent ensuite) et les salons, gardés en mémoire, disparaissent à chaque veille ou redéploiement.

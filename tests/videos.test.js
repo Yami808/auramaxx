@@ -32,6 +32,13 @@ describe('fichiers vidéo', () => {
     const broken = surf.slice(0, 300);
     expect(stripVideoMetadata(broken).length).toBe(300);
   });
+
+  it('efface ce qui traîne après une boîte abîmée (position GPS ajoutée en fin de fichier)', () => {
+    const trailer = new Uint8Array([...surf, 0xff, 0xff, 0xff, 0xff, ...Buffer.from('SEFH+48.8566+002.3522/')]);
+    const clean = stripVideoMetadata(trailer);
+    expect(has(clean, '+48.8566')).toBe(false);
+    expect(has(clean, 'mdat')).toBe(true);
+  });
 });
 
 describe('requêtes Range', () => {

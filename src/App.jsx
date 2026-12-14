@@ -16,7 +16,7 @@ const THEME_KEY = 'auramaxx_theme';
 const LANG_KEY = 'auramaxx_lang';
 
 // Codes d'erreur renvoyés par le serveur (traduits par les clés « err.* »).
-const ERRORS = ['noRoom', 'full', 'name', 'tooMany', 'invalid', 'busy', 'closed'];
+const ERRORS = ['noRoom', 'full', 'name', 'tooMany', 'invalid', 'busy', 'closed', 'lost'];
 const errorKey = (code, fallback) => `err.${ERRORS.includes(code) ? code : fallback}`;
 const readTheme = () => {
   const stored = localStorage.getItem(THEME_KEY);
@@ -105,8 +105,18 @@ export default function App() {
     return () => socket.disconnect();
   }, []);
 
+  // Si la connexion tombe avant la réponse, celle-ci n'arrivera jamais : on rend la main au lieu d'attendre.
   const emit = (event, payload = {}) =>
-    new Promise((resolve) => socketRef.current?.emit(event, payload, (res) => resolve(res ?? {})));
+    new Promise((resolve) => {
+      const socket = socketRef.current;
+      if (!socket) return resolve({ error: 'lost' });
+      const lost = () => resolve({ error: 'lost' });
+      socket.once('disconnect', lost);
+      socket.emit(event, payload, (res) => {
+        socket.off('disconnect', lost);
+        resolve(res ?? {});
+      });
+    });
 
   const seated = (res) => {
     if (res.error) return setError(errorKey(res.error, 'noRoom'));
