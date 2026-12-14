@@ -10,3 +10,15 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+# Vraies conversations, aperçus et notes : jamais dans git (dépôt public)
+conversations/
+apercu/
+/scripts/apercu*
+notes*.json
+# Exports déposés ailleurs par erreur ; seuls ceux de samples/ (inventés) sont gardés
+*.zip
+*.txt
+message_*.json
+*.opus
+*.mp4
+!/samples/**

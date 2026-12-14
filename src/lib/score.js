@@ -72,9 +72,12 @@ const inWindow = (distance, delay) =>
 const isStickerReply = (messages, i) =>
   !!messages[i].sticker && i > 0 && messages[i - 1].author !== messages[i].author && messages[i].timestamp - messages[i - 1].timestamp <= STICKER_REPLY_MS;
 
-export function attributeResponses(messages) {
+// `creditLaughing` : un vrai message qui contient un rire (« j'ai mis le chat au four mdrr ») peut recevoir les rires des autres,
+// au lieu d'être pris pour une simple réaction. Désactivé dans les parties tant que ce n'est pas validé (voir funny.js).
+export function attributeResponses(messages, { creditLaughing = false } = {}) {
   const replies = messages.map((_, i) => isStickerReply(messages, i));
   const strengths = messages.map((m, i) => (replies[i] ? { strength: STICKER_STRENGTH * HYPE_WEIGHT, laugh: false } : responseStrength(m.text)));
+  const content = messages.map((m, i) => creditLaughing && strengths[i].laugh && eligibility(m) === 'text');
   const received = new Map();
   for (let j = 0; j < messages.length; j++) {
     const { strength, laugh } = strengths[j];
@@ -87,7 +90,7 @@ export function attributeResponses(messages) {
       const m = messages[i];
       if (!inWindow(j - i, r.timestamp - m.timestamp)) break;
       // On ne réagit pas à ses propres messages, ni à une autre réaction (sauf un sticker-réponse, drôle à son tour).
-      if (m.author === r.author || (strengths[i].strength && !replies[i])) continue;
+      if (m.author === r.author || (strengths[i].strength && !replies[i] && !content[i])) continue;
       const base = TARGET_SHARES[rank];
       if (replies[i]) {
         targets.push({ i, share: base * STICKER_SHARE });
@@ -185,9 +188,9 @@ export function eligibility(message) {
 
 const round2 = (x) => Math.round(x * 100) / 100;
 
-export function scoreConversation(conv) {
+export function scoreConversation(conv, options = {}) {
   const { messages } = conv;
-  const received = attributeResponses(messages);
+  const received = attributeResponses(messages, options);
   const min = hypeMin(new Set(messages.map((m) => m.author)).size);
   return messages.map((message, i) => {
     const reacted = reactionScore(message);

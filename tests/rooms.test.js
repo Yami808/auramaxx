@@ -197,6 +197,60 @@ describe('salon', () => {
     expect(room.participants).toEqual([]);
   });
 
+  it('laisse changer de vote jusqu’à la révélation : seul le dernier compte', async () => {
+    const host = player();
+    const guest = player();
+    const { code } = await host.emit('room:create', { name: 'Alice' });
+    await guest.emit('room:join', { code, name: 'Zoé' });
+    await host.emit('game:start', GAME);
+    await guest.until((s) => s.phase === 'vote');
+    const room = handlers.rooms.get(code);
+    const guestVote = () => room.votes.get([...room.players.keys()][1]);
+
+    guest.socket.emit('game:vote', { choice: 'Alice' });
+    await guest.until((s) => s.round.myVote === 'Alice');
+    guest.socket.emit('game:vote', { choice: 'Bob' });
+    const changed = await guest.until((s) => s.round.myVote === 'Bob');
+    expect(changed.phase).toBe('vote');
+    expect(changed.reveal).toBeNull(); // rien ne dit si la réponse est bonne
+
+    // Revoter pareil ne change rien (le bonus est gardé) ; un choix inconnu est ignoré.
+    const before = guestVote();
+    guest.socket.emit('game:vote', { choice: 'Bob' });
+    guest.socket.emit('game:vote', { choice: 'Inconnu' });
+
+    // L'hôte avait bon, puis change pour une mauvaise réponse : il perd ses points.
+    host.socket.emit('game:vote', { choice: 'Bob' });
+    host.socket.emit('game:vote', { choice: 'Chloé' });
+    const reveal = await host.until((s) => s.phase === 'reveal');
+    expect(guestVote()).toBe(before);
+    const scores = Object.fromEntries(reveal.players.map((p) => [p.name, p.score]));
+    expect(scores.Alice).toBe(0);
+    expect(scores['Zoé']).toBe(before.points);
+    expect(before.points).toBeGreaterThan(100);
+
+    // Après la révélation, plus de changement.
+    host.socket.emit('game:vote', { choice: 'Bob' });
+    await host.emit('game:video', {}); // aller-retour : le vote ci-dessus a été traité
+    expect(room.votes.get(room.hostId).choice).toBe('Chloé');
+  });
+
+  it('raccourcit le chrono quand tout le monde a voté, et le rend si un joueur arrive', async () => {
+    const host = player();
+    const guest = player();
+    const { code } = await host.emit('room:create', { name: 'Alice' });
+    await host.emit('game:start', GAME);
+    const room = handlers.rooms.get(code);
+    const end = room.startedAt + 2000;
+    expect(room.deadline).toBe(end);
+    host.socket.emit('game:vote', { choice: 'Bob' });
+    await host.until((s) => s.round.myVote === 'Bob');
+    expect(room.deadline).toBeLessThan(end);
+    await guest.emit('room:join', { code, name: 'Zoé' });
+    expect(room.phase).toBe('vote');
+    expect(room.deadline).toBe(end);
+  });
+
   it('sert la photo de la manche en cours, et plus rien après la partie', async () => {
     const host = player();
     const { code } = await host.emit('room:create', { name: 'Alice' });

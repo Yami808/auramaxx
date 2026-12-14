@@ -38,7 +38,7 @@ Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en ext
 
 ### Déroulé d'une partie
 - Chaque manche affiche le message, la photo ou la vidéo, avec **jusqu'à 4 messages d'avant** pour le contexte (sans remonter au-delà de 30 min de silence). Pendant le vote, leurs noms sont masqués : « ??? » pour l'auteur à deviner, une lettre (A, B…) par autre personne, pour qu'on ne devine ni par l'enchaînement ni par élimination. Le nom de l'auteur à deviner est aussi caché dans le texte (« @Hugo », « hugo », « Chloe » pour Chloé, mention par numéro) : mot entier, sans tenir compte des majuscules ni des accents, jusqu'à la révélation.
-- **20 s** pour voter parmi les participants de la conversation ; passage direct à la révélation si tout le monde a voté.
+- **20 s** pour voter parmi les participants de la conversation. On peut **changer de vote** tant qu'il reste du temps : seul le dernier compte, bonus de rapidité compris. Quand tout le monde a voté, le chrono passe à 3 s (relancées si quelqu'un change d'avis) avant la révélation.
 - **Révélation** : auteur, votes de chacun, vrais noms des messages d'avant, **jusqu'à 5 messages d'après** (dans les 10 min) avec les rires et réactions mis en avant (avec leur délai).
 - **Points** : 100 par bonne réponse + jusqu'à 50 de bonus de rapidité.
 - Classement en direct, écran de fin avec le vainqueur, bouton **Rejouer**.

@@ -195,7 +195,8 @@ export default function Game({ room, me, actions }) {
               key={c}
               type="button"
               className={['choice', state].filter(Boolean).join(' ')}
-              disabled={!!myVote || !!reveal}
+              aria-pressed={myVote === c}
+              disabled={!!reveal}
               onClick={() => actions.vote(c)}
             >
               <span className="grow">{c}</span>
