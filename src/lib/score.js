@@ -37,6 +37,10 @@ const STICKER_SHARE = 0.5;
 // il lui faut un vrai engouement, comme un texte.
 const isMediaMessage = (m) => !!(m.photo || m.video || m.audio || m.reel);
 
+// Snapchat n'exporte que les messages enregistrés dans le chat (conv.saved) : s'ils l'ont été, c'est qu'ils valaient le coup.
+// Ils sont donc tous retenus, sans contexte (leurs voisins peuvent dater d'un autre mois) ; un rire enregistré juste après compte en plus.
+const SAVED_SCORE = 2;
+
 // Contexte affiché autour d'une manche.
 export const CONTEXT = { before: 4, after: 5, gapMinutes: 30, afterMinutes: 10, chars: 300 };
 
@@ -209,19 +213,21 @@ export function scoreConversation(conv, options = {}) {
     const reacted = reactionScore(message);
     const laughed = responseScore(received.get(i));
     const kind = eligibility(message);
+    const score = reacted.score + laughed.score + (conv.saved && kind ? SAVED_SCORE : 0);
     const threshold = isMediaMessage(message) ? Math.min(min, HYPE_MIN_MEDIA) : min;
     return {
       message,
-      before: contextBefore(messages, i),
-      after: contextAfter(messages, i),
+      before: conv.saved ? [] : contextBefore(messages, i),
+      after: conv.saved ? [] : contextAfter(messages, i),
+      alone: !!conv.saved, // sans lien avec ses voisins
       index: i,
       kind,
       reactions: reacted.reactions,
       laughs: laughed.laughs,
       reactionScore: round2(reacted.score),
       laughScore: round2(laughed.score),
-      score: round2(reacted.score + laughed.score),
-      hyped: reacted.score + laughed.score >= threshold, // a vraiment fait réagir
+      score: round2(score),
+      hyped: conv.saved ? !!kind : score >= threshold, // a vraiment fait réagir
     };
   });
 }
@@ -258,7 +264,7 @@ export function pickRounds(scored, { rounds = 10, photos = true, videos = true, 
   const picked = [];
   const perAuthor = new Map();
   // Pas deux manches du même échange ; une photo (ou vidéo) et le texte qui la commente peuvent cohabiter.
-  const tooClose = (s) => picked.some((p) => p.kind === s.kind && Math.abs(p.index - s.index) <= 2);
+  const tooClose = (s) => !s.alone && picked.some((p) => p.kind === s.kind && Math.abs(p.index - s.index) <= 2);
   const tier = (s) => (s.hyped ? (recent.has(messageKey(s.message)) ? 1 : 2) : 0);
 
   const take = (limit, accept) => {

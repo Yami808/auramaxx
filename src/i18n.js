@@ -11,7 +11,7 @@ export const LANGS = [
 ];
 
 // Les clés « stats.* » donnent les formes du nom selon le nombre : « un|plusieurs », ou « 1|2 à 4|5 et plus » en russe (voir formatCount).
-// Les libellés « wa.* », « meta.* » et « tg.* » reprennent les menus de WhatsApp, d'Instagram / Messenger et de Telegram dans chaque langue.
+// Les libellés « wa.* », « meta.* », « tg.* » et « sc.* » reprennent les menus de WhatsApp, d'Instagram / Messenger, de Telegram et de Snapchat dans chaque langue.
 const fr = {
   'media.photo': 'Photo',
   'media.video': 'Vidéo',
@@ -141,6 +141,22 @@ const fr = {
   'guide.telegramDesktop': 'Seul Telegram Desktop sait exporter : pas l’app du téléphone, ni Telegram Web, ni l’app « Telegram » du Mac App Store.',
   'guide.telegramWait': 'Par sécurité, Telegram peut te faire attendre avant l’export : refais alors la demande à la date indiquée, sur le même ordinateur.',
   'guide.importTelegram': 'Importer le dossier ChatExport',
+  'sc.myData': 'Mes données',
+  'sc.json': 'Exporter des fichiers JSON',
+  'sc.user': 'Données utilisateur',
+  'sc.history': 'Historique des Chats',
+  'sc.media': 'Exporter les médias de chat',
+  'sc.next': 'Suivant',
+  'sc.submit': 'Envoyer',
+  'sc.exports': 'Voir les exports',
+  'sc.download': 'Télécharger',
+  'sc.email': 'E-mail de Snapchat',
+  'guide.pickSnapchat': 'Active « {json} », « {user} », « {history} » et « {media} », puis « {next} ».',
+  'guide.snapchatDates': 'Garde toutes les dates, vérifie ton e-mail, puis « {submit} ».',
+  'guide.snapchatSaved': 'Seuls les messages enregistrés dans le chat sont exportés : ils sont montrés seuls, sans la conversation autour.',
+  'guide.snapchatNames': '« {user} » sert à afficher les noms de tes amis au lieu de leurs pseudos.',
+  'guide.snapchatWait': 'Snapchat prépare l’export en 7 jours en général. S’il y a plusieurs .zip, importe-les tous ensemble.',
+  'guide.importSnapchat': 'Importer le .zip Snapchat',
 };
 
 const en = {
@@ -272,6 +288,22 @@ const en = {
   'guide.telegramDesktop': 'Only Telegram Desktop can export: not the phone app, Telegram Web or the “Telegram” app from the Mac App Store.',
   'guide.telegramWait': 'For security, Telegram may make you wait before exporting: if so, ask again on the date shown, on the same computer.',
   'guide.importTelegram': 'Import the ChatExport folder',
+  'sc.myData': 'My Data',
+  'sc.json': 'Export JSON Files',
+  'sc.user': 'User Information',
+  'sc.history': 'Chat History',
+  'sc.media': 'Export Chat Media',
+  'sc.next': 'Next',
+  'sc.submit': 'Submit',
+  'sc.exports': 'See exports',
+  'sc.download': 'Download',
+  'sc.email': 'Email from Snapchat',
+  'guide.pickSnapchat': 'Turn on “{json}”, “{user}”, “{history}” and “{media}”, then “{next}”.',
+  'guide.snapchatDates': 'Keep all dates, check your email address, then “{submit}”.',
+  'guide.snapchatSaved': 'Only messages saved in chat are exported: they are shown on their own, without the conversation around them.',
+  'guide.snapchatNames': '“{user}” is used to show your friends’ names instead of their usernames.',
+  'guide.snapchatWait': 'Snapchat usually prepares the export within 7 days. If there are several .zip files, import them all together.',
+  'guide.importSnapchat': 'Import the Snapchat .zip',
 };
 
 const de = {
@@ -403,6 +435,22 @@ const de = {
   'guide.telegramDesktop': 'Nur Telegram Desktop kann exportieren: nicht die Handy-App, nicht Telegram Web und nicht die App „Telegram“ aus dem Mac App Store.',
   'guide.telegramWait': 'Aus Sicherheitsgründen kann Telegram dich vor dem Export warten lassen: Stelle die Anfrage dann am angegebenen Datum am selben Computer erneut.',
   'guide.importTelegram': 'Ordner ChatExport importieren',
+  'sc.myData': 'Meine Daten',
+  'sc.json': 'JSON-Dateien exportieren',
+  'sc.user': 'Nutzerinformationen',
+  'sc.history': 'Chatverlauf',
+  'sc.media': 'Chat-Medien exportieren',
+  'sc.next': 'Weiter',
+  'sc.submit': 'Senden',
+  'sc.exports': 'Exporte anzeigen',
+  'sc.download': 'Download',
+  'sc.email': 'E-Mail von Snapchat',
+  'guide.pickSnapchat': 'Aktiviere „{json}“, „{user}“, „{history}“ und „{media}“, dann „{next}“.',
+  'guide.snapchatDates': 'Behalte den gesamten Zeitraum bei, prüfe deine E-Mail-Adresse, dann „{submit}“.',
+  'guide.snapchatSaved': 'Nur im Chat gespeicherte Nachrichten werden exportiert: Sie erscheinen einzeln, ohne das Gespräch drumherum.',
+  'guide.snapchatNames': '„{user}“ dient dazu, die Namen deiner Freunde statt ihrer Nutzernamen anzuzeigen.',
+  'guide.snapchatWait': 'Snapchat braucht für den Export meist bis zu 7 Tage. Bei mehreren .zip-Dateien importiere alle zusammen.',
+  'guide.importSnapchat': 'Snapchat-.zip importieren',
 };
 
 const es = {
@@ -534,6 +582,22 @@ const es = {
   'guide.telegramDesktop': 'Solo Telegram Desktop puede exportar: ni la app del móvil, ni Telegram Web, ni la app «Telegram» del Mac App Store.',
   'guide.telegramWait': 'Por seguridad, Telegram puede hacerte esperar antes de exportar: repite entonces la solicitud en la fecha indicada, en el mismo ordenador.',
   'guide.importTelegram': 'Importar la carpeta ChatExport',
+  'sc.myData': 'Mi información',
+  'sc.json': 'Exportar archivos JSON',
+  'sc.user': 'Información del usuario',
+  'sc.history': 'Historial de chats',
+  'sc.media': 'Exportar contenido multimedia del chat',
+  'sc.next': 'Siguiente',
+  'sc.submit': 'Enviar',
+  'sc.exports': 'Ver exportaciones',
+  'sc.download': 'Descargar',
+  'sc.email': 'Correo de Snapchat',
+  'guide.pickSnapchat': 'Activa «{json}», «{user}», «{history}» y «{media}», y luego «{next}».',
+  'guide.snapchatDates': 'Deja todas las fechas, comprueba tu correo y pulsa «{submit}».',
+  'guide.snapchatSaved': 'Solo se exportan los mensajes guardados en el chat: se muestran solos, sin la conversación alrededor.',
+  'guide.snapchatNames': '«{user}» sirve para mostrar los nombres de tus amigos en lugar de sus nombres de usuario.',
+  'guide.snapchatWait': 'Snapchat suele preparar la exportación en 7 días. Si hay varios .zip, impórtalos todos juntos.',
+  'guide.importSnapchat': 'Importar el .zip de Snapchat',
 };
 
 const it = {
@@ -665,6 +729,22 @@ const it = {
   'guide.telegramDesktop': 'Solo Telegram Desktop può esportare: non l’app del telefono, né Telegram Web, né l’app «Telegram» del Mac App Store.',
   'guide.telegramWait': 'Per sicurezza, Telegram può farti aspettare prima dell’esportazione: in quel caso ripeti la richiesta alla data indicata, sullo stesso computer.',
   'guide.importTelegram': 'Importa la cartella ChatExport',
+  'sc.myData': 'I miei dati',
+  'sc.json': 'Esporta i file JSON',
+  'sc.user': 'Informazioni sull’utente',
+  'sc.history': 'Cronologia delle chat',
+  'sc.media': 'Esporta contenuti multimediali in chat',
+  'sc.next': 'Avanti',
+  'sc.submit': 'Invia',
+  'sc.exports': 'Vedi esportazioni',
+  'sc.download': 'Scarica',
+  'sc.email': 'Email di Snapchat',
+  'guide.pickSnapchat': 'Attiva «{json}», «{user}», «{history}» e «{media}», poi «{next}».',
+  'guide.snapchatDates': 'Lascia tutte le date, controlla la tua email, poi «{submit}».',
+  'guide.snapchatSaved': 'Vengono esportati solo i messaggi salvati in chat: sono mostrati da soli, senza la conversazione intorno.',
+  'guide.snapchatNames': '«{user}» serve a mostrare i nomi dei tuoi amici al posto dei loro nomi utente.',
+  'guide.snapchatWait': 'Di solito Snapchat prepara l’esportazione entro 7 giorni. Se ci sono più .zip, importali tutti insieme.',
+  'guide.importSnapchat': 'Importa lo .zip di Snapchat',
 };
 
 const pt = {
@@ -796,6 +876,22 @@ const pt = {
   'guide.telegramDesktop': 'Só o Telegram Desktop exporta: nem o app do celular, nem o Telegram Web, nem o app “Telegram” da Mac App Store.',
   'guide.telegramWait': 'Por segurança, o Telegram pode fazer você esperar antes de exportar: nesse caso, repita o pedido na data indicada, no mesmo computador.',
   'guide.importTelegram': 'Importar a pasta ChatExport',
+  'sc.myData': 'Meus dados',
+  'sc.json': 'Exportar arquivos JSON',
+  'sc.user': 'Informações do usuário',
+  'sc.history': 'Histórico de Chats',
+  'sc.media': 'Exportar mídia do Chat',
+  'sc.next': 'Avançar',
+  'sc.submit': 'Enviar',
+  'sc.exports': 'Ver exportações',
+  'sc.download': 'Baixar',
+  'sc.email': 'E-mail do Snapchat',
+  'guide.pickSnapchat': 'Ative “{json}”, “{user}”, “{history}” e “{media}”, depois “{next}”.',
+  'guide.snapchatDates': 'Mantenha todas as datas, confira seu e-mail e toque em “{submit}”.',
+  'guide.snapchatSaved': 'Só as mensagens salvas no chat são exportadas: elas aparecem sozinhas, sem a conversa em volta.',
+  'guide.snapchatNames': '“{user}” serve para mostrar os nomes dos seus amigos em vez dos nomes de usuário.',
+  'guide.snapchatWait': 'O Snapchat costuma preparar a exportação em até 7 dias. Se houver vários .zip, importe todos juntos.',
+  'guide.importSnapchat': 'Importar o .zip do Snapchat',
 };
 
 const ru = {
@@ -927,6 +1023,22 @@ const ru = {
   'guide.telegramDesktop': 'Экспорт есть только в Telegram Desktop: его нет в приложении на телефоне, в Telegram Web и в приложении «Telegram» из Mac App Store.',
   'guide.telegramWait': 'В целях безопасности Telegram может попросить подождать: тогда повторите запрос в указанную дату на том же компьютере.',
   'guide.importTelegram': 'Импортировать папку ChatExport',
+  'sc.myData': 'Мои данные',
+  'sc.json': 'Экспортировать файлы JSON',
+  'sc.user': 'Пользовательская информация',
+  'sc.history': 'История сообщений',
+  'sc.media': 'Экспортировать медиаконтент из чата',
+  'sc.next': 'Далее',
+  'sc.submit': 'Отправить',
+  'sc.exports': 'Посмотреть экспортированные данные',
+  'sc.download': 'Скачать',
+  'sc.email': 'Письмо от Snapchat',
+  'guide.pickSnapchat': 'Включите «{json}», «{user}», «{history}» и «{media}», затем «{next}».',
+  'guide.snapchatDates': 'Оставьте все даты, проверьте адрес почты и нажмите «{submit}».',
+  'guide.snapchatSaved': 'Экспортируются только сообщения, сохранённые в чате: они показываются отдельно, без переписки вокруг.',
+  'guide.snapchatNames': '«{user}» нужна, чтобы показывать имена друзей вместо их имён пользователей.',
+  'guide.snapchatWait': 'Обычно Snapchat готовит экспорт до 7 дней. Если файлов .zip несколько, импортируйте их все вместе.',
+  'guide.importSnapchat': 'Импортировать .zip из Snapchat',
 };
 
 export const DICTS = { fr, en, de, es, it, pt, ru };

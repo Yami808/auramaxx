@@ -2,7 +2,7 @@
 // Dossier ChatExport_AAAA-MM-JJ : result.json, photos/, video_files/, voice_messages/, round_video_messages/, stickers/, animations/, files/.
 // L'export de tout le compte (DataExport_…) a le même result.json, avec les conversations dans chats.list et left_chats.list.
 // Format vérifié dans le code de Telegram Desktop (export_output_json.cpp, décembre 2026).
-import { attachFile, basename, extension, kindOf, sortAndNumber } from './common.js';
+import { attachFile, basename, extension, kindOf, namer, sortAndNumber } from './common.js';
 
 // Conversations entre personnes : les seules proposées quand l'export contient tout le compte (ni bots, ni canaux).
 const PEOPLE = new Set(['personal_chat', 'private_group', 'private_supergroup', 'public_supergroup']);
@@ -22,24 +22,6 @@ export function telegramChats(json) {
 
 // Texte simple, ou liste de morceaux : chaînes et objets { type, text } (gras, lien, mention…).
 const plainText = (text) => (Array.isArray(text) ? text.map((p) => (typeof p === 'string' ? p : (p?.text ?? ''))).join('') : (text ?? '')).trim();
-
-// Deux personnes peuvent avoir le même nom affiché : la deuxième devient « Hugo (2) ».
-function namer() {
-  const byId = new Map();
-  const used = new Set();
-  return (name, id) => {
-    const clean = name?.trim();
-    if (!clean) return null; // compte supprimé
-    const key = id ?? clean;
-    if (!byId.has(key)) {
-      let label = clean;
-      for (let n = 2; used.has(label); n++) label = `${clean} (${n})`;
-      used.add(label);
-      byId.set(key, label);
-    }
-    return byId.get(key);
-  };
-}
 
 // Telegram ne nomme que les dernières personnes qui ont réagi ; les autres comptent quand même, sans nom (« ? »).
 function readReactions(list, nameOf) {

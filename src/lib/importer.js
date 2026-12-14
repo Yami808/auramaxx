@@ -3,6 +3,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { participantsOf } from './parsers/common.js';
 import { isMetaJson, parseMeta } from './parsers/meta.js';
+import { isSnapchatJson, parseSnapchat, snapchatMedia, snapchatNames } from './parsers/snapchat.js';
 import { isTelegramJson, parseTelegram, telegramChats } from './parsers/telegram.js';
 import { parseWhatsApp, whatsAppScore } from './parsers/whatsapp.js';
 
@@ -19,6 +20,12 @@ const THREAD_HTML = /(?:^|\/)messages\/[a-z_0-9]+\/[^/]+\/message_\d+\.html$/;
 // Telegram Desktop : …/ChatExport_2026-12-14/result.json, ou messages.html, messages2.html… au format HTML
 const TELEGRAM_JSON = /(?:^|\/)result\.json$/;
 const TELEGRAM_HTML = /(?:^|\/)messages\d*\.html$/;
+// Snapchat : mydata~…/json/chat_history.json, ou html/chat_history… si « Exporter des fichiers JSON » n'a pas été coché.
+// Les noms des amis sont dans friends.json, celui du propriétaire dans account.json.
+const SNAPCHAT_JSON = /(?:^|\/)chat_history\.json$/;
+const SNAPCHAT_FRIENDS = /(?:^|\/)friends\.json$/;
+const SNAPCHAT_ACCOUNT = /(?:^|\/)account\.json$/;
+const SNAPCHAT_HTML = /(?:^|\/)html\/chat_history/;
 const FACEBOOK_ONLY = /(?:^|\/)(?:your_facebook_activity|messages\/(?:archived_threads|e2ee_cutover|filtered_threads))\//;
 const isZip = (data) => data[0] === 0x50 && data[1] === 0x4b;
 
@@ -108,12 +115,36 @@ function telegramConversations(entries, files, readFile) {
   });
 }
 
-// Conversations Meta ou Telegram trouvées dans des fichiers JSON (null : aucune).
+// Une entrée par conversation de chat_history.json. Un export en plusieurs parties peut le répéter : la première compte.
+function snapchatConversations(entries, all, files, readFile) {
+  const json = (pattern) => all.find((x) => pattern.test(x.path))?.json;
+  const options = { names: snapchatNames(json(SNAPCHAT_FRIENDS), json(SNAPCHAT_ACCOUNT)), media: snapchatMedia(files) };
+  const lists = new Map();
+  for (const { json } of entries) for (const [key, list] of Object.entries(json)) if (Array.isArray(list) && !lists.has(key)) lists.set(key, list);
+  return [...lists]
+    .map(([key, list]) => {
+      const conv = parseSnapchat(key, list, options);
+      return { key, platform: 'snapchat', title: conv.title, size: conv.messages.length, load: () => finish(conv, readFile) };
+    })
+    .filter((c) => c.size);
+}
+
+// Conversations Meta, Snapchat ou Telegram trouvées dans des fichiers JSON (null : aucune).
 function jsonConversations(entries, files, readFile) {
   const meta = entries.filter((x) => isMetaJson(x.json));
   if (meta.length) return metaConversations(meta, files, readFile);
+  const snapchat = entries.filter((x) => isSnapchatJson(x.json));
+  if (snapchat.length) {
+    const list = snapchatConversations(snapchat, entries, files, readFile);
+    if (!list.length) throw new ImportError('empty');
+    return list;
+  }
   const telegram = entries.filter((x) => isTelegramJson(x.json));
-  if (!telegram.length) return null;
+  if (!telegram.length) {
+    // Export Snapchat sans aucun message enregistré.
+    if (entries.some((x) => x.json && SNAPCHAT_JSON.test(x.path))) throw new ImportError('empty');
+    return null;
+  }
   const list = telegramConversations(telegram, files, readFile);
   if (!list.length) throw new ImportError('empty');
   return list;
@@ -124,7 +155,7 @@ function jsonConversations(entries, files, readFile) {
 function openZips(zips) {
   const content = {};
   const where = new Map(); // chemin -> données du zip qui le contient
-  const wanted = (p) => /\.txt$/i.test(p) || THREAD_JSON.test(p) || TELEGRAM_JSON.test(p);
+  const wanted = (p) => /\.txt$/i.test(p) || [THREAD_JSON, TELEGRAM_JSON, SNAPCHAT_JSON, SNAPCHAT_FRIENDS, SNAPCHAT_ACCOUNT].some((r) => r.test(p));
   for (const { data } of zips) {
     const part = unzipSync(data, {
       filter: (f) => {
@@ -146,7 +177,7 @@ function openZips(zips) {
     .map((path) => ({ path, json: parseJson(content[path]) }));
   const found = jsonConversations(jsonEntries, files, readFile);
   if (found) return found;
-  if (files.some((p) => THREAD_HTML.test(p))) throw new ImportError('html');
+  if (files.some((p) => THREAD_HTML.test(p) || SNAPCHAT_HTML.test(p))) throw new ImportError('html');
 
   // WhatsApp : le .txt qui ressemble le plus à une conversation.
   const best = Object.keys(content)

@@ -14,6 +14,10 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
   - Photos, vidéos, messages vidéo ronds, GIF, vocaux et stickers sont repris. Les stickers animés (`.tgs`, `.webm`) sont montrés par leur aperçu fixe.
   - Réactions : Telegram ne nomme que les dernières personnes ; les autres comptent sans nom.
   - Deux personnes du même nom sont distinguées (« Hugo », « Hugo (2) ») ; les messages des comptes supprimés sont ignorés.
+- **Snapchat** : export « Mes données » au format JSON (un ou plusieurs `.zip`, dossier, ou `chat_history.json` seul).
+  - Snapchat n'exporte que les **messages enregistrés dans le chat**. Chacun d'au moins 4 mots, et chaque photo ou vidéo, peut donc servir de manche, sans avoir à faire réagir, et s'affiche seul, sans messages d'avant ni d'après. Un rire enregistré juste après augmente ses chances.
+  - Les noms des amis remplacent les pseudos si « Données utilisateur » est coché (`friends.json`, `account.json`).
+  - Non repris : stickers, notes vocales, réactions (absentes de l'export) et textes posés sur les snaps.
 - Dans un dossier, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire.
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.
 - Choix de la conversation quand l'export en contient plusieurs : triées par nombre de messages, avec une **barre de recherche**.
@@ -22,7 +26,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 - Message d'erreur clair si l'export est au format HTML ou non reconnu.
 
 ### Guides d'export intégrés
-- Tutoriel pas à pas par application : WhatsApp (iPhone / Mac, Android, PC), Instagram et Messenger (téléphone, PC), Telegram (Telegram Desktop, seule app à proposer l'export). L'appareil est détecté automatiquement.
+- Tutoriel pas à pas par application : WhatsApp (iPhone / Mac, Android, PC), Instagram et Messenger (téléphone, PC), Telegram (Telegram Desktop, seule app à proposer l'export), Snapchat (accounts.snapchat.com). L'appareil est détecté automatiquement.
 - Sur PC (Windows ou WhatsApp Web), WhatsApp exporte sans les médias : le tutoriel le signale.
 
 ### Sélection des meilleurs moments
@@ -56,7 +60,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 - Réglages de l'hôte : **nombre de manches** (3 à 30, 10 par défaut), **temps pour voter** (5 à 60 s, 10 s par défaut) et **photos** (avec les stickers) / **vidéos** / **vocaux** activés ou non, quand la conversation en contient.
 
 ### Déroulé d'une partie
-- La conversation s'affiche **aux couleurs de la messagerie d'origine** (WhatsApp, Instagram, Messenger, Telegram).
+- La conversation s'affiche **aux couleurs de la messagerie d'origine** (WhatsApp, Instagram, Messenger, Telegram, Snapchat).
 - Chaque manche affiche le message ou le média à deviner, avec **jusqu'à 4 messages d'avant** pour le contexte (sans remonter au-delà de 30 min de silence). Pendant le vote, leurs noms sont masqués : « ??? » pour l'auteur à deviner, une lettre (A, B…) par autre personne, pour qu'on ne devine ni par l'enchaînement ni par élimination. Le nom de l'auteur à deviner est aussi caché dans le texte (« @Hugo », « hugo », « Chloe » pour Chloé, mention par numéro) : mot entier, sans tenir compte des majuscules ni des accents, jusqu'à la révélation.
 - Les **médias des messages autour** s'affichent aussi (photos, stickers, vocaux, GIF et vidéos courtes), en version allégée et dans la limite de 20 photos, 20 stickers, 10 vocaux et 4 GIF ou vidéos par partie ; au-delà, un libellé « Photo », « Vocal »… les remplace.
 - Les **réels Instagram partagés** (Instagram et Messenger) s'affichent en carte : créateur, légende et lien, car l'export ne contient pas la vidéo. Le lecteur d'Instagram est chargé d'office pour le réel à deviner, et au clic sur **« Lire le réel »** pour ceux des messages autour ; cela ne marche que pour les réels publics encore en ligne. Instagram interdit la lecture automatique : chaque joueur appuie sur la flèche. 5 manches réel au plus par partie, réglées par l'option vidéos.
@@ -128,7 +132,7 @@ Variables d'environnement : `SITE_URL` (adresse publique, à renseigner seulemen
 | Dossier | Contenu |
 | --- | --- |
 | `src/lib/` | Import, analyse, score et choix des manches, dans le navigateur |
-| `src/lib/parsers/` | Lecture des exports WhatsApp, Meta et Telegram |
+| `src/lib/parsers/` | Lecture des exports WhatsApp, Meta, Telegram et Snapchat |
 | `src/screens/` | Écrans : accueil, tutoriels, salon, partie, aperçu, mentions légales |
 | `server/` | Serveur Express et Socket.IO : salons, médias en mémoire, pages et référencement |
 | `tests/` | Tests Vitest |

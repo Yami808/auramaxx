@@ -435,4 +435,58 @@ const telegramFiles = {
 fs.writeFileSync(path.join(OUT, 'telegram-export.zip'), zipSync(telegramFiles));
 fs.writeFileSync(path.join(OUT, 'telegram-export-html.zip'), zipSync({ [`${TG}/messages.html`]: strToU8('<html><body>Escape Game</body></html>') }));
 
+// --- Snapchat : « Mes données » avec JSON, données utilisateur, historique des Chats et médias de chat (en deux .zip) --------
+const SC_T0 = Date.UTC(2026, 10, 3, 18, 0, 0);
+const SC_GROUP = '5f1c2d3e-4a5b-5c6d-8e9f-0a1b2c3d4e5f';
+const scMsg = (From, day, Content, { title = null, type = 'TEXT', ids = '', saved = true, sec = 0 } = {}) => {
+  const at = SC_T0 + day * 86_400_000 + sec * 1000;
+  return {
+    From, 'Media Type': type, Created: `${new Date(at).toISOString().slice(0, 19).replace('T', ' ')} UTC`, Content,
+    'Conversation Title': title, IsSender: From === 'lou.mrtn', 'Created(microseconds)': at, IsSaved: saved, 'Media IDs': ids,
+  };
+};
+const SC_TITLE = { title: 'Les Rescapés du Ski ⛷️' };
+const snapchatJson = {
+  [SC_GROUP]: [
+    scMsg('sachalebo', 0, 'J’ai dévalé la piste noire sur le dos, le moniteur m’a applaudi', SC_TITLE),
+    scMsg('ines_vdl', 0, 'mdrrrr', { ...SC_TITLE, sec: 12 }),
+    scMsg('lou.mrtn', 3, 'Qui a mis la raclette dans le sèche-chaussures', SC_TITLE),
+    scMsg('tomtomski', 3, 'C’était pour gagner du temps, vous me remercierez', { ...SC_TITLE, sec: 40 }),
+    scMsg('ines_vdl', 9, '', { ...SC_TITLE, type: 'MEDIA', ids: 'b~EiQSFWx1c2thZ2U | b~EiQSFWx1c2thZ2Y' }),
+    scMsg('tomtomski', 15, '', { ...SC_TITLE, type: 'MEDIA', ids: 'b~EiQSFXZpZGVvMQ' }),
+    scMsg('sachalebo', 15, '', { ...SC_TITLE, type: 'STATUSCONVERSATIONCAPTURESCREENSHOT' }),
+    scMsg('ines_vdl', 21, 'Le télésiège s’est arrêté et Tom a commencé à faire son testament', SC_TITLE),
+    scMsg('sachalebo', 28, 'je reviens dans deux minutes attendez moi', { ...SC_TITLE, saved: false }),
+    scMsg('lou.mrtn', 30, 'On est interdits de fondue dans trois restaurants différents', SC_TITLE),
+  ].reverse(),
+  ines_vdl: [
+    scMsg('ines_vdl', 5, 'J’ai dit je t’aime au livreur en raccrochant'),
+    scMsg('lou.mrtn', 6, 'Le prof a lu mon message à toute la classe, avec l’accent'),
+    scMsg('ines_vdl', 12, 'Mon chat a appelé les pompiers, longue histoire'),
+  ].reverse(),
+  tomtomski: [scMsg('tomtomski', 2, '', { type: 'MEDIA', ids: 'b~introuvable' })],
+};
+const scFriend = (Username, name) => ({ Username, 'Display Name': name, 'Creation Timestamp': '2024-01-01 00:00:00 UTC', Source: 'Added by Username' });
+fs.writeFileSync(
+  path.join(OUT, 'snapchat-export-1.zip'),
+  zipSync({
+    'index.html': strToU8('<html><body>My Data</body></html>'),
+    'html/chat_history.html': strToU8('<html><body>Chat History</body></html>'),
+    'json/chat_history.json': strToU8(JSON.stringify(snapchatJson, null, 1)),
+    'json/snap_history.json': strToU8(JSON.stringify({ ines_vdl: [{ From: 'ines_vdl', 'Media Type': 'IMAGE', Created: '2026-11-03 18:00:00 UTC', 'Conversation Title': null, IsSender: false, 'Created(microseconds)': SC_T0 }] })),
+    'json/friends.json': strToU8(JSON.stringify({ Friends: [scFriend('ines_vdl', 'Inès'), scFriend('tomtomski', 'Tom')], 'Deleted Friends': [] })),
+    'json/account.json': strToU8(JSON.stringify({ 'Basic Information': { Username: 'lou.mrtn', Name: 'Lou' } })),
+  }),
+);
+fs.writeFileSync(
+  path.join(OUT, 'snapchat-export-2.zip'),
+  zipSync({
+    'chat_media/2026-11-12_b~EiQSFWx1c2thZ2U.png': png(300, 400, [90, 150, 210]),
+    'chat_media/2026-11-12_b~EiQSFWx1c2thZ2Y.png': png(300, 400, [210, 120, 90]),
+    'chat_media/2026-11-18_b~EiQSFXZpZGVvMQ.mp4': surf,
+    'chat_media/2026-11-18_overlay~zip-0A1B2C3D.png': png(30, 40, [0, 0, 0]),
+  }),
+);
+fs.writeFileSync(path.join(OUT, 'snapchat-export-html.zip'), zipSync({ 'index.html': strToU8('<html></html>'), 'html/chat_history.html': strToU8('<html></html>') }));
+
 console.log('Exemples écrits dans', OUT);

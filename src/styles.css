@@ -186,8 +186,10 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .setting.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
 
 /* Choix de l'appli et tutoriels d'export */
-.apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-@media (max-width: 440px) { .apps { grid-template-columns: repeat(2, 1fr); } }
+.apps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+/* Cinq applis : trois, puis deux plus larges */
+.apps > * { grid-column: span 2; }
+.apps > :nth-child(n + 4) { grid-column: span 3; }
 .app-tile {
   display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 6px;
   background: var(--card); color: var(--text); border: 2px solid var(--card-2); border-radius: var(--radius);
@@ -200,6 +202,7 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-instagram { background: linear-gradient(45deg, #f9b233, #e1306c 50%, #833ab4); }
 .app-messenger { background: linear-gradient(45deg, #0a7cff, #a033ff 70%, #ff5c87); }
 .app-telegram { background: linear-gradient(#37aee2, #1e96c8); }
+.app-snapchat { background: #fffc00; color: #000; }
 
 .dropzone-compact { min-height: 110px; padding: 16px; }
 .drop-label { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
@@ -403,6 +406,35 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-scheme='light'] .chat-telegram .name-5 { color: #1277b0; }
 [data-scheme='light'] .chat-telegram .name-6 { color: #cd4073; }
 [data-scheme='light'] .chat-telegram .name-7 { color: #8f6500; }
+
+/* Snapchat : pas de bulles, mais un trait de la couleur de la personne le long de ses messages, sous son nom en capitales */
+.chat-snapchat {
+  --chat-bg: #121212; --chat-in: #1f1f21; --chat-in-text: #f2f2f2; --chat-out: #2a2a2d; --chat-out-text: #ffffff;
+  --chat-meta: #a0a0a5; --chat-radius: 4px; --snap: #0fadff;
+}
+[data-scheme='light'] .chat-snapchat {
+  --chat-bg: #ffffff; --chat-in: #f2f3f5; --chat-in-text: #16191c; --chat-out: #eceef1; --chat-out-text: #16191c; --chat-meta: #656d78; --snap: #0a7fc2;
+}
+.chat-snapchat .msg-author { margin: 4px 0 3px; color: var(--snap); font-weight: 700; text-transform: uppercase; }
+.chat-snapchat .bubble { border-left: 3px solid var(--snap); }
+.chat-snapchat .bubble.media { padding: 3px 3px 3px 6px; }
+.chat-snapchat .msg:has(> .name-0) { --snap: #f23c57; }
+.chat-snapchat .msg:has(> .name-1) { --snap: #0fadff; }
+.chat-snapchat .msg:has(> .name-2) { --snap: #a05dcd; }
+.chat-snapchat .msg:has(> .name-3) { --snap: #0fbf8f; }
+.chat-snapchat .msg:has(> .name-4) { --snap: #ff8a00; }
+.chat-snapchat .msg:has(> .name-5) { --snap: #e0b400; }
+.chat-snapchat .msg:has(> .name-6) { --snap: #ff6fae; }
+.chat-snapchat .msg:has(> .name-7) { --snap: #7d8cff; }
+[data-scheme='light'] .chat-snapchat .msg:has(> .name-0) { --snap: #d6203c; }
+[data-scheme='light'] .chat-snapchat .msg:has(> .name-1) { --snap: #0a7fc2; }
+[data-scheme='light'] .chat-snapchat .msg:has(> .name-2) { --snap: #8a3fbd; }
+[data-scheme='light'] .chat-snapchat .msg:has(> .name-3) { --snap: #0a8060; }
+[data-scheme='light'] .chat-snapchat .msg:has(> .name-4) { --snap: #b85c00; }
+[data-scheme='light'] .chat-snapchat .msg:has(> .name-5) { --snap: #8a6d00; }
+[data-scheme='light'] .chat-snapchat .msg:has(> .name-6) { --snap: #cc3a7f; }
+[data-scheme='light'] .chat-snapchat .msg:has(> .name-7) { --snap: #4a5be0; }
+.chat-snapchat .msg > .msg-author.mystery ~ .bubble { border-left-color: var(--accent); }
 
 /* Pied de page et page confidentialité & mentions légales */
 .footer { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: auto; padding-top: 28px; }

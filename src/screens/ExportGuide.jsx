@@ -17,6 +17,8 @@ export const APPS = {
   },
   messenger: { name: 'Messenger', glyph: <path d="M12 3.5c-4.9 0-8.5 3.4-8.5 7.8 0 2.4 1.1 4.5 2.9 5.9V21l3.1-1.7c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.4 8.5-7.8S16.9 3.5 12 3.5zM7 14l3.5-3.6 2 2L16.5 9 13 12.7l-2-2z" /> },
   telegram: { name: 'Telegram', glyph: <path d="M20.5 4.5 3.5 11.2l5.2 2 2 6.3 3-3.6 4.3 3.1zM8.7 13.2l7.3-5-5.3 7z" /> },
+  // Petit fantôme
+  snapchat: { name: 'Snapchat', glyph: <path d="M6 19.5V10a6 6 0 0 1 12 0v9.5l-3-2-3 2-3-2zM10 10.2v.6M14 10.2v.6" /> },
 };
 
 export function AppGlyph({ id }) {
@@ -45,7 +47,7 @@ const meta = (t, entry, profile) => [
   { path: [t('meta.start'), t('meta.notification'), t('meta.download')] },
 ];
 
-// Chemins de menus vérifiés dans les pages d'aide de WhatsApp, Instagram, Facebook et Messenger, et dans le code de Telegram Desktop (décembre 2026).
+// Chemins de menus vérifiés dans les pages d'aide de WhatsApp, Instagram, Facebook et Messenger, dans le code de Telegram Desktop et dans la page « Mes données » de Snapchat (décembre 2026).
 // Variantes par appareil : `on` dit si c'est celui du visiteur, `notes` s'affiche sous les étapes (`warn` : mise en garde).
 const isAndroid = () => /android/i.test(navigator.userAgent);
 const isApple = () => /iphone|ipad|macintosh/i.test(navigator.userAgent);
@@ -129,6 +131,25 @@ const GUIDES = {
       notes: [{ text: t('guide.telegramDesktop'), warn: true }, { text: t('guide.telegramWait') }],
     },
   ],
+  // La même page web sur téléphone et sur ordinateur (l'app y mène aussi : Réglages › Mes données).
+  snapchat: (t) => [
+    {
+      id: 'web',
+      on: () => true,
+      steps: [
+        { path: ['accounts.snapchat.com', t('sc.myData')] },
+        { text: t('guide.pickSnapchat', { json: t('sc.json'), user: t('sc.user'), history: t('sc.history'), media: t('sc.media'), next: t('sc.next') }) },
+        { text: t('guide.snapchatDates', { submit: t('sc.submit') }) },
+        { path: [t('sc.email'), t('sc.exports'), t('sc.download')] },
+      ],
+      notes: [
+        { text: t('guide.snapchatSaved'), warn: true },
+        { text: t('guide.allChats') },
+        { text: t('guide.snapchatNames', { user: t('sc.user') }) },
+        { text: t('guide.snapchatWait') },
+      ],
+    },
+  ],
 };
 
 // Zone d'import sous le tutoriel. Telegram exporte un dossier (glisser un .zip de ce dossier marche aussi).
@@ -137,6 +158,7 @@ const IMPORTS = {
   instagram: { label: 'guide.importMeta' },
   messenger: { label: 'guide.importMeta' },
   telegram: { label: 'guide.importTelegram', folder: true, hint: null },
+  snapchat: { label: 'guide.importSnapchat', hint: '.zip · .json' },
 };
 
 export default function ExportGuide({ app, onBack, onLoaded }) {

@@ -57,6 +57,24 @@ export function indexFiles(paths) {
   return byBase;
 }
 
+// Deux personnes peuvent avoir le même nom affiché : la deuxième devient « Hugo (2) ».
+export function namer() {
+  const byId = new Map();
+  const used = new Set();
+  return (name, id) => {
+    const clean = name?.trim();
+    if (!clean) return null; // compte supprimé
+    const key = id ?? clean;
+    if (!byId.has(key)) {
+      let label = clean;
+      for (let n = 2; used.has(label); n++) label = `${clean} (${n})`;
+      used.add(label);
+      byId.set(key, label);
+    }
+    return byId.get(key);
+  };
+}
+
 export function sortAndNumber(messages) {
   messages.sort((a, b) => a.timestamp - b.timestamp);
   messages.forEach((m, i) => (m.id = `m${i + 1}`));

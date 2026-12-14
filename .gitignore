@@ -22,6 +22,8 @@ message_*.json
 ChatExport_*/
 DataExport_*/
 result*.json
+mydata*/
+chat_history*.json
 *.ogg
 *.opus
 *.mp4
