@@ -15,6 +15,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/socket.io': { target: backend, ws: true },
+      '/api': { target: backend },
       '/photo': { target: backend },
       '/video': { target: backend },
       '/media': { target: backend },

@@ -187,9 +187,9 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Choix de l'appli et tutoriels d'export */
 .apps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-/* Cinq applis : trois, puis deux plus larges */
+/* Trois par ligne ; s'il n'y en a que cinq (Discord non activé), les deux dernières sont plus larges */
 .apps > * { grid-column: span 2; }
-.apps > :nth-child(n + 4) { grid-column: span 3; }
+.apps > :nth-child(4):nth-last-child(2), .apps > :nth-child(5):last-child { grid-column: span 3; }
 .app-tile {
   display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 6px;
   background: var(--card); color: var(--text); border: 2px solid var(--card-2); border-radius: var(--radius);
@@ -203,6 +203,7 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-messenger { background: linear-gradient(45deg, #0a7cff, #a033ff 70%, #ff5c87); }
 .app-telegram { background: linear-gradient(#37aee2, #1e96c8); }
 .app-snapchat { background: #fffc00; color: #000; }
+.app-discord { background: #5865f2; }
 
 .dropzone-compact { min-height: 110px; padding: 16px; }
 .drop-label { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
@@ -435,6 +436,36 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-scheme='light'] .chat-snapchat .msg:has(> .name-6) { --snap: #cc3a7f; }
 [data-scheme='light'] .chat-snapchat .msg:has(> .name-7) { --snap: #4a5be0; }
 .chat-snapchat .msg > .msg-author.mystery ~ .bubble { border-left-color: var(--accent); }
+
+/* Discord : pas de bulles, noms colorés comme des rôles ; le message à deviner est surligné comme une mention */
+.chat-discord {
+  --chat-bg: #313338; --chat-in: transparent; --chat-in-text: #dbdee1; --chat-out: #444037; --chat-out-text: #f2f3f5;
+  --chat-meta: #949ba4; --chat-radius: 4px;
+}
+[data-scheme='light'] .chat-discord {
+  --chat-bg: #ffffff; --chat-in-text: #313338; --chat-out: #fdf3dc; --chat-out-text: #060607; --chat-meta: #5c5e66;
+}
+.chat-discord .msg-author { margin: 4px 0 0; font-size: 0.92rem; font-weight: 600; }
+.chat-discord .bubble { padding: 2px 0; }
+.chat-discord .msg-main .bubble { padding: 8px 12px; border-left: 3px solid #f0b232; }
+.chat-discord .msg:not(.msg-main) .bubble.media > * { padding-left: 0; }
+.chat-discord .msg-reactions { margin: 4px 0 2px; padding: 2px 8px; border: 1px solid #5865f2; border-radius: 8px; background: color-mix(in srgb, #5865f2 18%, var(--chat-bg)); }
+.chat-discord .name-0 { color: #f47b67; }
+.chat-discord .name-1 { color: #f8a532; }
+.chat-discord .name-2 { color: #b39df3; }
+.chat-discord .name-3 { color: #45ddc0; }
+.chat-discord .name-4 { color: #57c271; }
+.chat-discord .name-5 { color: #5cb8f5; }
+.chat-discord .name-6 { color: #f47fff; }
+.chat-discord .name-7 { color: #e8d44d; }
+[data-scheme='light'] .chat-discord .name-0 { color: #c4321c; }
+[data-scheme='light'] .chat-discord .name-1 { color: #a85a00; }
+[data-scheme='light'] .chat-discord .name-2 { color: #6f4bd8; }
+[data-scheme='light'] .chat-discord .name-3 { color: #087f6b; }
+[data-scheme='light'] .chat-discord .name-4 { color: #1b7a36; }
+[data-scheme='light'] .chat-discord .name-5 { color: #0b6fb3; }
+[data-scheme='light'] .chat-discord .name-6 { color: #b0299e; }
+[data-scheme='light'] .chat-discord .name-7 { color: #7d6900; }
 
 /* Pied de page et page confidentialité & mentions légales */
 .footer { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: auto; padding-top: 28px; }

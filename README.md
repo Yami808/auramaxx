@@ -18,6 +18,11 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
   - Snapchat n'exporte que les **messages enregistrés dans le chat**. Chacun d'au moins 4 mots, et chaque photo ou vidéo, peut donc servir de manche, sans avoir à faire réagir, et s'affiche seul, sans messages d'avant ni d'après. Un rire enregistré juste après augmente ses chances.
   - Les noms des amis remplacent les pseudos si « Données utilisateur » est coché (`friends.json`, `account.json`).
   - Non repris : stickers, notes vocales, réactions (absentes de l'export) et textes posés sur les snaps.
+- **Discord** : sans fichier. L'hôte ajoute le bot à son serveur (droit « Gérer le serveur »), ou se connecte si le bot y est déjà, puis choisit un salon. Proposé seulement si les clés du bot sont renseignées (voir « Discord » plus bas).
+  - Les 10 000 derniers messages du salon sont lus, sans les bots ; dans un grand salon, seuls les 30 auteurs les plus bavards sont gardés.
+  - Photos, vidéos, vocaux et stickers sont repris, sauf les stickers animés Lottie ; les liens de GIF (Tenor, Giphy, Klipy) sont affichés « GIF ».
+  - Réactions : Discord donne leur nombre, pas les noms. Un émoji de serveur dont le nom évoque un rire (`:kekw:`) compte comme un 😂.
+  - Ni fils, ni forums, ni salons vocaux ou à limite d'âge, ni groupes privés hors serveur.
 - Dans un dossier, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire.
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.
 - Choix de la conversation quand l'export en contient plusieurs : triées par nombre de messages, avec une **barre de recherche**.
@@ -60,7 +65,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 - Réglages de l'hôte : **nombre de manches** (3 à 30, 10 par défaut), **temps pour voter** (5 à 60 s, 10 s par défaut) et **photos** (avec les stickers) / **vidéos** / **vocaux** activés ou non, quand la conversation en contient.
 
 ### Déroulé d'une partie
-- La conversation s'affiche **aux couleurs de la messagerie d'origine** (WhatsApp, Instagram, Messenger, Telegram, Snapchat).
+- La conversation s'affiche **aux couleurs de la messagerie d'origine** (WhatsApp, Instagram, Messenger, Telegram, Snapchat, Discord).
 - Chaque manche affiche le message ou le média à deviner, avec **jusqu'à 4 messages d'avant** pour le contexte (sans remonter au-delà de 30 min de silence). Pendant le vote, leurs noms sont masqués : « ??? » pour l'auteur à deviner, une lettre (A, B…) par autre personne, pour qu'on ne devine ni par l'enchaînement ni par élimination. Le nom de l'auteur à deviner est aussi caché dans le texte (« @Hugo », « hugo », « Chloe » pour Chloé, mention par numéro) : mot entier, sans tenir compte des majuscules ni des accents, jusqu'à la révélation.
 - Les **médias des messages autour** s'affichent aussi (photos, stickers, vocaux, GIF et vidéos courtes), en version allégée et dans la limite de 20 photos, 20 stickers, 10 vocaux et 4 GIF ou vidéos par partie ; au-delà, un libellé « Photo », « Vocal »… les remplace.
 - Les **réels Instagram partagés** (Instagram et Messenger) s'affichent en carte : créateur, légende et lien, car l'export ne contient pas la vidéo. Le lecteur d'Instagram est chargé d'office pour le réel à deviner, et au clic sur **« Lire le réel »** pour ceux des messages autour ; cela ne marche que pour les réels publics encore en ligne. Instagram interdit la lecture automatique : chaque joueur appuie sur la flèche. 5 manches réel au plus par partie, réglées par l'option vidéos.
@@ -79,6 +84,7 @@ En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans coo
 
 ### Confidentialité et sécurité
 - La conversation est analysée **uniquement dans le navigateur de l'hôte**.
+- **Exception, Discord** : les messages du salon passent par le serveur jusqu'au navigateur de l'hôte, sans y être gardés. Le bot ne peut que lire. Les droits de l'hôte dans le salon sont revérifiés à chaque page (une minute de cache) : il ne voit que ce qu'il peut lire sur Discord. Sa session est un jeton signé de 12 h, gardé dans l'onglet ; son accès Discord ne sert qu'à la connexion, puis est oublié. Le relais de fichiers n'accepte que les adresses de Discord, 10 Mo au plus.
 - Seuls les messages et médias retenus pour la partie, avec leur contexte et les noms des participants, sont envoyés au serveur, **en mémoire uniquement**, effacés en fin de partie ou à la fermeture du salon. Rien n'est écrit sur disque.
 - Photos redimensionnées (1280 px max) et recompressées en JPEG, **sans métadonnées** (GPS, appareil…), servies sans cache. Stickers débarrassés de leurs blocs EXIF et XMP. Vocaux envoyés tels quels : leur en-tête ne contient que le nom de l'encodeur.
 - Vidéos envoyées telles quelles (pas de recompression), une par une avant le lancement, après effacement de leurs métadonnées (boîtes `udta`, `meta` et XMP, données ajoutées en fin de fichier : position GPS, appareil…). Le serveur vérifie la signature MP4 et la taille, et les sert sans cache avec les requêtes Range (nécessaires à Safari).
@@ -125,23 +131,34 @@ Interface sur http://127.0.0.1:5180 (serveur sur le port 3010). Node 20.11 ou pl
 | `npm audit` | Cherche les failles connues des dépendances |
 | `node scripts/diagnose-media.js export.zip` | Explique pourquoi des photos ou vidéos manquent (local, rien n'est envoyé) |
 
-Variables d'environnement : `SITE_URL` (adresse publique, à renseigner seulement avec un nom de domaine à soi ; sinon Render la fournit), `PORT` (3010 par défaut), `HOST` (`127.0.0.1` par défaut, `0.0.0.0` chez un hébergeur), `MAX_MEDIA_MB` (200 par défaut, 52 au minimum) : mémoire maximale des photos et vidéos, tous salons confondus, en Mo. Au-delà, les nouveaux lancements reçoivent « Serveur saturé ». À régler selon la RAM de l'instance, environ (RAM − 150 Mo) × 0,6 : 200 à 250 pour 512 Mo, 500 à 600 pour 1 Go, 1100 à 1200 pour 2 Go. Une valeur invalide est signalée dans le journal et remplacée par 200. `TRUST_PROXY=1` : derrière un proxy autre que Render (détecté tout seul), lire l'adresse du client dans `X-Forwarded-For` (la dernière, ajoutée par ce proxy). `VITE_CONTACT` : adresse de contact des mentions légales, lue au build.
+Variables d'environnement : `SITE_URL` (adresse publique, à renseigner seulement avec un nom de domaine à soi ; sinon Render la fournit), `PORT` (3010 par défaut), `HOST` (`127.0.0.1` par défaut, `0.0.0.0` chez un hébergeur), `MAX_MEDIA_MB` (200 par défaut, 52 au minimum) : mémoire maximale des photos et vidéos, tous salons confondus, en Mo. Au-delà, les nouveaux lancements reçoivent « Serveur saturé ». À régler selon la RAM de l'instance, environ (RAM − 150 Mo) × 0,6 : 200 à 250 pour 512 Mo, 500 à 600 pour 1 Go, 1100 à 1200 pour 2 Go. Une valeur invalide est signalée dans le journal et remplacée par 200. `TRUST_PROXY=1` : derrière un proxy autre que Render (détecté tout seul), lire l'adresse du client dans `X-Forwarded-For` (la dernière, ajoutée par ce proxy). `VITE_CONTACT` : adresse de contact des mentions légales, lue au build. `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN` : import depuis Discord ; s'il en manque une, la tuile Discord est cachée. En local, elles se mettent dans un fichier `.env` (modèle : `.env.example`).
 
 ## Organisation du code
 
 | Dossier | Contenu |
 | --- | --- |
 | `src/lib/` | Import, analyse, score et choix des manches, dans le navigateur |
-| `src/lib/parsers/` | Lecture des exports WhatsApp, Meta, Telegram et Snapchat |
+| `src/lib/parsers/` | Lecture des exports WhatsApp, Meta, Telegram et Snapchat, et des messages Discord |
 | `src/screens/` | Écrans : accueil, tutoriels, salon, partie, aperçu, mentions légales |
-| `server/` | Serveur Express et Socket.IO : salons, médias en mémoire, pages et référencement |
+| `server/` | Serveur Express et Socket.IO : salons, médias en mémoire, relais Discord, pages et référencement |
 | `tests/` | Tests Vitest |
 | `samples/` | Exports d'exemple inventés, aucune vraie conversation |
 
 Le dépôt est public : `.gitignore` écarte `conversations/`, `apercu/`, les fichiers `.env` et tout export déposé ailleurs que dans `samples/`.
 
+## Discord
+
+Mise en place, une seule fois, sur https://discord.com/developers/applications :
+
+1. **New Application**, nom « Auramaxx ».
+2. **OAuth2** : copier le **Client ID** et le **Client Secret** (Reset Secret), puis ajouter deux **Redirects** : `https://auramaxx-v94z.onrender.com/discord` et `http://127.0.0.1:5180/discord` (développement).
+3. **Bot** : copier le **Token** (Reset Token), laisser **Public Bot** activé, activer **Message Content Intent** (sans lui, tous les messages arrivent vides).
+4. Sur Render, service `auramaxx` › **Environment** : `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`.
+
+Le secret et le token ne vont jamais dans le dépôt. Avec un autre nom de domaine, ajouter son adresse `/discord` aux Redirects. Discord demande une vérification à partir de 100 serveurs, et une validation de l'accès aux messages à partir de 10 000 utilisateurs (règles lues en décembre 2026).
+
 ## Hébergement (Render)
 
-Le fichier `render.yaml` est un blueprint Render : sur Render, **New → Blueprint**, choisir le dépôt, et le service web est créé avec la bonne configuration (build `npm ci && npm run build`, démarrage `npm start`, `HOST=0.0.0.0`, Node 22, offre gratuite à Francfort). Aucun secret à renseigner ; `VITE_CONTACT` est facultatif. Un push sur `main` met le site à jour.
+Le fichier `render.yaml` est un blueprint Render : sur Render, **New → Blueprint**, choisir le dépôt, et le service web est créé avec la bonne configuration (build `npm ci && npm run build`, démarrage `npm start`, `HOST=0.0.0.0`, Node 22, offre gratuite à Francfort). `VITE_CONTACT` et les trois clés Discord sont facultatifs. Un push sur `main` met le site à jour.
 
 En offre gratuite, l'instance s'endort après 15 min sans visite (premier chargement lent ensuite) et les salons, gardés en mémoire, disparaissent à chaque veille ou redéploiement.

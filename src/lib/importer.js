@@ -66,7 +66,7 @@ function metaPlatform(threadPaths, jsons, files) {
   );
 }
 
-function finish(conv, readFile) {
+export function finish(conv, readFile) {
   const participants = participantsOf(conv.messages);
   if (!conv.messages.length) throw new ImportError('empty');
   return { ...conv, participants, readFile };

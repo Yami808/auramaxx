@@ -20,6 +20,7 @@ const TEXTS = {
           'Ces données restent en mémoire vive, jamais écrites sur disque ni dans une base de données. Elles sont effacées à la fin de la partie, quand l’hôte quitte le salon, ou environ 10 minutes après sa déconnexion.',
           'Les photos sont recompressées et les vidéos nettoyées dans le navigateur avant l’envoi : position GPS, appareil et autres métadonnées sont retirés.',
           'Pendant une manche, les joueurs ne reçoivent que ce qui s’affiche à l’écran ; la réponse n’arrive qu’à la révélation.',
+          'Exception, l’import depuis Discord : notre bot lit les derniers messages du salon choisi (10 000 au plus), qui passent par notre serveur jusqu’au navigateur de l’hôte sans y être gardés. Discord nous transmet l’identifiant de l’hôte, son pseudo et ses serveurs, seulement pour vérifier ses droits. Le bot reste sur le serveur Discord jusqu’à ce qu’un admin l’en retire.',
         ],
       },
       {
@@ -70,6 +71,7 @@ const TEXTS = {
           'This data stays in memory only, never written to disk or to a database. It is erased when the game ends, when the host leaves the room, or about 10 minutes after they disconnected.',
           'Photos are re-compressed and videos cleaned in the browser before upload: GPS position, device and other metadata are removed.',
           'During a round, players only receive what is shown on screen; the answer only arrives at the reveal.',
+          'Exception, importing from Discord: our bot reads the latest messages of the chosen channel (10,000 at most), which pass through our server to the host’s browser without being kept there. Discord gives us the host’s ID, username and servers, only to check their permissions. The bot stays on the Discord server until an admin removes it.',
         ],
       },
       {
@@ -120,6 +122,7 @@ const TEXTS = {
           'Diese Daten bleiben nur im Arbeitsspeicher, sie werden nie auf eine Festplatte oder in eine Datenbank geschrieben. Sie werden gelöscht, wenn das Spiel endet, wenn der Host den Raum verlässt, oder etwa 10 Minuten nachdem seine Verbindung abgebrochen ist.',
           'Fotos werden vor dem Hochladen im Browser neu komprimiert und Videos bereinigt: GPS-Position, Gerät und andere Metadaten werden entfernt.',
           'Während einer Runde erhalten die Spieler nur, was auf dem Bildschirm zu sehen ist; die Antwort kommt erst bei der Auflösung.',
+          'Ausnahme, der Import aus Discord: Unser Bot liest die letzten Nachrichten des gewählten Kanals (höchstens 10.000), die über unseren Server zum Browser des Hosts laufen, ohne dort gespeichert zu werden. Discord übermittelt uns die ID, den Nutzernamen und die Server des Hosts, nur um seine Rechte zu prüfen. Der Bot bleibt auf dem Discord-Server, bis ein Admin ihn entfernt.',
         ],
       },
       {
@@ -170,6 +173,7 @@ const TEXTS = {
           'Estos datos solo se guardan en memoria, nunca en disco ni en una base de datos. Se borran al terminar la partida, cuando el anfitrión sale de la sala o unos 10 minutos después de que se desconecte.',
           'Las fotos se recomprimen y los vídeos se limpian en el navegador antes de enviarlos: se eliminan la ubicación GPS, el dispositivo y otros metadatos.',
           'Durante una ronda, los jugadores solo reciben lo que se ve en pantalla; la respuesta llega solo en la revelación.',
+          'Excepción, la importación desde Discord: nuestro bot lee los últimos mensajes del canal elegido (10 000 como máximo), que pasan por nuestro servidor hasta el navegador del anfitrión sin guardarse allí. Discord nos transmite el identificador, el nombre de usuario y los servidores del anfitrión, solo para comprobar sus permisos. El bot sigue en el servidor de Discord hasta que un admin lo retire.',
         ],
       },
       {
@@ -220,6 +224,7 @@ const TEXTS = {
           'Questi dati restano solo in memoria, mai scritti su disco o in un database. Vengono cancellati a fine partita, quando l’host lascia la stanza o circa 10 minuti dopo la sua disconnessione.',
           'Le foto vengono ricompresse e i video ripuliti nel browser prima dell’invio: posizione GPS, dispositivo e altri metadati vengono rimossi.',
           'Durante un round, i giocatori ricevono solo ciò che appare sullo schermo; la risposta arriva solo alla rivelazione.',
+          'Eccezione, l’importazione da Discord: il nostro bot legge gli ultimi messaggi del canale scelto (10.000 al massimo), che passano dal nostro server al browser dell’host senza essere conservati. Discord ci trasmette l’identificativo, il nome utente e i server dell’host, solo per verificarne i permessi. Il bot resta sul server Discord finché un admin non lo rimuove.',
         ],
       },
       {
@@ -270,6 +275,7 @@ const TEXTS = {
           'Estes dados ficam apenas em memória, nunca são gravados em disco nem numa base de dados. São apagados no fim do jogo, quando o anfitrião sai da sala ou cerca de 10 minutos depois de ele se desligar.',
           'As fotos são recomprimidas e os vídeos limpos no navegador antes do envio: a localização GPS, o aparelho e outros metadados são removidos.',
           'Durante uma ronda, os jogadores só recebem o que aparece no ecrã; a resposta só chega na revelação.',
+          'Exceção, a importação do Discord: o nosso bot lê as últimas mensagens do canal escolhido (10 000 no máximo), que passam pelo nosso servidor até ao navegador do anfitrião sem lá ficarem guardadas. O Discord transmite-nos o identificador, o nome de utilizador e os servidores do anfitrião, só para verificar as suas permissões. O bot fica no servidor do Discord até um admin o remover.',
         ],
       },
       {
@@ -320,6 +326,7 @@ const TEXTS = {
           'Эти данные хранятся только в оперативной памяти и никогда не записываются на диск или в базу данных. Они удаляются в конце игры, когда ведущий выходит из комнаты, или примерно через 10 минут после его отключения.',
           'Перед отправкой фото пережимаются, а видео очищаются прямо в браузере: GPS-координаты, сведения об устройстве и другие метаданные удаляются.',
           'Во время раунда игроки получают только то, что видно на экране; ответ приходит только при раскрытии.',
+          'Исключение — импорт из Discord: наш бот читает последние сообщения выбранного канала (не более 10 000), они проходят через наш сервер в браузер ведущего и там не сохраняются. Discord передаёт нам идентификатор, имя пользователя и список серверов ведущего только для проверки его прав. Бот остаётся на сервере Discord, пока администратор его не удалит.',
         ],
       },
       {

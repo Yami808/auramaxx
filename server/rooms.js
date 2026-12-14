@@ -167,7 +167,7 @@ export function maskContext(lines, author) {
 // Les vidéos ont été envoyées avant, une par une (game:video) : une manche vidéo ne donne que
 // l'identifiant reçu alors, retrouvé dans `uploads` (chaque vidéo ne sert qu'une fois).
 // Messagerie d'origine, pour afficher les messages à ses couleurs.
-export const PLATFORMS = ['whatsapp', 'instagram', 'messenger', 'telegram', 'snapchat'];
+export const PLATFORMS = ['whatsapp', 'instagram', 'messenger', 'telegram', 'snapchat', 'discord'];
 
 export function sanitizeGame(payload, uploads = new Map()) {
   if (!payload || !Array.isArray(payload.participants) || !Array.isArray(payload.rounds)) return null;
@@ -251,7 +251,7 @@ export function cleanName(name) {
 
 // Limite simple de débit : au plus `max` actions par fenêtre de `windowMs`, par clé.
 // `.blocked(clé)` dit si la limite est déjà atteinte, sans compter une action de plus.
-function rateLimiter(max, windowMs) {
+export function rateLimiter(max, windowMs) {
   const hits = new Map();
   setInterval(() => {
     const now = Date.now();

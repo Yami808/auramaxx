@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useT } from '../i18n.js';
+import Discord from './Discord.jsx';
 import Import from './Import.jsx';
 
 // Glyphes simples pour les tuiles (pas de logos officiels).
@@ -19,6 +20,8 @@ export const APPS = {
   telegram: { name: 'Telegram', glyph: <path d="M20.5 4.5 3.5 11.2l5.2 2 2 6.3 3-3.6 4.3 3.1zM8.7 13.2l7.3-5-5.3 7z" /> },
   // Petit fantôme
   snapchat: { name: 'Snapchat', glyph: <path d="M6 19.5V10a6 6 0 0 1 12 0v9.5l-3-2-3 2-3-2zM10 10.2v.6M14 10.2v.6" /> },
+  // Manette de jeu. Sans fichier : le bot lit le salon choisi (voir Discord.jsx).
+  discord: { name: 'Discord', glyph: <path d="M7.5 6.5h9c2 0 4 6.5 4 9.2c0 2.2-2.6 2.6-3.8.8l-1.2-1.8h-7l-1.2 1.8c-1.2 1.8-3.8 1.4-3.8-.8 0-2.7 2-9.2 4-9.2zM8.8 9v3.2M7.2 10.6h3.2M15 9.6v.4M16.2 11.6v.4" /> },
 };
 
 export function AppGlyph({ id }) {
@@ -161,7 +164,30 @@ const IMPORTS = {
   snapchat: { label: 'guide.importSnapchat', hint: '.zip · .json' },
 };
 
-export default function ExportGuide({ app, onBack, onLoaded }) {
+function GuideHead({ app, onBack }) {
+  const t = useT();
+  return (
+    <div className="guide-head">
+      <button type="button" className="back" onClick={onBack} aria-label={t('back')}>
+        ‹
+      </button>
+      <AppGlyph id={app} />
+      <h2 className="grow">{APPS[app].name}</h2>
+    </div>
+  );
+}
+
+export default function ExportGuide({ app, onBack, onLoaded, discord }) {
+  if (app !== 'discord') return <FileGuide app={app} onBack={onBack} onLoaded={onLoaded} />;
+  return (
+    <div className="stack">
+      <GuideHead app={app} onBack={onBack} />
+      {discord.settings && <Discord {...discord} onLoaded={onLoaded} />}
+    </div>
+  );
+}
+
+function FileGuide({ app, onBack, onLoaded }) {
   const t = useT();
   const variants = GUIDES[app](t);
   const [chosen, setChosen] = useState(() => variants.find((v) => v.on()).id);
@@ -169,13 +195,7 @@ export default function ExportGuide({ app, onBack, onLoaded }) {
 
   return (
     <div className="stack">
-      <div className="guide-head">
-        <button type="button" className="back" onClick={onBack} aria-label={t('back')}>
-          ‹
-        </button>
-        <AppGlyph id={app} />
-        <h2 className="grow">{APPS[app].name}</h2>
-      </div>
+      <GuideHead app={app} onBack={onBack} />
 
       {variants.length > 1 && (
         <div className="seg" role="tablist">

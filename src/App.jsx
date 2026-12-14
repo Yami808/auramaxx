@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { DEFAULT_THEME, LangPicker, THEMES, ThemePicker } from './components.jsx';
 import { I18nContext, detectLang, makeT } from './i18n.js';
+import { DISCORD_PATH, readReturn } from './lib/discord.js';
 import { analyze } from './lib/rounds.js';
 import { SoundContext, SoundControl, useSoundSetting } from './sound.jsx';
 import { SEO, langFromPath } from './seo.js';
@@ -27,6 +28,14 @@ const readTheme = () => {
 const LEGAL_PATH = '/legal';
 const codeFromPath = () => location.pathname.match(/^\/r\/([A-Za-z0-9]{5})$/)?.[1]?.toUpperCase() ?? null;
 const goTo = (path) => location.pathname !== path && history.replaceState(null, '', path);
+// Retour de la page d'autorisation de Discord, lu une seule fois ; le code est aussitôt retiré de l'adresse.
+const readDiscordReturn = () => {
+  if (location.pathname !== DISCORD_PATH) return null;
+  const back = readReturn(location.search);
+  goTo('/');
+  return back;
+};
+const firstDiscordReturn = readDiscordReturn();
 const readSeat = () => {
   try {
     return JSON.parse(sessionStorage.getItem(SEAT_KEY));
@@ -47,6 +56,7 @@ export default function App() {
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [joinCode, setJoinCode] = useState(codeFromPath);
   const [legal, setLegal] = useState(() => location.pathname === LEGAL_PATH); // page confidentialité & mentions légales
+  const [discordReturn, setDiscordReturn] = useState(firstDiscordReturn);
   const socketRef = useRef(null);
   const analysis = useMemo(() => (conv ? analyze(conv) : null), [conv]);
 
@@ -209,6 +219,8 @@ export default function App() {
         error={message}
         clearError={() => setError(null)}
         actions={actions}
+        discordReturn={discordReturn}
+        clearDiscordReturn={() => setDiscordReturn(null)}
       />
     );
   }

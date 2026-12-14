@@ -3,8 +3,9 @@
 const PREFIX = 'played:';
 export const REMEMBERED_GAMES = 5;
 
-// Identifiant de la conversation, stable si on réimporte le même export.
-const convId = (conv) => `${PREFIX}${conv.platform}|${conv.title ?? ''}|${conv.messages[0]?.timestamp ?? 0}`;
+// Identifiant de la conversation, stable si on réimporte le même export. Sur Discord, seuls les derniers messages sont lus :
+// le premier change d'une fois à l'autre, l'identifiant du salon (conv.id) le remplace.
+const convId = (conv) => `${PREFIX}${conv.platform}|${conv.title ?? ''}|${conv.id ?? conv.messages[0]?.timestamp ?? 0}`;
 
 function read(storage, conv) {
   try {

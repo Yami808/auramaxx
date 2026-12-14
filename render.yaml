@@ -17,3 +17,10 @@ services:
       # Adresse de contact affichée dans les mentions légales (lue au build). À saisir dans le tableau de bord Render.
       - key: VITE_CONTACT
         sync: false
+      # Import depuis Discord (facultatif) : clés du portail développeur, à saisir dans le tableau de bord Render, jamais ici.
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_BOT_TOKEN
+        sync: false

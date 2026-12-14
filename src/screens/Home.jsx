@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Stats } from '../components.jsx';
 import { useT } from '../i18n.js';
 import { SEO } from '../seo.js';
+import { useDiscordSettings } from './Discord.jsx';
 import ExportGuide, { APPS, AppGlyph } from './ExportGuide.jsx';
 import Import from './Import.jsx';
 
@@ -57,10 +58,11 @@ function NameForm({ name, label, onSubmit }) {
   );
 }
 
-export default function Home({ lang, conv, analysis, onImport, joinCode, setJoinCode, name, error, clearError, actions }) {
+export default function Home({ lang, conv, analysis, onImport, joinCode, setJoinCode, name, error, clearError, actions, discordReturn, clearDiscordReturn }) {
   const t = useT();
   const [code, setCode] = useState('');
-  const [guide, setGuide] = useState(null); // appli dont on affiche le tutoriel d'export
+  const [guide, setGuide] = useState(discordReturn ? 'discord' : null); // appli dont on affiche le tutoriel d'export
+  const discordSettings = useDiscordSettings();
 
   if (conv) {
     return (
@@ -100,7 +102,18 @@ export default function Home({ lang, conv, analysis, onImport, joinCode, setJoin
     return (
       <div className="stack">
         {error && <div className="error">{error}</div>}
-        <ExportGuide app={guide} onBack={() => setGuide(null)} onLoaded={onImport} />
+        <ExportGuide
+          app={guide}
+          onBack={() => {
+            clearDiscordReturn();
+            setGuide(null);
+          }}
+          onLoaded={(loaded) => {
+            clearDiscordReturn();
+            onImport(loaded);
+          }}
+          discord={{ settings: discordSettings, back: discordReturn }}
+        />
       </div>
     );
   }
@@ -114,7 +127,7 @@ export default function Home({ lang, conv, analysis, onImport, joinCode, setJoin
         <p>{SEO[lang].intro}</p>
       </div>
       <div className="apps">
-        {Object.keys(APPS).map((id) => (
+        {Object.keys(APPS).filter((id) => id !== 'discord' || discordSettings).map((id) => (
           <button key={id} type="button" className="app-tile" onClick={() => setGuide(id)}>
             <AppGlyph id={id} />
             <span>{APPS[id].name}</span>

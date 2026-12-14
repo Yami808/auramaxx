@@ -4,10 +4,15 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
+import { discordConfig, registerDiscord } from './discord.js';
+import { loadEnv } from './env.js';
 import { sendBuffer } from './media.js';
 import { MAX_MESSAGE_BYTES, gameParser } from './parser.js';
 import { MAX_ATTACHMENTS, mediaLimit, registerRoomHandlers } from './rooms.js';
 import { registerPages, siteUrl } from './seo.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+loadEnv(path.join(root, '.env'));
 
 const PORT = Number(process.env.PORT || 3010);
 // En local on n'écoute que sur 127.0.0.1 ; chez l'hébergeur HOST=0.0.0.0.
@@ -93,8 +98,11 @@ app.get('/media/:code/:key', (req, res) => {
   sendBuffer(req, res, media.data, media.type);
 });
 
+// Import depuis Discord (bot), proposé seulement si ses trois clés sont renseignées.
+registerDiscord(app, discordConfig(process.env), { trustProxy });
+
 // En production (npm run build && npm start), le serveur sert aussi l'interface.
-const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
+const dist = path.join(root, 'dist');
 if (fs.existsSync(dist)) {
   app.use(express.static(dist, { index: false }));
   registerPages(app, fs.readFileSync(path.join(dist, 'index.html'), 'utf8'), siteUrl(process.env));

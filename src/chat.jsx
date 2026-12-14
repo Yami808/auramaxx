@@ -1,4 +1,4 @@
-// Conversation affichée aux couleurs de la messagerie d'origine (WhatsApp, Instagram, Messenger, Telegram, Snapchat).
+// Conversation affichée aux couleurs de la messagerie d'origine (WhatsApp, Instagram, Messenger, Telegram, Snapchat, Discord).
 // Les couleurs sont dans styles.css (.chat-whatsapp…), en version claire ou sombre selon le thème.
 import { useState } from 'react';
 import { useT } from './i18n.js';
