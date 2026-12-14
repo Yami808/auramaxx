@@ -2,7 +2,7 @@ import http from 'node:http';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_MEDIA_MB, MIN_MEDIA_MB, clientAddress, hideName, maskContext, mediaLimit, registerRoomHandlers, sanitizeGame } from '../server/rooms.js';
+import { DEFAULT_MEDIA_MB, DEFAULT_TIMINGS, MIN_MEDIA_MB, clientAddress, hideName, maskContext, mediaLimit, registerRoomHandlers, sanitizeGame } from '../server/rooms.js';
 
 const GAME = {
   participants: ['Alice', 'Bob', 'Chloé'],
@@ -87,7 +87,7 @@ describe('salon', () => {
   beforeEach(async () => {
     server = http.createServer();
     io = new Server(server, { maxHttpBufferSize: 14_000_000 }); // comme server/index.js
-    handlers = registerRoomHandlers(io, { voteMs: 2000, revealMs: 60_000, allVotedMs: 10 });
+    handlers = registerRoomHandlers(io, { voteMs: 600, revealMs: 60_000 });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${server.address().port}`;
   });
@@ -235,20 +235,41 @@ describe('salon', () => {
     expect(room.votes.get(room.hostId).choice).toBe('Chloé');
   });
 
-  it('raccourcit le chrono quand tout le monde a voté, et le rend si un joueur arrive', async () => {
+  it('ne touche pas au chrono quand on vote, change de vote, arrive ou part', async () => {
     const host = player();
     const guest = player();
     const { code } = await host.emit('room:create', { name: 'Alice' });
     await host.emit('game:start', GAME);
     const room = handlers.rooms.get(code);
-    const end = room.startedAt + 2000;
+    const end = room.startedAt + 600;
     expect(room.deadline).toBe(end);
-    host.socket.emit('game:vote', { choice: 'Bob' });
+    host.socket.emit('game:vote', { choice: 'Bob' }); // tout le monde a voté
     await host.until((s) => s.round.myVote === 'Bob');
-    expect(room.deadline).toBeLessThan(end);
+    expect(room.deadline).toBe(end);
+    host.socket.emit('game:vote', { choice: 'Chloé' });
+    await host.until((s) => s.round.myVote === 'Chloé');
     await guest.emit('room:join', { code, name: 'Zoé' });
+    await guest.emit('room:leave');
     expect(room.phase).toBe('vote');
     expect(room.deadline).toBe(end);
+    await host.until((s) => s.phase === 'reveal');
+    expect(Date.now()).toBeGreaterThanOrEqual(end);
+  });
+
+  it('applique le temps de vote choisi par l’hôte, entre 5 et 60 s', async () => {
+    const start = async (voteSeconds) => {
+      const host = player();
+      await host.emit('room:create', { name: 'Alice' });
+      await host.emit('game:start', { ...GAME, voteSeconds });
+      const s = await host.until((x) => x.phase === 'vote');
+      expect(s.round.durationMs).toBe(s.voteSeconds * 1000);
+      return s.voteSeconds;
+    };
+    expect(await start(25)).toBe(25);
+    expect(await start(1)).toBe(5);
+    expect(await start(9999)).toBe(60);
+    expect(await start('25')).toBe(0.6); // valeur invalide : réglage par défaut
+    expect(DEFAULT_TIMINGS.voteMs).toBe(10_000);
   });
 
   it('sert la photo de la manche en cours, et plus rien après la partie', async () => {
@@ -523,7 +544,7 @@ describe('plafond mémoire', () => {
   beforeEach(async () => {
     server = http.createServer();
     io = new Server(server, { maxHttpBufferSize: 8_000_000 });
-    handlers = registerRoomHandlers(io, { maxMediaBytes: 2500, voteMs: 2000, revealMs: 60_000 });
+    handlers = registerRoomHandlers(io, { maxMediaBytes: 2500, voteMs: 600, revealMs: 60_000 });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${server.address().port}`;
   });

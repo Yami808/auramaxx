@@ -4,13 +4,15 @@
 import crypto from 'node:crypto';
 
 export const DEFAULT_TIMINGS = {
-  voteMs: 20_000, // temps pour voter
+  voteMs: 10_000, // temps pour voter, tant que l'hôte ne l'a pas réglé
   revealMs: 12_000, // affichage de la réponse avant la manche suivante (l'hôte peut passer)
-  allVotedMs: 3000, // tout le monde a voté : dernières secondes pour changer d'avis
   emptyRoomMs: 2 * 60_000, // salon supprimé après 2 min sans personne
   hostAwayMs: 10 * 60_000, // ou 10 min sans l'hôte (lui seul a la conversation)
   sweepMs: 30_000,
 };
+
+// Temps de vote réglable par l'hôte dans le salon, en secondes (mêmes bornes dans src/screens/Lobby.jsx).
+const VOTE_SECONDS = { min: 5, max: 60 };
 
 const MAX_PLAYERS = 16;
 const MAX_ROOMS = 2000;
@@ -276,6 +278,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
       hostId: room.hostId,
       phase: room.phase, // lobby | vote | reveal | ended
       platform: room.platform,
+      voteSeconds: room.voteMs / 1000,
       players: [...room.players.values()].map((p) => ({
         id: p.id,
         name: p.name,
@@ -297,7 +300,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
             choices: room.participants,
             myVote: room.votes.get(viewerId)?.choice ?? null,
             timeLeftMs: room.phase === 'vote' ? Math.max(0, room.deadline - Date.now()) : 0,
-            durationMs: T.voteMs,
+            durationMs: room.voteMs,
           }
         : null,
       // L'auteur n'est envoyé qu'une fois les votes terminés.
@@ -398,21 +401,10 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     room.phase = 'vote';
     room.votes = new Map();
     room.startedAt = Date.now();
-    scheduleReveal(room);
+    // Le chrono va toujours au bout : ni les votes, ni les arrivées ou départs ne le changent.
+    room.deadline = room.startedAt + room.voteMs;
+    room.timer = setTimeout(() => reveal(room), room.voteMs + 300);
     broadcast(room);
-  }
-
-  // Fin du vote : au bout du chrono, ou peu après que tout le monde a voté (jamais plus tard que le chrono).
-  // Rappelée à chaque vote, arrivée ou départ : si quelqu'un doit encore voter, il retrouve tout son temps.
-  function scheduleReveal(room) {
-    if (room.phase !== 'vote') return;
-    const now = Date.now();
-    const list = voters(room);
-    const allVoted = list.length > 0 && list.every((p) => room.votes.has(p.id));
-    const end = room.startedAt + T.voteMs;
-    room.deadline = allVoted ? Math.min(end, now + T.allVotedMs) : end;
-    clearTimeout(room.timer);
-    room.timer = setTimeout(() => reveal(room), Math.max(0, room.deadline - now) + 300);
   }
 
   // On peut changer de vote jusqu'à la révélation : seul le dernier compte, avec le bonus de rapidité de ce moment-là.
@@ -420,9 +412,8 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     if (room.phase !== 'vote' || !room.participants.includes(choice)) return;
     if (room.votes.get(playerId)?.choice === choice) return; // même réponse : elle garde son bonus
     const round = room.rounds[room.index];
-    const speed = Math.max(0, 1 - (Date.now() - room.startedAt) / T.voteMs);
+    const speed = Math.max(0, 1 - (Date.now() - room.startedAt) / room.voteMs);
     room.votes.set(playerId, { choice, points: choice === round.author ? 100 + Math.round(50 * speed) : 0 });
-    scheduleReveal(room);
     broadcast(room);
   }
 
@@ -459,7 +450,6 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     socket.data.playerId = player.id;
     if (player.id === room.hostId) room.hostSeenAt = Date.now();
     room.emptySince = null;
-    scheduleReveal(room);
     broadcast(room);
     return { ok: true, code: room.code, playerId: player.id, token: player.token };
   }
@@ -489,7 +479,6 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     }
     if (playerId === room.hostId && !isConnected(p)) room.hostSeenAt = Date.now();
     if (!voters(room).length) room.emptySince = Date.now();
-    scheduleReveal(room);
     broadcast(room);
   }
 
@@ -524,6 +513,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
         phase: 'lobby',
         players: new Map(),
         platform: null,
+        voteMs: T.voteMs,
         participants: [],
         rounds: [],
         uploads: new Map(), // vidéos envoyées par l'hôte pour la partie qu'il va lancer
@@ -583,6 +573,8 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
       if (totalMediaBytes() - roundBytes(room.rounds) + roundBytes(game.rounds) > maxMediaBytes) {
         return reply(cb, { error: 'busy' });
       }
+      const { voteSeconds } = payload;
+      if (Number.isInteger(voteSeconds)) room.voteMs = Math.min(Math.max(voteSeconds, VOTE_SECONDS.min), VOTE_SECONDS.max) * 1000;
       startGame(room, game);
       reply(cb, { ok: true });
     });

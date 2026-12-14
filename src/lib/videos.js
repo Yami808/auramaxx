@@ -88,7 +88,7 @@ export const MAX_AUDIO_BYTES = 300_000;
 export const isOgg = (b) => !!b && b.length > 4 && fourcc(b, 0) === 'OggS';
 export const checkAudio = async (data) => (isOgg(data) && data.length <= MAX_AUDIO_BYTES ? data : null);
 
-// Vocaux des manches : assez courts pour être écoutés pendant le vote (20 s), et lisibles par ce navigateur.
+// Vocaux des manches : assez courts pour être écoutés pendant la manche (20 s), et lisibles par ce navigateur.
 export const MAX_VOICE_SECONDS = 20;
 export async function checkVoice(data) {
   if (!(await checkAudio(data))) return null;

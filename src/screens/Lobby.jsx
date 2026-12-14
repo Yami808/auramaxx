@@ -27,7 +27,10 @@ export function Players({ room, me }) {
 // Réglages et lancement, pour l'hôte. S'il a rechargé la page, il doit réimporter la conversation.
 const clip = (data) => checkVideo(data, CONTEXT_CLIP);
 
-export function HostControls({ conv, analysis, onImport, onStart, label }) {
+// Temps de vote, en secondes (mêmes bornes dans server/rooms.js, qui donne aussi la valeur de départ).
+const VOTE_SECONDS = { min: 5, max: 60, step: 5 };
+
+export function HostControls({ conv, analysis, voteSeconds, onImport, onStart, label }) {
   const t = useT();
   const [photos, setPhotos] = useState(true);
   const [videos, setVideos] = useState(true);
@@ -38,6 +41,7 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
   const max = analysis?.maxFor(withPhotos, withVideos, withAudios) ?? 0;
   const min = Math.min(MIN_ROUNDS, max);
   const [count, setCount] = useState(DEFAULT_ROUNDS);
+  const [seconds, setSeconds] = useState(voteSeconds);
   const [busy, setBusy] = useState(false);
 
   if (!conv) return <Import onLoaded={onImport} />;
@@ -55,6 +59,13 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
           <input type="range" min={min} max={max} value={rounds} onChange={(e) => setCount(Number(e.target.value))} />
         </label>
       )}
+      <label className="card setting">
+        <span className="row">
+          <span>{t('lobby.voteTime')}</span>
+          <b>{t('time.s', { n: seconds })}</b>
+        </span>
+        <input type="range" {...VOTE_SECONDS} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} />
+      </label>
       {analysis.hasPhotos && (
         <label className="card setting toggle">
           <span className="grow">{t('lobby.photos')}</span>
@@ -106,7 +117,7 @@ export function HostControls({ conv, analysis, onImport, onStart, label }) {
               recent: recentRounds(conv),
             });
             rememberRounds(conv, played);
-            await onStart(game);
+            await onStart({ ...game, voteSeconds: seconds });
           } catch (e) {
             console.error(e);
           }
@@ -151,7 +162,7 @@ export default function Lobby({ room, me, conv, analysis, onImport, actions, err
       {error && <div className="error">{error}</div>}
 
       {isHost ? (
-        <HostControls conv={conv} analysis={analysis} onImport={onImport} onStart={actions.start} label={t('lobby.start')} />
+        <HostControls conv={conv} analysis={analysis} voteSeconds={room.voteSeconds} onImport={onImport} onStart={actions.start} label={t('lobby.start')} />
       ) : (
         <p className="center muted">{t('lobby.waiting')}</p>
       )}
