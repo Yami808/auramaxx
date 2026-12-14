@@ -2,45 +2,6 @@ import { useState } from 'react';
 import { useT } from '../i18n.js';
 import Import from './Import.jsx';
 
-// Petites icônes en trait, couleur héritée (currentColor).
-const ICONS = {
-  chat: <path d="M4 5h16v11H9l-5 4z" />,
-  dots: (
-    <>
-      <circle cx="12" cy="5" r="1.4" />
-      <circle cx="12" cy="12" r="1.4" />
-      <circle cx="12" cy="19" r="1.4" />
-    </>
-  ),
-  share: <path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9" />,
-  photo: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <circle cx="9" cy="10" r="1.6" />
-      <path d="m3 17 5-5 4 4 3-3 6 6" />
-    </>
-  ),
-  folder: <path d="M3 6h6l2 2h10v11H3z" />,
-  user: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
-    </>
-  ),
-  export: <path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4" />,
-  sliders: <path d="M4 7h10m4 0h2M4 17h4m4 0h8M16 5v4M10 15v4" />,
-  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zm4 4h4" />,
-  upload: <path d="M12 16V4m-4 4 4-4 4 4M4 20h16" />,
-};
-
-function Icon({ name }) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {ICONS[name]}
-    </svg>
-  );
-}
-
 // Glyphes simples pour les tuiles (pas de logos officiels).
 export const APPS = {
   whatsapp: { name: 'WhatsApp', glyph: <path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18.4z" /> },
@@ -67,21 +28,20 @@ export function AppGlyph({ id }) {
   );
 }
 
-// Étape : icône + chemin de menus (puces) et/ou choix à faire (bon / mauvais), dans la langue choisie.
+// Étape : chemin de menus (`path`), suivi au besoin d'une précision (`then`), ou phrase (`text`), dans la langue choisie.
 // `profile` : le compte à choisir dans l'export (Facebook et Instagram y sont souvent réunis).
 const meta = (t, entry, profile) => [
-  { icon: 'user', path: [...entry, t('meta.accounts')] },
-  { icon: 'export', path: [t('meta.yourInfo'), t('meta.exportInfo'), t('meta.createExport'), profile, t('meta.toDevice')] },
+  { path: [...entry, t('meta.accounts')] },
+  { path: [t('meta.yourInfo'), t('meta.exportInfo'), t('meta.createExport'), profile, t('meta.toDevice')] },
   {
-    icon: 'sliders',
-    picks: [
-      { on: t('meta.messages'), off: t('meta.all') },
-      { on: 'JSON', off: 'HTML' },
-      { on: t('meta.allTime') },
-      { on: t('meta.mediaQuality'), note: t('meta.yourChoice') },
-    ],
+    text: t('guide.pickMeta', {
+      messages: t('meta.messages'),
+      all: t('meta.all'),
+      allTime: t('meta.allTime'),
+      quality: t('meta.mediaQuality'),
+    }),
   },
-  { icon: 'bell', path: [t('meta.start'), t('meta.notification'), t('meta.download')] },
+  { path: [t('meta.start'), t('meta.notification'), t('meta.download')] },
 ];
 
 // Chemins de menus vérifiés dans les pages d'aide de WhatsApp, Instagram, Facebook et Messenger (décembre 2026).
@@ -97,10 +57,10 @@ const GUIDES = {
       label: 'iPhone / Mac',
       on: isApple,
       steps: [
-        { icon: 'chat', path: [t('wa.chats'), t('wa.group')] },
-        { icon: 'share', path: [t('wa.export')] },
-        { icon: 'photo', picks: [{ on: t('wa.attach'), off: t('wa.noMedia') }] },
-        { icon: 'folder', path: [t('wa.saveFiles'), t('wa.thenHere')] },
+        { path: [t('wa.chats'), t('wa.group')] },
+        { path: [t('wa.export')] },
+        { text: t('guide.pick', { on: t('wa.attach'), off: t('wa.noMedia') }) },
+        { path: [t('wa.saveFiles')], then: `, ${t('wa.thenHere')}` },
       ],
     },
     {
@@ -108,10 +68,10 @@ const GUIDES = {
       label: 'Android',
       on: isAndroid,
       steps: [
-        { icon: 'chat', path: [t('wa.chats')] },
-        { icon: 'dots', path: ['⋮', t('wa.more'), t('wa.export')] },
-        { icon: 'photo', picks: [{ on: t('wa.include'), off: t('wa.noMedia') }] },
-        { icon: 'folder', path: [t('wa.saveZip'), t('wa.where')] },
+        { path: [t('wa.chats'), t('wa.group')] },
+        { path: ['⋮', t('wa.more'), t('wa.export')] },
+        { text: t('guide.pick', { on: t('wa.include'), off: t('wa.noMedia') }) },
+        { path: [t('wa.saveZip')], then: ` (${t('wa.where')})` },
       ],
     },
     {
@@ -120,10 +80,10 @@ const GUIDES = {
       on: () => true,
       // WhatsApp pour Windows et WhatsApp Web : l'export existe, mais toujours sans les médias.
       steps: [
-        { icon: 'chat', path: [t('wa.chats')] },
-        { icon: 'dots', path: ['⋮', t('wa.export')] },
-        { icon: 'sliders', picks: [{ on: t('wa.allMessages'), off: t('wa.customRange') }] },
-        { icon: 'folder', path: [t('wa.exportButton'), t('wa.zipHere')] },
+        { path: [t('wa.chats'), t('wa.group')] },
+        { path: ['⋮', t('wa.export')] },
+        { text: t('guide.pick', { on: t('wa.allMessages'), off: t('wa.customRange') }) },
+        { path: [t('wa.exportButton')], then: `, ${t('wa.zipHere')}` },
       ],
       notes: [{ text: t('guide.pcNoMedia'), warn: true }],
     },
@@ -145,39 +105,6 @@ const GUIDES = {
     ];
   },
 };
-
-function Step({ n, step }) {
-  return (
-    <li className="guide-step">
-      <span className="guide-icon">
-        <Icon name={step.icon} />
-        <b>{n}</b>
-      </span>
-      <div className="guide-body">
-        {step.path && (
-          <div className="guide-path">
-            {step.path.map((p, i) => (
-              <span key={i} className="crumb">
-                {p}
-              </span>
-            ))}
-          </div>
-        )}
-        {step.picks && (
-          <div className="guide-picks">
-            {step.picks.map((p) => (
-              <span key={p.on} className="pick">
-                <span className="pick-on">✓ {p.on}</span>
-                {p.off && <span className="pick-off">{p.off}</span>}
-                {p.note && <span className="pick-note">{p.note}</span>}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-    </li>
-  );
-}
 
 export default function ExportGuide({ app, onBack, onLoaded }) {
   const t = useT();
@@ -205,19 +132,17 @@ export default function ExportGuide({ app, onBack, onLoaded }) {
 
       <ol className="guide">
         {steps.map((s, i) => (
-          <Step key={`${current}-${i}`} n={i + 1} step={s} />
+          <li key={`${current}-${i}`}>{s.text ?? s.path.join('\u00a0› ') + (s.then ?? '')}</li>
         ))}
       </ol>
 
       {notes.map((n) => (
-        <p key={n.text} className={`guide-note${n.warn ? ' warn' : ''}`}>
+        <p key={n.text} className={n.warn ? 'guide-warn' : 'muted small'}>
           {n.text}
         </p>
       ))}
 
-      <div className="one-conv">
-        <span>1</span> {t('guide.onePerGame')}
-      </div>
+      <p className="one-conv">{t('guide.onePerGame')}</p>
 
       <Import onLoaded={onLoaded} label={t(app === 'whatsapp' ? 'guide.importZip' : 'guide.importMeta')} />
     </div>

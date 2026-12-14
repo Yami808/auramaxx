@@ -43,11 +43,15 @@ function RoundVideo({ src, sound, setSound }) {
       if (!video.muted) setSound(false);
     });
   }, [src, sound, setSound]);
+  const label = t(sound ? 'game.soundOff' : 'game.soundOn');
   return (
     <div className="round-video">
       <video ref={ref} className="round-photo" src={src} autoPlay loop muted playsInline preload="auto" />
-      <button type="button" className="sound" onClick={() => setSound(!sound)}>
-        {sound ? t('game.soundOff') : t('game.soundOn')}
+      <button type="button" className="sound" onClick={() => setSound(!sound)} aria-label={label} title={label}>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M11 5 6.5 9H3v6h3.5l4.5 4z" fill="currentColor" />
+          {sound ? <path d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.4a8 8 0 0 1 0 11.2" /> : <path d="m15.5 9.5 5 5m0-5-5 5" />}
+        </svg>
       </button>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Stats } from '../components.jsx';
 import { useT } from '../i18n.js';
 import { SEO } from '../seo.js';
 import ExportGuide, { APPS, AppGlyph } from './ExportGuide.jsx';
@@ -7,41 +8,21 @@ import Import from './Import.jsx';
 const PLATFORM = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger' };
 
 export function ConvSummary({ conv, analysis }) {
-  const t = useT();
   return (
     <div className="card stack">
       <div className="row">
         <h2 className="grow">{conv.title ?? PLATFORM[conv.platform]}</h2>
         {conv.title && <span className="tag">{PLATFORM[conv.platform]}</span>}
       </div>
-      <div className={`stats stats-${2 + [analysis.photos, analysis.videos, analysis.audios].filter((n) => n > 0).length}`}>
-        <div>
-          <b>{conv.participants.length}</b>
-          <span>{t('stats.participants')}</span>
-        </div>
-        <div>
-          <b>{analysis.texts}</b>
-          <span>{t('stats.messages')}</span>
-        </div>
-        {analysis.photos > 0 && (
-          <div>
-            <b>{analysis.photos}</b>
-            <span>{t('stats.photos')}</span>
-          </div>
-        )}
-        {analysis.videos > 0 && (
-          <div>
-            <b>{analysis.videos}</b>
-            <span>{t('stats.videos')}</span>
-          </div>
-        )}
-        {analysis.audios > 0 && (
-          <div>
-            <b>{analysis.audios}</b>
-            <span>{t('stats.audios')}</span>
-          </div>
-        )}
-      </div>
+      <Stats
+        counts={{
+          participants: conv.participants.length,
+          messages: analysis.texts,
+          photos: analysis.photos,
+          videos: analysis.videos,
+          audios: analysis.audios,
+        }}
+      />
     </div>
   );
 }

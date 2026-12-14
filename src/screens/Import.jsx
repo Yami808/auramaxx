@@ -45,9 +45,7 @@ export default function Import({ onLoaded, label, compact = false }) {
     const found = searchConversations(choices, query);
     return (
       <div className="stack">
-        <div className="one-conv">
-          <span>1</span> {t('import.pickOne')}
-        </div>
+        <p className="one-conv">{t('import.pickOne')}</p>
         <input
           type="search"
           className="input"

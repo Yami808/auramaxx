@@ -208,15 +208,17 @@ export default function App() {
           <span className="logo">Auramaxx</span>
         </header>
         <main>{screen}</main>
-        {!(room && me) && !legal && (
-          <footer className="footer">
+        <footer className="footer">
+          <div className="pickers">
+            <ThemePicker value={theme} onChange={pickTheme} />
+            <LangPicker value={lang} onChange={pickLang} />
+          </div>
+          {!(room && me) && !legal && (
             <button type="button" className="link" onClick={openLegal}>
               {t('legal.link')}
             </button>
-          </footer>
-        )}
-        <ThemePicker value={theme} onChange={pickTheme} />
-        <LangPicker value={lang} onChange={pickLang} />
+          )}
+        </footer>
       </div>
     </I18nContext.Provider>
   );

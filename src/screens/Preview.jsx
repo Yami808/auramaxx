@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Chat, Message, MessageText, mediaLabel } from '../chat.jsx';
+import { Stats } from '../components.jsx';
 import { formatDelay, useT } from '../i18n.js';
 import { scoreWithFunny } from '../lib/funny.js';
 import { bestCandidates } from '../lib/score.js';
@@ -35,13 +36,7 @@ export default function Preview({ conv, onReset }) {
           <h2>{conv.title ?? PLATFORM[conv.platform]}</h2>
           {conv.title && <span className="tag">{PLATFORM[conv.platform]}</span>}
         </div>
-        <div className={`stats stats-${3 + [videos, audios].filter((n) => n > 0).length}`}>
-          <div><b>{conv.participants.length}</b><span>{t('stats.participants')}</span></div>
-          <div><b>{texts}</b><span>{t('stats.messages')}</span></div>
-          <div><b>{photos}</b><span>{t('stats.photos')}</span></div>
-          {videos > 0 && <div><b>{videos}</b><span>{t('stats.videos')}</span></div>}
-          {audios > 0 && <div><b>{audios}</b><span>{t('stats.audios')}</span></div>}
-        </div>
+        <Stats counts={{ participants: conv.participants.length, messages: texts, photos, videos, audios }} />
         <ul className="players">
           {conv.participants.map((p) => (
             <li key={p.name}>

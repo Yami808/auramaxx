@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { LANGS, useT } from './i18n.js';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { LANGS, formatCount, useT } from './i18n.js';
 
 // Thèmes proposés : couleurs de fond et d'accent (pastilles du menu). Les variables CSS sont dans styles.css.
 export const THEMES = [
@@ -12,8 +12,8 @@ export const THEMES = [
 ];
 export const DEFAULT_THEME = 'aura';
 
-// Bouton flottant + menu, partagé par le choix du thème (bas gauche) et de la langue (bas droite).
-function FloatingPicker({ side, label, icon, options, renderIcon, value, onChange }) {
+// Bouton + menu, partagé par le choix du thème et de la langue dans le pied de page.
+function Picker({ side, label, icon, options, renderIcon, value, onChange }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -63,7 +63,7 @@ export function ThemePicker({ value, onChange }) {
   const t = useT();
   const current = THEMES.find((o) => o.id === value) ?? THEMES[0];
   return (
-    <FloatingPicker
+    <Picker
       side="left"
       label={t('picker.theme')}
       icon={
@@ -84,7 +84,7 @@ export function ThemePicker({ value, onChange }) {
 export function LangPicker({ value, onChange }) {
   const t = useT();
   return (
-    <FloatingPicker
+    <Picker
       side="right"
       label={t('picker.lang')}
       icon={
@@ -97,5 +97,22 @@ export function LangPicker({ value, onChange }) {
       value={value}
       onChange={onChange}
     />
+  );
+}
+
+// Contenu d'une conversation sur une ligne : « 5 participants, 120 messages, 14 photos ». Les médias absents sont omis.
+export function Stats({ counts }) {
+  const t = useT();
+  const parts = Object.entries(counts)
+    .filter(([key, n]) => n > 0 || key === 'participants' || key === 'messages')
+    .map(([key, n]) => formatCount(t, `stats.${key}`, n));
+  return (
+    <p className="stats">
+      {parts.map((part, i) => (
+        <Fragment key={part}>
+          <span>{part + (i < parts.length - 1 ? ',' : '')}</span>{' '}
+        </Fragment>
+      ))}
+    </p>
   );
 }
