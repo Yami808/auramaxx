@@ -15,7 +15,8 @@ Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en ext
 - Message d'erreur clair si l'export est au format HTML ou non reconnu.
 
 ### Guides d'export intégrés
-- Tutoriel pas à pas par application : WhatsApp (iPhone / Android, détecté automatiquement), Instagram, Messenger.
+- Tutoriel pas à pas par application : WhatsApp (iPhone / Mac, Android, PC), Instagram et Messenger (téléphone, PC). L'appareil est détecté automatiquement.
+- Sur PC (Windows ou WhatsApp Web), WhatsApp exporte sans les médias : le tutoriel le signale.
 
 ### Sélection des meilleurs moments
 - **Score par réactions** : les emojis des autres participants comptent, 😂 🤣 💀 comptent double.

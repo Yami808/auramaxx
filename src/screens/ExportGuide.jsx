@@ -68,9 +68,10 @@ export function AppGlyph({ id }) {
 }
 
 // Étape : icône + chemin de menus (puces) et/ou choix à faire (bon / mauvais), dans la langue choisie.
-const meta = (t, entry) => [
-  { icon: 'user', path: entry },
-  { icon: 'export', path: [t('meta.yourInfo'), t('meta.exportInfo'), t('meta.createExport'), t('meta.toDevice')] },
+// `profile` : le compte à choisir dans l'export (Facebook et Instagram y sont souvent réunis).
+const meta = (t, entry, profile) => [
+  { icon: 'user', path: [...entry, t('meta.accounts')] },
+  { icon: 'export', path: [t('meta.yourInfo'), t('meta.exportInfo'), t('meta.createExport'), profile, t('meta.toDevice')] },
   {
     icon: 'sliders',
     picks: [
@@ -80,28 +81,69 @@ const meta = (t, entry) => [
       { on: t('meta.mediaQuality'), note: t('meta.yourChoice') },
     ],
   },
-  { icon: 'bell', path: [t('meta.notification'), t('meta.download')] },
+  { icon: 'bell', path: [t('meta.start'), t('meta.notification'), t('meta.download')] },
 ];
 
+// Chemins de menus vérifiés dans les pages d'aide de WhatsApp, Instagram, Facebook et Messenger (décembre 2026).
+// Variantes par appareil : `on` dit si c'est celui du visiteur, `notes` s'affiche sous les étapes (`warn` : mise en garde).
+const isAndroid = () => /android/i.test(navigator.userAgent);
+const isApple = () => /iphone|ipad|macintosh/i.test(navigator.userAgent);
+const isPhone = () => /android|iphone|ipad/i.test(navigator.userAgent);
+
 const GUIDES = {
-  whatsapp: (t) => ({
-    variants: {
-      iPhone: [
+  whatsapp: (t) => [
+    {
+      id: 'apple',
+      label: 'iPhone / Mac',
+      on: isApple,
+      steps: [
         { icon: 'chat', path: [t('wa.chats'), t('wa.group')] },
         { icon: 'share', path: [t('wa.export')] },
         { icon: 'photo', picks: [{ on: t('wa.attach'), off: t('wa.noMedia') }] },
         { icon: 'folder', path: [t('wa.saveFiles'), t('wa.thenHere')] },
       ],
-      Android: [
+    },
+    {
+      id: 'android',
+      label: 'Android',
+      on: isAndroid,
+      steps: [
         { icon: 'chat', path: [t('wa.chats')] },
         { icon: 'dots', path: ['⋮', t('wa.more'), t('wa.export')] },
         { icon: 'photo', picks: [{ on: t('wa.include'), off: t('wa.noMedia') }] },
         { icon: 'folder', path: [t('wa.saveZip'), t('wa.where')] },
       ],
     },
-  }),
-  instagram: (t) => ({ steps: meta(t, [t('meta.profile'), '☰', t('meta.accounts')]) }),
-  messenger: (t) => ({ steps: meta(t, ['☰', '⚙', t('meta.accounts')]) }),
+    {
+      id: 'pc',
+      label: 'PC',
+      on: () => true,
+      // WhatsApp pour Windows et WhatsApp Web : l'export existe, mais toujours sans les médias.
+      steps: [
+        { icon: 'chat', path: [t('wa.chats')] },
+        { icon: 'dots', path: ['⋮', t('wa.export')] },
+        { icon: 'sliders', picks: [{ on: t('wa.allMessages'), off: t('wa.customRange') }] },
+        { icon: 'folder', path: [t('wa.exportButton'), t('wa.zipHere')] },
+      ],
+      notes: [{ text: t('guide.pcNoMedia'), warn: true }],
+    },
+  ],
+  instagram: (t) => {
+    const notes = [{ text: t('guide.allChats') }, { text: t('guide.wait') }];
+    return [
+      { id: 'phone', label: t('guide.phone'), on: isPhone, steps: meta(t, [t('meta.profile'), '☰'], 'Instagram'), notes },
+      { id: 'pc', label: 'PC', on: () => true, steps: meta(t, ['instagram.com', t('wa.more'), t('meta.settings')], 'Instagram'), notes },
+    ];
+  },
+  // L'export se demande depuis Facebook : messenger.com a fermé en avril 2026.
+  messenger: (t) => {
+    const settings = [t('meta.settingsPrivacy'), t('meta.settings')];
+    const notes = [{ text: t('guide.encrypted'), warn: true }, { text: t('guide.allChats') }, { text: t('guide.wait') }];
+    return [
+      { id: 'phone', label: t('guide.phone'), on: isPhone, steps: meta(t, ['Facebook', '☰', ...settings], 'Facebook'), notes },
+      { id: 'pc', label: 'PC', on: () => true, steps: meta(t, ['facebook.com', t('meta.profilePhoto'), ...settings], 'Facebook'), notes },
+    ];
+  },
 };
 
 function Step({ n, step }) {
@@ -139,12 +181,9 @@ function Step({ n, step }) {
 
 export default function ExportGuide({ app, onBack, onLoaded }) {
   const t = useT();
-  const guide = GUIDES[app](t);
-  const variants = guide.variants ? Object.keys(guide.variants) : null;
-  const [variant, setVariant] = useState(() =>
-    variants ? (/android/i.test(navigator.userAgent) ? 'Android' : variants[0]) : null,
-  );
-  const steps = variants ? guide.variants[variant] : guide.steps;
+  const variants = GUIDES[app](t);
+  const [chosen, setChosen] = useState(() => variants.find((v) => v.on()).id);
+  const { id: current, steps, notes = [] } = variants.find((v) => v.id === chosen);
 
   return (
     <div className="stack">
@@ -156,21 +195,25 @@ export default function ExportGuide({ app, onBack, onLoaded }) {
         <h2 className="grow">{APPS[app].name}</h2>
       </div>
 
-      {variants && (
-        <div className="seg" role="tablist">
-          {variants.map((v) => (
-            <button key={v} type="button" role="tab" aria-selected={v === variant} className={v === variant ? 'on' : ''} onClick={() => setVariant(v)}>
-              {v}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="seg" role="tablist">
+        {variants.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" aria-selected={id === current} className={id === current ? 'on' : ''} onClick={() => setChosen(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
 
       <ol className="guide">
         {steps.map((s, i) => (
-          <Step key={`${variant}-${i}`} n={i + 1} step={s} />
+          <Step key={`${current}-${i}`} n={i + 1} step={s} />
         ))}
       </ol>
+
+      {notes.map((n) => (
+        <p key={n.text} className={`guide-note${n.warn ? ' warn' : ''}`}>
+          {n.text}
+        </p>
+      ))}
 
       <div className="one-conv">
         <span>1</span> {t('guide.onePerGame')}
