@@ -6,7 +6,7 @@ const MAX_REACTIONS = 30; // par message, comme le serveur
 export const MAX_AUTHORS = 30;
 
 // Émojis propres à un serveur (« :kekw: ») : leur image n'est pas reprise, mais ceux qui rient comptent comme un 😂.
-const LAUGHING = /lul|lol|kek|lmao|rofl|mdr|ptdr|xd|laugh|joy/i;
+const LAUGHING = /lul|lol|kek|lmao|rofl|mdr|ptdr|xd|laugh|joy|haha|jaja|kkk/i;
 const customEmoji = (name) => (LAUGHING.test(name) ? '😂' : '');
 
 // Lien de GIF seul (bouton GIF de Discord) : affiché comme un GIF, pas comme une adresse.

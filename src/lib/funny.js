@@ -5,7 +5,7 @@
 //  - parmi ceux d'avant, c'est le plus travaillé (crié ou long), pas forcément le dernier ;
 //  - cette réaction seule ne prouve rien (1 bon sur 12) : il faut aussi que l'auteur rie à la fin de son message.
 // Ces messages rejoignent ceux que le jeu retient déjà (voir scoreWithFunny), et servent à un outil d'aperçu local.
-import { laughStrength, words } from './laughs.js';
+import { laughStrength, pieces, words } from './laughs.js';
 import { eligibility, hypeMin, scoreConversation } from './score.js';
 
 const MIN_WORDS = 4;
@@ -24,20 +24,17 @@ export const meaningfulWords = (text) => words(text ?? '').filter((w) => !laughS
 // Ne dit rien d'autre qu'un rire : « MDRRR », « ptdr mec », 😂😂.
 export const isOnlyLaugh = (message) => laughStrength(message.text) > 0 && meaningfulWords(message.text) < MIN_WORDS;
 
-// Mots et émojis, un par un.
-const PIECES = /[\p{L}\p{N}]+|\p{Extended_Pictographic}/gu;
-
 /**
  * Où est le rire dans un vrai message ?
  * @returns {{ place: 'start'|'middle'|'end'|null, count: number }} null : pas de rire, ou message trop court pour être autre chose qu'un rire
  */
 export function laughPlace(text) {
   if (!text || meaningfulWords(text) < MIN_WORDS) return { place: null, count: 0 };
-  const pieces = (text.match(PIECES) ?? []).map((p) => laughStrength(p) > 0);
-  const count = pieces.filter(Boolean).length;
+  const laughs = pieces(text).map((p) => laughStrength(p) > 0);
+  const count = laughs.filter(Boolean).length;
   if (!count) return { place: null, count };
-  if (pieces.indexOf(true) <= 1) return { place: 'start', count };
-  return { place: pieces.length - 1 - pieces.lastIndexOf(true) <= 1 ? 'end' : 'middle', count };
+  if (laughs.indexOf(true) <= 1) return { place: 'start', count };
+  return { place: laughs.length - 1 - laughs.lastIndexOf(true) <= 1 ? 'end' : 'middle', count };
 }
 
 function isShouted(text) {

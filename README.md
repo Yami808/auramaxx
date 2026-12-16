@@ -50,8 +50,8 @@ Le détail est ci-dessous.
 
 ### Sélection des meilleurs moments
 - **Score par réactions** : les emojis des autres participants comptent, 😂 🤣 💀 comptent double.
-- **Détection des rires** dans les réponses : « mdr », « ptdr », « jpp », « lol », « haha », « je suis mort », emojis 😂 🤣 💀 😭, keysmash (« hdjskdhs », « sksksk »)… en français et anglais, avec intensité (majuscules, lettres répétées).
-- **Réactions d'engouement** dans les réponses courtes : « NON », « nooon », « quoi ?! », « wsh omg », « attends quoi », 😱 🔥 😳 🤯… (comptent moins qu'un rire).
+- **Détection des rires** dans les réponses : « mdr », « ptdr », « jpp », « lol », « haha », « je suis mort », emojis 😂 🤣 💀 😭, keysmash (« hdjskdhs », « sksksk »)… avec intensité (majuscules, lettres répétées). Aussi dans les autres langues : « jajaja », « me muero » (espagnol), « kkkk », « rsrs », « morri » (portugais), « sto morendo » (italien), « ich lach mich tot » (allemand), « xD » (polonais), « koptum » (turc), « хахаха », « ору » (russe), « χαχα » (grec), « ههههه » (arabe), « hhhh » (Maghreb), « חחח » (hébreu), « wkwk » (indonésien), « =)) » (vietnamien), « 555 » (thaï), « www », « 草 », « 笑 » (japonais), « 哈哈 », « 笑死 », « 2333 » (chinois), « ㅋㅋㅋ » (coréen). Le chinois, le japonais et le thaï, écrits sans espaces, sont coupés en mots par le navigateur (`Intl.Segmenter`).
+- **Réactions d'engouement** dans les réponses courtes : « NON », « nooon », « quoi ?! », « wsh omg », « attends quoi », 😱 🔥 😳 🤯… (comptent moins qu'un rire). Aussi « no way », « WOW », « joder!! », « caralho! », « krass! », « pazzesco! », « kurwa! », « блин! », « 대박! », « 卧槽 », « マジでヤバい »…
 - Chaque rire est attribué au message qu'il vise : surtout le dernier message d'une autre personne, un peu ceux d'avant (la mise en place d'une blague), et en priorité celui dont il reprend les mots (« mdrrr le parking »). Une photo ou une vidéo garde sa part même suivie d'une légende ou d'un commentaire.
 - Un rire rapide pèse plus lourd ; bonus si plusieurs personnes rient.
 - **Engouement minimal** : un message n'est retenu que s'il a vraiment fait réagir (un gros rire immédiat, deux rires, plusieurs réactions ; un rire franc suffit à deux ou trois). Une **photo ou une vidéo** se suffit souvent à elle-même : un seul rire franc ou une seule réaction suffit à la retenir. Un message qui a peu fait réagir ne sert qu'à atteindre le minimum de 3 manches ; un message qui n'a fait réagir personne n'est jamais proposé.
@@ -95,7 +95,7 @@ Le détail est ci-dessous.
 ### Interface
 - **7 langues** : français, anglais, allemand, espagnol, italien, portugais, russe. Langue du navigateur par défaut, choix mémorisé.
 - **6 thèmes**, dont 2 clairs, choix mémorisé.
-- Les **exports** lus et la **détection des rires** sont prévus pour le français et l'anglais, quelle que soit la langue de l'interface.
+- La **détection des rires** marche dans une vingtaine de langues (la plus fine en français et en anglais), quelle que soit la langue de l'interface. Les **exports** lus sont ceux en français et en anglais.
 
 ### Confidentialité et sécurité
 - La conversation est analysée **uniquement dans le navigateur de l'hôte**.
