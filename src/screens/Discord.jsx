@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n.js';
 import { discordSettings, listChannels, loadChannel, login, loginUrl } from '../lib/discord.js';
 import { analyze, playable } from '../lib/rounds.js';
 import { searchConversations } from '../lib/search.js';
+import { ImportedContext } from './Import.jsx';
 
 // Session Discord de l'onglet : évite de se reconnecter pour changer de salon. Jamais écrite dans le navigateur.
 let session = null;
 // Le code de retour ne sert qu'une fois : une seule connexion, même si l'écran est monté deux fois.
 let pending = null;
 const loginOnce = (code) => (pending ??= login(code).then((s) => (session = s)));
+// Serveur choisi et ses salons : on y revient après une partie, pour changer de salon sans tout refaire.
+let picked = null; // { guild, channels, blocked }
 
 const errorKey = (e) => (e?.code === 'empty' ? 'import.empty' : `dc.err.${['login', 'access', 'busy'].includes(e?.code) ? e.code : 'failed'}`);
 
@@ -48,9 +51,11 @@ function Picker({ title, empty, items, onPick, onBack, children }) {
 export default function Discord({ settings, back, onLoaded }) {
   const t = useT();
   const [guilds, setGuilds] = useState(() => session?.guilds ?? null);
-  const [guild, setGuild] = useState(null);
-  const [channels, setChannels] = useState(null);
-  const [blocked, setBlocked] = useState([]); // salons que l'hôte lit, mais pas le bot
+  const imported = useContext(ImportedContext);
+  const resume = session && picked;
+  const [guild, setGuild] = useState(() => (resume ? picked.guild : null));
+  const [channels, setChannels] = useState(() => (resume ? picked.channels : null));
+  const [blocked, setBlocked] = useState(() => (resume ? picked.blocked : [])); // salons que l'hôte lit, mais pas le bot
   const [busy, setBusy] = useState(() => Boolean(back?.code && !session));
   const [count, setCount] = useState(null); // messages lus, pendant le chargement
   const [error, setError] = useState(() => (back?.error ? errorKey({ code: back.error }) : null));
@@ -61,17 +66,19 @@ export default function Discord({ settings, back, onLoaded }) {
     setError(errorKey(e));
     if (e.code !== 'login') return;
     session = null;
+    picked = null;
     setGuilds(null);
     setGuild(null);
     setChannels(null);
   };
 
-  const openGuild = async (picked) => {
+  const openGuild = async (chosen) => {
     setError(null);
     setBusy(true);
     try {
-      const found = await listChannels(session.token, picked);
-      setGuild(picked);
+      const found = await listChannels(session.token, chosen);
+      picked = { guild: chosen, channels: found.channels, blocked: found.blocked };
+      setGuild(chosen);
       setBlocked(found.blocked);
       setChannels(found.channels);
     } catch (e) {
@@ -99,14 +106,15 @@ export default function Discord({ settings, back, onLoaded }) {
 
   useEffect(() => () => reading.current?.abort(), []);
 
-  const openChannel = async (picked) => {
+  const openChannel = async (channel) => {
     setError(null);
     setCount(0);
     reading.current = new AbortController();
     try {
-      const conv = await loadChannel(session.token, guild, { id: picked.key, name: picked.name }, { onProgress: setCount, signal: reading.current.signal });
-      if (playable(analyze(conv))) onLoaded(conv);
-      else setError('import.dull');
+      const conv = await loadChannel(session.token, guild, { id: channel.key, name: channel.name }, { onProgress: setCount, signal: reading.current.signal });
+      if (!playable(analyze(conv))) return setError('import.dull');
+      imported?.set('discord');
+      onLoaded(conv);
     } catch (e) {
       fail(e);
     } finally {
@@ -139,6 +147,7 @@ export default function Discord({ settings, back, onLoaded }) {
           onPick={openChannel}
           onBack={() => {
             setError(null);
+            picked = null;
             setChannels(null);
           }}
         >

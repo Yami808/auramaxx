@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { useT } from '../i18n.js';
 import { droppedFiles, openExportFromFiles } from '../lib/importer.js';
 import { analyze, playable } from '../lib/rounds.js';
@@ -8,11 +8,18 @@ import { searchConversations } from '../lib/search.js';
 const ERRORS = ['html', 'empty', 'media', 'dull', 'unknown'];
 const errorKey = (e) => `import.${ERRORS.includes(e?.code) ? e.code : 'unknown'}`;
 
+// Dernier import, gardé par App pour revenir au choix de la conversation après une partie :
+// la liste des conversations d'un export, 'discord' (salons Discord), ou null.
+export const ImportedContext = createContext(null);
+
 export default function Import({ onLoaded, label, hint = '.zip · .txt · .json', folder = false, compact = false }) {
   const t = useT();
   const [error, setError] = useState(null); // clé de traduction
   const [busy, setBusy] = useState(false);
-  const [choices, setChoices] = useState(null);
+  const shared = useContext(ImportedContext);
+  const [ownChoices, setOwnChoices] = useState(null);
+  const choices = shared ? (Array.isArray(shared.value) ? shared.value : null) : ownChoices;
+  const setChoices = shared ? shared.set : setOwnChoices;
   const [query, setQuery] = useState('');
   const [drag, setDrag] = useState(false);
 

@@ -39,6 +39,7 @@ Le détail est ci-dessous.
 - Dans un dossier, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire.
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.
 - Choix de la conversation quand l'export en contient plusieurs : triées par nombre de messages, avec une **barre de recherche** (sans tenir compte des majuscules, des accents ni des polices fantaisie).
+- Après une partie (bouton « Quitter », en salon ou en jeu), l'hôte revient au choix de la conversation du même export (ou du salon, sur Discord) au lieu de devoir réimporter ; « Changer de conversation » fait de même avant de créer le salon, « Changer de fichier » repart de zéro.
 - **Résumé de la conversation** après l'import : participants, messages, et photos, vidéos, réels et vocaux retenus.
 - Correction de l'encodage cassé des exports Meta (« Ã© » → « é »).
 - Filtrage des messages système (ajouts, départs, appels, messages supprimés, sondages, réactions automatiques…).

@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Stats } from '../components.jsx';
 import { useT } from '../i18n.js';
 import { SEO } from '../seo.js';
 import { useDiscordSettings } from './Discord.jsx';
 import ExportGuide, { APPS, AppGlyph } from './ExportGuide.jsx';
-import Import from './Import.jsx';
+import Import, { ImportedContext } from './Import.jsx';
 
 export function ConvSummary({ conv, analysis }) {
   return (
@@ -58,10 +58,13 @@ function NameForm({ name, label, onSubmit }) {
   );
 }
 
-export default function Home({ lang, conv, analysis, onImport, joinCode, setJoinCode, name, error, clearError, actions, discordReturn, clearDiscordReturn }) {
+export default function Home({ lang, conv, analysis, onImport, onChangeFile, joinCode, setJoinCode, name, error, clearError, actions, discordReturn, clearDiscordReturn }) {
   const t = useT();
   const [code, setCode] = useState('');
-  const [guide, setGuide] = useState(discordReturn ? 'discord' : null); // appli dont on affiche le tutoriel d'export
+  const shared = useContext(ImportedContext);
+  const imported = shared?.value;
+  // Retour d'une partie Discord : on rouvre directement le choix du salon.
+  const [guide, setGuide] = useState(discordReturn || imported === 'discord' ? 'discord' : null); // appli dont on affiche le tutoriel d'export
   const discordSettings = useDiscordSettings();
 
   if (conv) {
@@ -70,7 +73,12 @@ export default function Home({ lang, conv, analysis, onImport, joinCode, setJoin
         <ConvSummary conv={conv} analysis={analysis} />
         {error && <div className="error">{error}</div>}
         <NameForm name={name} label={t('home.create')} onSubmit={actions.create} />
-        <button type="button" className="btn btn-ghost" onClick={() => onImport(null)}>
+        {imported && (
+          <button type="button" className="btn btn-secondary" onClick={() => onImport(null)}>
+            {t('home.changeConv')}
+          </button>
+        )}
+        <button type="button" className="btn btn-ghost" onClick={onChangeFile}>
           {t('home.changeFile')}
         </button>
       </div>
@@ -106,6 +114,7 @@ export default function Home({ lang, conv, analysis, onImport, joinCode, setJoin
           app={guide}
           onBack={() => {
             clearDiscordReturn();
+            if (imported === 'discord') shared.set(null);
             setGuide(null);
           }}
           onLoaded={(loaded) => {

@@ -8,6 +8,7 @@ import { SoundContext, SoundControl, useSoundSetting } from './sound.jsx';
 import { SEO, langFromPath } from './seo.js';
 import Game from './screens/Game.jsx';
 import Home from './screens/Home.jsx';
+import { ImportedContext } from './screens/Import.jsx';
 import Legal from './screens/Legal.jsx';
 import Lobby from './screens/Lobby.jsx';
 import Preview from './screens/Preview.jsx';
@@ -46,6 +47,13 @@ const readSeat = () => {
 
 export default function App() {
   const [conv, setConv] = useState(null); // conversation importée (hôte uniquement, reste dans le navigateur)
+  // Dernier import (liste des conversations d'un export, ou 'discord') : en quittant une partie, on revient au choix de la conversation.
+  const [imported, setImported] = useState(null);
+  const importedValue = useMemo(() => ({ value: imported, set: setImported }), [imported]);
+  const changeFile = () => {
+    setImported(null);
+    setConv(null);
+  };
   const [room, setRoom] = useState(null);
   const [me, setMe] = useState(null);
   const [error, setError] = useState(null); // clé de traduction
@@ -205,7 +213,7 @@ export default function App() {
         <Game room={room} me={me} conv={conv} analysis={analysis} onImport={setConv} actions={actions} error={message} />
       );
   } else if (preview && conv) {
-    screen = <Preview conv={conv} onReset={() => setConv(null)} />;
+    screen = <Preview conv={conv} onReset={changeFile} />;
   } else {
     screen = (
       <Home
@@ -213,6 +221,7 @@ export default function App() {
         conv={conv}
         analysis={analysis}
         onImport={setConv}
+        onChangeFile={changeFile}
         joinCode={joinCode}
         setJoinCode={setJoinCode}
         name={name}
@@ -233,7 +242,9 @@ export default function App() {
           <SoundControl sound={sound} onChange={setSound} />
         </header>
         <main>
-          <SoundContext.Provider value={sound}>{screen}</SoundContext.Provider>
+          <SoundContext.Provider value={sound}>
+            <ImportedContext.Provider value={importedValue}>{screen}</ImportedContext.Provider>
+          </SoundContext.Provider>
         </main>
         <footer className="footer">
           <div className="pickers">
