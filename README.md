@@ -43,6 +43,7 @@ Le détail est ci-dessous.
 - Correction de l'encodage cassé des exports Meta (« Ã© » → « é »).
 - Filtrage des messages système (ajouts, départs, appels, messages supprimés, sondages, réactions automatiques…).
 - Message d'erreur clair si l'export est au format HTML, non reconnu, ou si les `.zip` Meta n'ont que les médias sans les `message_N.json`.
+- Une conversation sans aucun message qui a fait réagir est signalée dès qu'on la choisit (« rien à jouer »), au lieu d'ouvrir un salon impossible à lancer.
 
 ### Guides d'export intégrés
 - Tutoriel pas à pas par application : WhatsApp (iPhone / Mac, Android, PC), Instagram et Messenger (téléphone, PC), Telegram (Telegram Desktop, seule app à proposer l'export), Snapchat (accounts.snapchat.com). L'appareil est détecté automatiquement.

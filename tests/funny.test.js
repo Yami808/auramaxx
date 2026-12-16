@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findDebates } from '../src/lib/debates.js';
 import { findFunny, funnyScores, funnyShape, isOnlyLaugh, laughPlace, pickScore, reactionTarget, scoreWithFunny } from '../src/lib/funny.js';
-import { analyze, buildGame } from '../src/lib/rounds.js';
+import { analyze, buildGame, playable } from '../src/lib/rounds.js';
 import { HYPE_MIN_SMALL, attributeResponses, scoreConversation } from '../src/lib/score.js';
 
 const T = Date.UTC(2026, 0, 1, 20, 0);
@@ -107,6 +107,11 @@ describe('findFunny', () => {
 });
 
 describe('dans les parties', () => {
+  it('conversation sans aucune réaction : rien à jouer', () => {
+    const dull = list([['Ana', 0, 'tu passes à quelle heure ?'], ['Tom', 60, 'vers 18 h'], ['Ana', 120, 'ok']]);
+    expect(playable(analyze({ messages: dull }))).toBe(false);
+    expect(playable(analyze({ messages: OVEN }))).toBe(true);
+  });
   it('le message drôle rejoint les messages retenus, les autres ne changent pas', () => {
     const before = scoreConversation({ messages: OVEN });
     const after = scoreWithFunny({ messages: OVEN });

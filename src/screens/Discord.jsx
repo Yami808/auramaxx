@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n.js';
 import { discordSettings, listChannels, loadChannel, login, loginUrl } from '../lib/discord.js';
+import { analyze, playable } from '../lib/rounds.js';
 import { searchConversations } from '../lib/search.js';
 
 // Session Discord de l'onglet : évite de se reconnecter pour changer de salon. Jamais écrite dans le navigateur.
@@ -103,7 +104,9 @@ export default function Discord({ settings, back, onLoaded }) {
     setCount(0);
     reading.current = new AbortController();
     try {
-      onLoaded(await loadChannel(session.token, guild, { id: picked.key, name: picked.name }, { onProgress: setCount, signal: reading.current.signal }));
+      const conv = await loadChannel(session.token, guild, { id: picked.key, name: picked.name }, { onProgress: setCount, signal: reading.current.signal });
+      if (playable(analyze(conv))) onLoaded(conv);
+      else setError('import.dull');
     } catch (e) {
       fail(e);
     } finally {

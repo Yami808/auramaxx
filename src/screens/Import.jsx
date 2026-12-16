@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useT } from '../i18n.js';
 import { droppedFiles, openExportFromFiles } from '../lib/importer.js';
+import { analyze, playable } from '../lib/rounds.js';
 import { searchConversations } from '../lib/search.js';
 
 // Codes d'erreur de l'import (traduits par les clés « import.* »).
-const ERRORS = ['html', 'empty', 'media', 'unknown'];
+const ERRORS = ['html', 'empty', 'media', 'dull', 'unknown'];
 const errorKey = (e) => `import.${ERRORS.includes(e?.code) ? e.code : 'unknown'}`;
 
 export default function Import({ onLoaded, label, hint = '.zip · .txt · .json', folder = false, compact = false }) {
@@ -16,8 +17,11 @@ export default function Import({ onLoaded, label, hint = '.zip · .txt · .json'
   const [drag, setDrag] = useState(false);
 
   const load = (entry) => {
+    setError(null);
     try {
-      onLoaded(entry.load());
+      const conv = entry.load();
+      if (!playable(analyze(conv))) return setError('import.dull');
+      onLoaded(conv);
     } catch (e) {
       setError(errorKey(e));
     }
@@ -48,6 +52,7 @@ export default function Import({ onLoaded, label, hint = '.zip · .txt · .json'
     return (
       <div className="stack">
         <p className="one-conv">{t('import.pickOne')}</p>
+        {error && <div className="error" role="alert">{t(error)}</div>}
         <input
           type="search"
           className="input"

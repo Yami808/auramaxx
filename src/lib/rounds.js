@@ -60,7 +60,17 @@ async function selectChecked(conv, drawn, check, { max, tries, maxBytes, file })
   return chosen;
 }
 
+// Calculée une fois par conversation : au choix dans la liste, puis par l'écran de partie.
+const analyses = new WeakMap();
 export function analyze(conv) {
+  if (!analyses.has(conv)) analyses.set(conv, analyzeNow(conv));
+  return analyses.get(conv);
+}
+
+// Faux si aucun message n'a fait réagir : rien à jouer, même avec tous les médias.
+export const playable = (analysis) => analysis.maxFor(true, true, true) > 0;
+
+function analyzeNow(conv) {
   const scored = scoreWithFunny(conv);
   const retained = bestCandidates(scored);
   // Messages qui ont un peu fait réagir : seulement pour atteindre le nombre minimal de manches.
