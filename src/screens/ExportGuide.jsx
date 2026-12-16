@@ -95,7 +95,7 @@ const GUIDES = {
     },
   ],
   instagram: (t) => {
-    const notes = [{ text: t('guide.allChats') }, { text: t('guide.wait') }];
+    const notes = [{ text: t('guide.allChats') }, { text: t('guide.wait') }, { text: t('guide.manyZips') }];
     return [
       { id: 'phone', label: t('guide.phone'), on: isPhone, steps: meta(t, [t('meta.profile'), '☰'], 'Instagram'), notes },
       { id: 'pc', label: 'PC', on: () => true, steps: meta(t, ['instagram.com', t('wa.more'), t('meta.settings')], 'Instagram'), notes },
@@ -104,7 +104,7 @@ const GUIDES = {
   // L'export se demande depuis Facebook : messenger.com a fermé en avril 2026.
   messenger: (t) => {
     const settings = [t('meta.settingsPrivacy'), t('meta.settings')];
-    const notes = [{ text: t('guide.encrypted'), warn: true }, { text: t('guide.allChats') }, { text: t('guide.wait') }];
+    const notes = [{ text: t('guide.encrypted'), warn: true }, { text: t('guide.allChats') }, { text: t('guide.wait') }, { text: t('guide.manyZips') }];
     return [
       { id: 'phone', label: t('guide.phone'), on: isPhone, steps: meta(t, ['Facebook', '☰', ...settings], 'Facebook'), notes },
       { id: 'pc', label: 'PC', on: () => true, steps: meta(t, ['facebook.com', t('meta.profilePhoto'), ...settings], 'Facebook'), notes },
