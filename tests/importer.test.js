@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { ImportError, openExport } from '../src/lib/importer.js';
 
@@ -86,6 +87,11 @@ describe('openExport : Messenger', () => {
 
   it('export Messenger en HTML : erreur dédiée', () => {
     expect(() => openExport([file('messenger-export-html.zip')])).toThrow(expect.objectContaining({ code: 'html' }));
+  });
+
+  it('partie Meta sans message_N.json (que des médias) : erreur dédiée', () => {
+    const data = zipSync({ 'your_instagram_activity/messages/inbox/marine_1/photos/1.jpg': new Uint8Array([0xff, 0xd8]) });
+    expect(() => openExport([{ name: 'instagram-x.zip', data }])).toThrow(expect.objectContaining({ code: 'media' }));
   });
 
   it('dossier HTML déposé tel quel : erreur dédiée', () => {

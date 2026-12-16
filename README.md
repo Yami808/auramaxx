@@ -42,7 +42,7 @@ Le détail est ci-dessous.
 - **Résumé de la conversation** après l'import : participants, messages, et photos, vidéos, réels et vocaux retenus.
 - Correction de l'encodage cassé des exports Meta (« Ã© » → « é »).
 - Filtrage des messages système (ajouts, départs, appels, messages supprimés, sondages, réactions automatiques…).
-- Message d'erreur clair si l'export est au format HTML ou non reconnu.
+- Message d'erreur clair si l'export est au format HTML, non reconnu, ou si les `.zip` Meta n'ont que les médias sans les `message_N.json`.
 
 ### Guides d'export intégrés
 - Tutoriel pas à pas par application : WhatsApp (iPhone / Mac, Android, PC), Instagram et Messenger (téléphone, PC), Telegram (Telegram Desktop, seule app à proposer l'export), Snapchat (accounts.snapchat.com). L'appareil est détecté automatiquement.

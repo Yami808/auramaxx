@@ -4,7 +4,7 @@ import { droppedFiles, openExportFromFiles } from '../lib/importer.js';
 import { searchConversations } from '../lib/search.js';
 
 // Codes d'erreur de l'import (traduits par les clés « import.* »).
-const ERRORS = ['html', 'empty', 'unknown'];
+const ERRORS = ['html', 'empty', 'media', 'unknown'];
 const errorKey = (e) => `import.${ERRORS.includes(e?.code) ? e.code : 'unknown'}`;
 
 export default function Import({ onLoaded, label, hint = '.zip · .txt · .json', folder = false, compact = false }) {

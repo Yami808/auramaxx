@@ -10,13 +10,15 @@ import { parseWhatsApp, whatsAppScore } from './parsers/whatsapp.js';
 export class ImportError extends Error {
   constructor(code) {
     super(code);
-    this.code = code; // 'html' | 'unknown' | 'empty'
+    this.code = code; // 'html' | 'unknown' | 'empty' | 'media'
   }
 }
 
 // messages/<inbox|archived_threads|e2ee_cutover|filtered_threads|message_requests>/<conversation>/message_N.json
 const THREAD_JSON = /(?:^|\/)messages\/([a-z_0-9]+\/[^/]+)\/message_\d+\.json$/;
 const THREAD_HTML = /(?:^|\/)messages\/[a-z_0-9]+\/[^/]+\/message_\d+\.html$/;
+// Photos, vidéos… d'une conversation Instagram / Messenger : un export peut n'avoir que ça, sans les message_N.json.
+const THREAD_MEDIA = /(?:^|\/)messages\/[a-z_0-9]+\/[^/]+\/(?:photos|videos|audio|gifs|files)\//;
 // Telegram Desktop : …/ChatExport_2026-12-14/result.json, ou messages.html, messages2.html… au format HTML
 const TELEGRAM_JSON = /(?:^|\/)result\.json$/;
 const TELEGRAM_HTML = /(?:^|\/)messages\d*\.html$/;
@@ -190,6 +192,7 @@ function openZips(zips) {
     return [conv];
   }
   if (files.some((p) => TELEGRAM_HTML.test(p))) throw new ImportError('html');
+  if (files.some((p) => THREAD_MEDIA.test(p))) throw new ImportError('media');
   throw new ImportError('unknown');
 }
 
@@ -216,6 +219,7 @@ export function openExport(files) {
   const found = jsonConversations(jsonEntries, names, readFile);
   if (found) return found;
   if (files.some((f) => /\.html?$/i.test(f.name))) throw new ImportError('html');
+  if (names.some((p) => THREAD_MEDIA.test(p))) throw new ImportError('media');
 
   const txt = files.find((f) => f.data && /\.txt$/i.test(f.name)) ?? files[0];
   if (!txt.data) throw new ImportError('unknown');
