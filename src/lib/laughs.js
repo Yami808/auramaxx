@@ -146,6 +146,21 @@ const isShout = (w) => /\p{Lu}/u.test(w) && w === w.toUpperCase();
  */
 export function laughStrength(text) {
   if (!text) return 0;
+  let strength = known.get(text);
+  if (strength === undefined) {
+    if (known.size >= MAX_KNOWN) known.clear();
+    strength = measureLaugh(text);
+    known.set(text, strength);
+  }
+  return strength;
+}
+
+// Le même texte (« mdr », « ok », les mots qui reviennent) est analysé des centaines de fois par conversation :
+// chaque réponse est gardée. Environ deux fois moins d'attente à l'import d'une grosse conversation.
+const known = new Map();
+const MAX_KNOWN = 200_000;
+
+function measureLaugh(text) {
   let hits = 0;
   let strong = false;
 
