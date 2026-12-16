@@ -37,44 +37,36 @@ export function MessageText({ text }) {
   return MEDIA_TOKENS[text] ? <p className="msg-text msg-media-label">{mediaLabel(t, text)}</p> : <p className="msg-text">{text}</p>;
 }
 
-// Réel Instagram partagé : une carte, car l'export n'en donne que le lien. La vidéo passe par le lecteur
-// d'Instagram (réels publics et encore en ligne seulement), chargé d'office pour le réel à deviner (`auto`), sinon au clic
-// sur « Lire le réel ». Instagram interdit la lecture automatique : il reste à appuyer sur sa flèche.
+// Réel Instagram partagé : le nom du compte et la vidéo, car l'export n'en donne que le lien. La vidéo passe par le
+// lecteur d'Instagram (réels publics et encore en ligne seulement), chargé d'office pour le réel à deviner (`auto`),
+// sinon au clic sur « Lire le réel ». Instagram interdit la lecture automatique : il reste à appuyer sur sa flèche.
+// Le lecteur est rogné (voir .reel-frame) pour n'en garder que la vidéo : son en-tête montrerait le compte même quand
+// on le masque pendant le vote, et ses boutons, mentions J'aime et commentaires chargent la bulle.
 export function ReelCard({ reel, auto = false }) {
   const t = useT();
   const [playing, setPlaying] = useState(auto);
   const url = `https://www.instagram.com/reel/${reel.id}/`;
   return (
     <div className="reel">
-      <div className="reel-head">
-        <span aria-hidden>🎬</span>
-        <b>{t('media.reel')}</b>
-        {reel.owner && <span className="reel-owner">{reel.owner}</span>}
-      </div>
-      {reel.caption && <p className="reel-caption">{reel.caption}</p>}
+      <a className="reel-owner" href={url} target="_blank" rel="noopener noreferrer">
+        {reel.owner || t('media.reel')}
+      </a>
       {playing ? (
-        <>
+        <div className="reel-frame">
           <iframe
-            className="reel-player"
             src={`${url}embed/`}
             title={t('media.reel')}
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             referrerPolicy="no-referrer"
+            scrolling="no"
           />
-          <p className="reel-notice">{t('reel.tap')}</p>
-        </>
+        </div>
       ) : (
-        <>
-          <button type="button" className="reel-play" onClick={() => setPlaying(true)}>
-            {t('reel.play')}
-          </button>
-          <p className="reel-notice">{t('reel.notice')}</p>
-        </>
+        <button type="button" className="reel-play" title={t('reel.notice')} onClick={() => setPlaying(true)}>
+          ▶ {t('reel.play')}
+        </button>
       )}
-      <a className="reel-link" href={url} target="_blank" rel="noopener noreferrer">
-        {t('reel.open')}
-      </a>
     </div>
   );
 }

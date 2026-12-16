@@ -310,16 +310,16 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble .context-photo { max-height: 32vh; }
 .bubble .round-sticker { width: 180px; height: auto; max-height: 180px; object-fit: contain; border-radius: 0; }
 .bubble.media:has(> .round-sticker) { background: none; }
-.reel { display: grid; gap: 8px; width: 320px; max-width: 100%; padding: 12px; }
-.reel p { margin: 0; overflow-wrap: anywhere; }
-.reel-head { display: flex; gap: 6px; align-items: baseline; }
-.reel-owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reel-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.reel { display: grid; gap: 6px; width: min(240px, calc(70vh * 9 / 16)); max-width: 100%; padding: 6px; }
+.reel-owner { padding: 2px 4px 0; overflow: hidden; color: inherit; font-weight: 700; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.reel-owner:hover { text-decoration: underline; }
 .reel-play { padding: 10px 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
 .msg-main .reel-play { background: var(--chat-out-text); color: var(--chat-bg); }
-.reel-notice { font-size: 12px; }
-.reel-link { color: inherit; font-size: 13px; }
-.reel-player { display: block; width: 100%; height: min(480px, 70vh); border: 0; border-radius: 10px; background: #fff; }
+/* Lecteur d'Instagram rogné à la vidéo (9:16). Sa page met la vidéo dans un cadre 4:5 aussi large qu'elle, sous un
+   en-tête de 54 px : l'iframe est agrandie pour que ce cadre ait la hauteur du nôtre, puis centrée ; ses bandes noires,
+   l'en-tête et le bas (J'aime, commentaires) sortent du cadre. */
+.reel-frame { position: relative; container-type: inline-size; aspect-ratio: 9 / 16; overflow: hidden; border-radius: calc(var(--chat-radius) - 3px); background: #000; }
+.reel-frame iframe { position: absolute; top: -54px; left: -21.11cqw; width: 142.22cqw; height: calc(177.78cqw + 54px + 300px); border: 0; }
 .round-audio { display: block; width: 280px; max-width: 100%; }
 .bubble .context-sticker { width: 120px; height: auto; max-height: 120px; object-fit: contain; border-radius: 0; }
 .bubble.media:has(> .context-sticker:only-of-type) { background: none; }
