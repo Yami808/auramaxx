@@ -48,7 +48,7 @@ Le détail est ci-dessous.
 ### Guides d'export intégrés
 - Tutoriel pas à pas par application : WhatsApp (iPhone / Mac, Android, PC), Instagram et Messenger (téléphone, PC), Telegram (Telegram Desktop, seule app à proposer l'export), Snapchat (accounts.snapchat.com). L'appareil est détecté automatiquement.
 - Sur PC (Windows ou WhatsApp Web), WhatsApp exporte sans les médias : le tutoriel le signale.
-- Instagram et Messenger : si Meta découpe l'export en plusieurs fichiers, le tutoriel conseille de ne télécharger que le plus gros, qui contient les messages (les autres n'ont que des médias).
+- Instagram et Messenger : si Meta découpe l'export en plusieurs fichiers, le tutoriel conseille de ne télécharger que le plus gros, qui contient les messages (les autres n'ont que des médias), et prévient qu'une partie des photos, vidéos et vocaux manquera.
 
 ### Sélection des meilleurs moments
 - **Score par réactions** : les emojis des autres participants comptent, 😂 🤣 💀 comptent double.
