@@ -4,7 +4,9 @@ Fonctionnalités, commandes et organisation du code : voir `README.md`, à tenir
 
 ## Avant un push
 
-Ne pas pousser une nouvelle fonctionnalité directement : commit en local, lancer le serveur local (`app` dans `.claude/launch.json`, après `npm run build`) et laisser l'utilisateur tester. Pousser seulement quand il a validé.
+Ce que l'utilisateur voit ou utilise (changement visuel, nouvelle fonctionnalité, comportement du jeu qui change) : ne pas pousser directement. Commit en local, lancer le serveur local (`app` dans `.claude/launch.json`, après `npm run build`) et laisser l'utilisateur tester. Pousser seulement quand il a validé.
+
+Ce qu'il ne voit pas (optimisation, nettoyage du code, tests, documentation) : pas besoin de le faire tester. Les tests passent, puis commit et push directement.
 
 ## Après un push
 
