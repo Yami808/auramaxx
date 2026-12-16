@@ -282,29 +282,32 @@ describe('salon', () => {
     expect(room.votes.get(room.hostId).choice).toBe('Chloé');
   });
 
-  it('ne touche pas au chrono quand on vote, change de vote, arrive ou part', async () => {
+  it('passe à 3 s quand tout le monde a voté, et rend le temps si quelqu’un revient sans avoir voté', async () => {
     const host = player();
     const guest = player();
     const { code } = await host.emit('room:create', { name: 'Alice' });
     const { token } = await guest.emit('room:join', { code, name: 'Zoé' });
-    guest.socket.disconnect();
-    await host.until((s) => s.players.some((p) => !p.connected));
     await host.emit('game:start', GAME);
     const room = handlers.rooms.get(code);
-    const end = room.startedAt + 600;
-    expect(room.deadline).toBe(end);
-    host.socket.emit('game:vote', { choice: 'Bob' }); // tout le monde a voté
+    room.roundMs = 60_000; // chrono long : on voit bien le raccourci
+    room.deadline = room.startedAt + 60_000;
+    const end = room.deadline;
+    host.socket.emit('game:vote', { choice: 'Bob' }); // Zoé n'a pas voté
     await host.until((s) => s.round.myVote === 'Bob');
     expect(room.deadline).toBe(end);
-    host.socket.emit('game:vote', { choice: 'Chloé' });
+    guest.socket.disconnect(); // il ne reste qu'Alice, qui a voté
+    await host.until((s) => s.players.some((p) => !p.connected));
+    expect(room.deadline).toBeLessThanOrEqual(Date.now() + DEFAULT_TIMINGS.allVotedMs);
+    const short = room.deadline;
+    host.socket.emit('game:vote', { choice: 'Chloé' }); // changer d'avis ne rallonge pas
     await host.until((s) => s.round.myVote === 'Chloé');
+    expect(room.deadline).toBe(short);
     const back = player();
-    expect((await back.emit('room:join', { code, token })).ok).toBe(true);
-    await back.emit('room:leave');
-    expect(room.phase).toBe('vote');
+    expect((await back.emit('room:join', { code, token })).ok).toBe(true); // Zoé revient sans avoir voté
     expect(room.deadline).toBe(end);
+    back.socket.emit('game:vote', { choice: 'Bob' });
     await host.until((s) => s.phase === 'reveal');
-    expect(Date.now()).toBeGreaterThanOrEqual(end);
+    expect(Date.now()).toBeLessThan(end);
   });
 
   it('applique le temps de vote choisi par l’hôte, entre 5 et 60 s', async () => {

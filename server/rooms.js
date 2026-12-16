@@ -7,6 +7,7 @@ import { fetchReelSeconds } from './reels.js';
 export const DEFAULT_TIMINGS = {
   voteMs: 10_000, // temps pour voter, tant que l'hôte ne l'a pas réglé
   revealMs: 12_000, // affichage de la réponse avant la manche suivante (l'hôte peut passer)
+  allVotedMs: 3000, // tout le monde a voté : dernières secondes pour changer d'avis
   emptyRoomMs: 2 * 60_000, // salon supprimé après 2 min sans personne
   hostAwayMs: 10 * 60_000, // ou 10 min sans l'hôte (lui seul a la conversation)
   sweepMs: 30_000,
@@ -457,11 +458,23 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
   }
 
   function startClock(room) {
-    clearTimeout(room.timer);
     const { seconds } = room.rounds[room.index];
     room.roundMs = Math.max(room.voteMs, seconds ? Math.round(seconds * 1000) + MEDIA_MARGIN_MS : 0);
-    room.deadline = room.startedAt + room.roundMs;
-    room.timer = setTimeout(() => reveal(room), room.deadline - Date.now() + 300);
+    scheduleReveal(room);
+  }
+
+  // Fin du vote : au bout du chrono, ou 3 s après que tout le monde a voté (jamais plus tard que le chrono).
+  // Rappelée à chaque vote, arrivée ou départ : si quelqu'un doit encore voter, il retrouve tout son temps.
+  function scheduleReveal(room) {
+    if (room.phase !== 'vote') return;
+    const now = Date.now();
+    const list = voters(room);
+    const allVoted = list.length > 0 && list.every((p) => room.votes.has(p.id));
+    const end = room.startedAt + room.roundMs;
+    room.allVotedAt = allVoted ? (room.allVotedAt ?? now) : null; // changer d'avis ensuite ne rallonge pas
+    room.deadline = allVoted ? Math.min(end, room.allVotedAt + T.allVotedMs) : end;
+    clearTimeout(room.timer);
+    room.timer = setTimeout(() => reveal(room), Math.max(0, room.deadline - now) + 300);
   }
 
   const voters = (room) => [...room.players.values()].filter(isConnected);
@@ -473,7 +486,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     room.phase = 'vote';
     room.votes = new Map();
     room.startedAt = Date.now();
-    // Le chrono va toujours au bout : ni les votes, ni les arrivées ou départs ne le changent.
+    room.allVotedAt = null;
     startClock(room);
     broadcast(room);
   }
@@ -485,6 +498,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     const round = room.rounds[room.index];
     const speed = Math.max(0, 1 - (Date.now() - room.startedAt) / room.roundMs);
     room.votes.set(playerId, { choice, points: choice === round.author ? 100 + Math.round(50 * speed) : 0 });
+    scheduleReveal(room);
     broadcast(room);
   }
 
@@ -522,6 +536,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     socket.data.playerId = player.id;
     if (player.id === room.hostId) room.hostSeenAt = Date.now();
     room.emptySince = null;
+    scheduleReveal(room);
     broadcast(room);
     return { ok: true, code: room.code, playerId: player.id, token: player.token };
   }
@@ -551,6 +566,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
     }
     if (playerId === room.hostId && !isConnected(p)) room.hostSeenAt = Date.now();
     if (!voters(room).length) room.emptySince = Date.now();
+    scheduleReveal(room);
     broadcast(room);
   }
 

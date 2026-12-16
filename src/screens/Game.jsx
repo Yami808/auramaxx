@@ -12,14 +12,20 @@ function useNow(intervalMs = 200) {
   return now;
 }
 
+// Chrono du vote, avec à droite combien de joueurs connectés ont voté (« 1 / 2 »).
 function Countdown({ room }) {
   const t = useT();
   const now = useNow();
   const left = Math.max(0, room.deadline - now);
+  const connected = room.players.filter((p) => p.connected);
+  const voted = connected.filter((p) => p.voted).length;
   return (
     <div className="timer">
       <div className="timer-bar" style={{ width: `${(left / room.round.durationMs) * 100}%` }} />
       <span>{t('time.s', { n: Math.ceil(left / 1000) })}</span>
+      <span className={`timer-votes${voted === connected.length ? ' all' : ''}`}>
+        {voted} / {connected.length}
+      </span>
     </div>
   );
 }
@@ -109,8 +115,6 @@ export default function Game({ room, me, actions }) {
   const isHost = room.hostId === me;
   const self = room.players.find((p) => p.id === me);
   const myVote = reveal?.votes[me]?.choice ?? round.myVote;
-  const connected = room.players.filter((p) => p.connected);
-  const votedCount = connected.filter((p) => p.voted).length;
   const names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
 
   return (
@@ -183,12 +187,6 @@ export default function Game({ room, me, actions }) {
           );
         })}
       </div>
-
-      {room.phase === 'vote' && myVote && (
-        <p className="center muted small">
-          {votedCount} / {connected.length}
-        </p>
-      )}
 
       {reveal && (
         <>
