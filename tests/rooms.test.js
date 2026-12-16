@@ -53,6 +53,9 @@ describe('sanitizeGame', () => {
     const game = (platform) => sanitizeGame({ platform, participants: ['A', 'B'], rounds: [{ author: 'A', text: 'salut' }] });
     expect(game('whatsapp').platform).toBe('whatsapp');
     expect(game('instagram').platform).toBe('instagram');
+    const titled = sanitizeGame({ platform: 'instagram', title: '  Les   Galériens ', participants: ['A', 'B'], rounds: [{ author: 'A', text: 'salut' }] });
+    expect(titled.title).toBe('Les Galériens');
+    expect(game('whatsapp').title).toBeNull();
     expect(game('messenger').platform).toBe('messenger');
     expect(game('telegram').platform).toBe('telegram');
     expect(game('snapchat').platform).toBe('snapchat');

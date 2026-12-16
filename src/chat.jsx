@@ -79,8 +79,14 @@ export function ReelCard({ reel, auto = false }) {
   );
 }
 
-export function Chat({ platform, children }) {
-  return <div className={`chat chat-${platform ?? 'default'}`}>{children}</div>;
+// `title` : nom du groupe, en en-tête comme dans la messagerie.
+export function Chat({ platform, title, children }) {
+  return (
+    <div className={`chat chat-${platform ?? 'default'}`}>
+      {title && <div className="chat-head">{title}</div>}
+      {children}
+    </div>
+  );
 }
 
 // Un message : nom de l'auteur (dans la bulle sur WhatsApp et Telegram, au-dessus ailleurs), contenu,

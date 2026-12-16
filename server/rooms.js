@@ -25,7 +25,7 @@ const MAX_ROOMS = 2000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I
 const CODE_LENGTH = 5;
 
-const LIMITS = { photos: 15, photoBytes: 450_000, contextPhotos: 20, contextPhotoBytes: 160_000, contextStickers: 20, contextStickerBytes: 80_000, contextAudios: 10, contextAudioBytes: 300_000, contextClips: 4, contextClipBytes: 1_000_000, reels: 5, reelCaption: 300, videos: 5, videoBytes: 5 * 1024 * 1024, stickers: 5, stickerBytes: 500_000, audios: 3, audioBytes: 300_000, mediaSeconds: 20, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
+const LIMITS = { photos: 15, photoBytes: 450_000, contextPhotos: 20, contextPhotoBytes: 160_000, contextStickers: 20, contextStickerBytes: 80_000, contextAudios: 10, contextAudioBytes: 300_000, contextClips: 4, contextClipBytes: 1_000_000, reels: 5, reelCaption: 300, title: 80, videos: 5, videoBytes: 5 * 1024 * 1024, stickers: 5, stickerBytes: 500_000, audios: 3, audioBytes: 300_000, mediaSeconds: 20, rounds: 50, participants: 200, name: 40, text: 1500, context: 500, reactions: 30, laughs: 15, laughText: 200, emoji: 16, before: 4, after: 5 };
 
 // Pièces jointes d'un lancement, au plus : le média de chaque manche et ceux des messages autour.
 export const MAX_ATTACHMENTS = LIMITS.rounds * (1 + LIMITS.before + LIMITS.after);
@@ -243,7 +243,8 @@ export function sanitizeGame(payload, uploads = new Map()) {
     });
   }
   const platform = PLATFORMS.includes(payload.platform) ? payload.platform : null;
-  return rounds.length ? { platform, participants, rounds } : null;
+  const title = str(payload.title, LIMITS.title).replace(/\s+/g, ' ') || null;
+  return rounds.length ? { platform, title, participants, rounds } : null;
 }
 
 export function cleanName(name) {
@@ -331,6 +332,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
       hostId: room.hostId,
       phase: room.phase, // lobby | vote | reveal | ended
       platform: room.platform,
+      title: room.title,
       voteSeconds: room.voteMs / 1000,
       players: [...room.players.values()].map((p) => ({
         id: p.id,
@@ -439,6 +441,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
 
   function startGame(room, game) {
     room.platform = game.platform;
+    room.title = game.title;
     room.participants = game.participants;
     room.rounds = game.rounds;
     room.index = -1;
@@ -601,6 +604,7 @@ export function registerRoomHandlers(io, { maxMediaBytes = DEFAULT_MEDIA_MB * MB
         phase: 'lobby',
         players: new Map(),
         platform: null,
+        title: null,
         voteMs: T.voteMs,
         participants: [],
         rounds: [],

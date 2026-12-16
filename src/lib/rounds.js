@@ -197,6 +197,7 @@ export async function buildGame(conv, scored, opts) {
   return {
     played: picked.map((s) => messageKey(s.message)),
     platform: conv.platform,
+    title: conv.title ?? null, // nom du groupe, affiché en haut de la partie
     participants: conv.participants.map((p) => p.name).sort((a, b) => a.localeCompare(b, 'fr')),
     rounds: rounds.filter(Boolean),
   };

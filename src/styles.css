@@ -282,6 +282,14 @@ p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   background: var(--chat-bg); color: var(--chat-in-text);
   border: 1px solid var(--card-2); border-radius: var(--radius);
 }
+.chat-head {
+  margin: -14px -12px 6px; padding: 10px 14px;
+  font-weight: 700; color: var(--chat-in-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-bottom: 1px solid color-mix(in srgb, var(--chat-meta) 30%, transparent);
+  background: color-mix(in srgb, var(--chat-in) 70%, var(--chat-bg));
+  border-radius: var(--radius) var(--radius) 0 0;
+}
 .msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 85%; min-width: 0; }
 .msg-author { margin: 4px 0 2px 12px; font-size: 0.75rem; font-weight: 600; color: var(--chat-name); }
 .bubble {

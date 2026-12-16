@@ -128,7 +128,7 @@ export default function Game({ room, me, actions }) {
 
       {room.phase === 'vote' && <Countdown room={room} />}
 
-      <Chat platform={room.platform}>
+      <Chat platform={room.platform} title={room.title}>
         {round.before?.length > 0 && <Thread platform={room.platform} lines={round.before} prefix={`b${room.roundIndex}-`} />}
         <Message
           platform={room.platform}

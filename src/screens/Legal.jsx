@@ -16,7 +16,7 @@ const TEXTS = {
         title: 'Ce qui arrive à la conversation importée',
         items: [
           'Elle est lue et analysée uniquement dans le navigateur de la personne qui l’importe (l’hôte). Elle n’est jamais envoyée en entier. Seul l’import depuis Discord fonctionne autrement : voir plus bas.',
-          'Au lancement, seuls les messages choisis pour les manches partent sur le serveur : leur texte, quelques messages autour pour le contexte, les réactions, les noms des participants, et les photos, vidéos, GIF, stickers et messages vocaux retenus.',
+          'Au lancement, seuls les messages choisis pour les manches partent sur le serveur : leur texte, quelques messages autour pour le contexte, les réactions, le nom du groupe, les noms des participants, et les photos, vidéos, GIF, stickers et messages vocaux retenus.',
           'Ces données restent en mémoire vive, jamais écrites sur disque ni dans une base de données. Elles sont effacées à la fin de la partie, quand l’hôte quitte le salon, ou environ 10 minutes après sa déconnexion.',
           'Les photos sont recompressées et les vidéos nettoyées dans le navigateur avant l’envoi : position GPS, appareil et autres métadonnées sont retirés.',
           'Pendant une manche, les joueurs ne reçoivent que ce qui s’affiche à l’écran ; la réponse n’arrive qu’à la révélation.',
@@ -77,7 +77,7 @@ const TEXTS = {
         title: 'What happens to the imported chat',
         items: [
           'It is read and analysed only in the browser of the person who imports it (the host). It is never sent in full. Only importing from Discord works differently: see below.',
-          'When the game starts, only the messages picked for the rounds go to the server: their text, a few surrounding messages for context, reactions, participant names, and the selected photos, videos, GIFs, stickers and voice messages.',
+          'When the game starts, only the messages picked for the rounds go to the server: their text, a few surrounding messages for context, reactions, the group name, participant names, and the selected photos, videos, GIFs, stickers and voice messages.',
           'This data stays in memory only, never written to disk or to a database. It is erased when the game ends, when the host leaves the room, or about 10 minutes after they disconnected.',
           'Photos are re-compressed and videos cleaned in the browser before upload: GPS position, device and other metadata are removed.',
           'During a round, players only receive what is shown on screen; the answer only arrives at the reveal.',
@@ -138,7 +138,7 @@ const TEXTS = {
         title: 'Was mit dem importierten Chat passiert',
         items: [
           'Er wird nur im Browser der Person gelesen und ausgewertet, die ihn importiert (der Host). Er wird nie vollständig verschickt. Nur der Import aus Discord funktioniert anders: siehe unten.',
-          'Beim Start gehen nur die für die Runden ausgewählten Nachrichten an den Server: ihr Text, ein paar Nachrichten davor und danach als Kontext, Reaktionen, die Namen der Teilnehmer sowie die ausgewählten Fotos, Videos, GIFs, Sticker und Sprachnachrichten.',
+          'Beim Start gehen nur die für die Runden ausgewählten Nachrichten an den Server: ihr Text, ein paar Nachrichten davor und danach als Kontext, Reaktionen, den Gruppennamen, die Namen der Teilnehmer sowie die ausgewählten Fotos, Videos, GIFs, Sticker und Sprachnachrichten.',
           'Diese Daten bleiben nur im Arbeitsspeicher, sie werden nie auf eine Festplatte oder in eine Datenbank geschrieben. Sie werden gelöscht, wenn das Spiel endet, wenn der Host den Raum verlässt, oder etwa 10 Minuten nachdem seine Verbindung abgebrochen ist.',
           'Fotos werden vor dem Hochladen im Browser neu komprimiert und Videos bereinigt: GPS-Position, Gerät und andere Metadaten werden entfernt.',
           'Während einer Runde erhalten die Spieler nur, was auf dem Bildschirm zu sehen ist; die Antwort kommt erst bei der Auflösung.',
@@ -199,7 +199,7 @@ const TEXTS = {
         title: 'Qué pasa con el chat importado',
         items: [
           'Solo se lee y se analiza en el navegador de la persona que lo importa (el anfitrión). Nunca se envía completo. Solo la importación desde Discord funciona de otra forma: ver más abajo.',
-          'Al empezar, solo los mensajes elegidos para las rondas van al servidor: su texto, algunos mensajes de alrededor como contexto, las reacciones, los nombres de los participantes y las fotos, vídeos, GIF, stickers y mensajes de voz seleccionados.',
+          'Al empezar, solo los mensajes elegidos para las rondas van al servidor: su texto, algunos mensajes de alrededor como contexto, las reacciones, el nombre del grupo, los nombres de los participantes y las fotos, vídeos, GIF, stickers y mensajes de voz seleccionados.',
           'Estos datos solo se guardan en memoria, nunca en disco ni en una base de datos. Se borran al terminar la partida, cuando el anfitrión sale de la sala o unos 10 minutos después de que se desconecte.',
           'Las fotos se recomprimen y los vídeos se limpian en el navegador antes de enviarlos: se eliminan la ubicación GPS, el dispositivo y otros metadatos.',
           'Durante una ronda, los jugadores solo reciben lo que se ve en pantalla; la respuesta llega solo en la revelación.',
@@ -260,7 +260,7 @@ const TEXTS = {
         title: 'Cosa succede alla chat importata',
         items: [
           'Viene letta e analizzata solo nel browser di chi la importa (l’host). Non viene mai inviata per intero. Solo l’importazione da Discord funziona diversamente: vedi sotto.',
-          'All’avvio, al server arrivano solo i messaggi scelti per i round: il loro testo, alcuni messaggi vicini come contesto, le reazioni, i nomi dei partecipanti e le foto, i video, le GIF, gli sticker e i messaggi vocali selezionati.',
+          'All’avvio, al server arrivano solo i messaggi scelti per i round: il loro testo, alcuni messaggi vicini come contesto, le reazioni, il nome del gruppo, i nomi dei partecipanti e le foto, i video, le GIF, gli sticker e i messaggi vocali selezionati.',
           'Questi dati restano solo in memoria, mai scritti su disco o in un database. Vengono cancellati a fine partita, quando l’host lascia la stanza o circa 10 minuti dopo la sua disconnessione.',
           'Le foto vengono ricompresse e i video ripuliti nel browser prima dell’invio: posizione GPS, dispositivo e altri metadati vengono rimossi.',
           'Durante un round, i giocatori ricevono solo ciò che appare sullo schermo; la risposta arriva solo alla rivelazione.',
@@ -321,7 +321,7 @@ const TEXTS = {
         title: 'O que acontece à conversa importada',
         items: [
           'É lida e analisada apenas no navegador de quem a importa (o anfitrião). Nunca é enviada por inteiro. Só a importação do Discord funciona de outra forma: ver mais abaixo.',
-          'No início, só as mensagens escolhidas para as rondas vão para o servidor: o seu texto, algumas mensagens à volta para dar contexto, as reações, os nomes dos participantes e as fotos, vídeos, GIF, stickers e mensagens de voz selecionados.',
+          'No início, só as mensagens escolhidas para as rondas vão para o servidor: o seu texto, algumas mensagens à volta para dar contexto, as reações, o nome do grupo, os nomes dos participantes e as fotos, vídeos, GIF, stickers e mensagens de voz selecionados.',
           'Estes dados ficam apenas em memória, nunca são gravados em disco nem numa base de dados. São apagados no fim do jogo, quando o anfitrião sai da sala ou cerca de 10 minutos depois de ele se desligar.',
           'As fotos são recomprimidas e os vídeos limpos no navegador antes do envio: a localização GPS, o aparelho e outros metadados são removidos.',
           'Durante uma ronda, os jogadores só recebem o que aparece no ecrã; a resposta só chega na revelação.',
@@ -382,7 +382,7 @@ const TEXTS = {
         title: 'Что происходит с импортированной перепиской',
         items: [
           'Она читается и анализируется только в браузере того, кто её импортирует (ведущего). Целиком она никогда не отправляется. Иначе работает только импорт из Discord: см. ниже.',
-          'При запуске на сервер уходят только сообщения, выбранные для раундов: их текст, несколько соседних сообщений для контекста, реакции, имена участников, а также выбранные фото, видео, GIF, стикеры и голосовые сообщения.',
+          'При запуске на сервер уходят только сообщения, выбранные для раундов: их текст, несколько соседних сообщений для контекста, реакции, название группы, имена участников, а также выбранные фото, видео, GIF, стикеры и голосовые сообщения.',
           'Эти данные хранятся только в оперативной памяти и никогда не записываются на диск или в базу данных. Они удаляются в конце игры, когда ведущий выходит из комнаты, или примерно через 10 минут после его отключения.',
           'Перед отправкой фото пережимаются, а видео очищаются прямо в браузере: GPS-координаты, сведения об устройстве и другие метаданные удаляются.',
           'Во время раунда игроки получают только то, что видно на экране; ответ приходит только при раскрытии.',
