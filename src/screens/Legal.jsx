@@ -4,7 +4,11 @@ import { useT } from '../i18n.js';
 const CONTACT = import.meta.env.VITE_CONTACT?.trim() || null;
 
 // Hébergeur (obligatoire dans les mentions légales, art. 6-III de la LCEN).
-const HOST = 'Render Services, Inc. — 525 Brannan Street, Suite 300, San Francisco, CA 94107, USA — render.com';
+// Le build pour Cloudflare se fait avec « --mode cloudflare » (npm run cf:deploy) ; sinon, c'est Render.
+const ON_CLOUDFLARE = import.meta.env.MODE === 'cloudflare';
+const HOST = ON_CLOUDFLARE
+  ? 'Cloudflare, Inc. — 101 Townsend Street, San Francisco, CA 94107, USA — cloudflare.com'
+  : 'Render Services, Inc. — 525 Brannan Street, Suite 300, San Francisco, CA 94107, USA — render.com';
 
 // Texte dans chaque langue de l'interface (repli sur l'anglais pour une langue ajoutée plus tard).
 const TEXTS = {
@@ -68,6 +72,7 @@ const TEXTS = {
     contact: 'Contact',
     host: 'Hébergeur',
     region: 'Serveur situé à Francfort (Union européenne).',
+    regionEu: 'Serveur situé dans l’Union européenne.',
   },
   en: {
     title: 'Privacy & legal notice',
@@ -129,6 +134,7 @@ const TEXTS = {
     contact: 'Contact',
     host: 'Hosting',
     region: 'Server located in Frankfurt (European Union).',
+    regionEu: 'Server located in the European Union.',
   },
   de: {
     title: 'Datenschutz & Impressum',
@@ -190,6 +196,7 @@ const TEXTS = {
     contact: 'Kontakt',
     host: 'Hosting',
     region: 'Server in Frankfurt (Europäische Union).',
+    regionEu: 'Server in der Europäischen Union.',
   },
   es: {
     title: 'Privacidad y aviso legal',
@@ -251,6 +258,7 @@ const TEXTS = {
     contact: 'Contacto',
     host: 'Alojamiento',
     region: 'Servidor ubicado en Fráncfort (Unión Europea).',
+    regionEu: 'Servidor ubicado en la Unión Europea.',
   },
   it: {
     title: 'Privacy e note legali',
@@ -312,6 +320,7 @@ const TEXTS = {
     contact: 'Contatto',
     host: 'Hosting',
     region: 'Server situato a Francoforte (Unione europea).',
+    regionEu: 'Server situato nell’Unione europea.',
   },
   pt: {
     title: 'Privacidade e aviso legal',
@@ -373,6 +382,7 @@ const TEXTS = {
     contact: 'Contacto',
     host: 'Alojamento',
     region: 'Servidor localizado em Frankfurt (União Europeia).',
+    regionEu: 'Servidor localizado na União Europeia.',
   },
   ru: {
     title: 'Конфиденциальность и правовая информация',
@@ -434,6 +444,7 @@ const TEXTS = {
     contact: 'Контакт',
     host: 'Хостинг',
     region: 'Сервер находится во Франкфурте (Европейский союз).',
+    regionEu: 'Сервер находится в Европейском союзе.',
   },
 };
 
@@ -470,7 +481,7 @@ export default function Legal({ lang, onBack }) {
         <p>
           {x.host} : {HOST}
         </p>
-        <p className="muted small">{x.region}</p>
+        <p className="muted small">{ON_CLOUDFLARE ? x.regionEu : x.region}</p>
       </section>
     </div>
   );

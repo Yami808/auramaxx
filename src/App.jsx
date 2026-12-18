@@ -92,7 +92,8 @@ export default function App() {
   };
 
   useEffect(() => {
-    const socket = io();
+    // WebSocket d'abord : le seul transport sur Cloudflare. Le repli HTTP sert sur les réseaux qui bloquent les WebSockets.
+    const socket = io({ transports: ['websocket', 'polling'], tryAllTransports: true });
     socketRef.current = socket;
     socket.on('room:state', (state) => {
       // Le chrono est recalculé ici pour ne pas dépendre de l'heure des appareils.

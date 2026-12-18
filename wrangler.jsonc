@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "guesswho",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Fichiers du build. « html_handling: none » : les pages passent par le serveur, qui les remplit selon la langue.
+  "assets": { "directory": "./dist", "binding": "ASSETS", "html_handling": "none" },
+  "durable_objects": { "bindings": [{ "name": "GAME", "class_name": "Game" }] },
+  // Classe SQLite : la seule permise en offre gratuite. Rien n'y est écrit.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Game"] }],
+  // 128 Mo de mémoire en tout chez Cloudflare : le minimum, de quoi tenir une partie pleine.
+  "vars": { "MAX_MEDIA_MB": "52" }
+}

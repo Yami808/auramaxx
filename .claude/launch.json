@@ -17,6 +17,15 @@
         "server/index.js"
       ],
       "port": 3010
+    },
+    {
+      "name": "cloudflare",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "cf:dev"
+      ],
+      "port": 8787
     }
   ]
 }

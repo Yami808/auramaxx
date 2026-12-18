@@ -146,6 +146,8 @@ Interface sur http://127.0.0.1:5180 (serveur sur le port 3010). Node 20.11 ou pl
 | `npm run dev` | Serveur + interface en développement |
 | `npm run build` puis `npm start` | Production (le serveur sert l'interface) |
 | `npm test` | Tests (Vitest) |
+| `npm run cf:dev` | Build et essai de la version Cloudflare en local, sur http://localhost:8787 |
+| `npm run cf:deploy` | Build et mise en ligne sur Cloudflare (après `npx wrangler login`) |
 | `npm run samples` | Régénère les exports d'exemple (inventés) dans `samples/` |
 | `npm run og` | Régénère les images des aperçus de lien (Chrome requis) |
 | `npm audit` | Cherche les failles connues des dépendances |
@@ -160,7 +162,7 @@ Variables d'environnement : `SITE_URL` (adresse publique, à renseigner seulemen
 | `src/lib/` | Import, analyse, score et choix des manches, dans le navigateur |
 | `src/lib/parsers/` | Lecture des exports WhatsApp, Meta, Telegram et Snapchat, et des messages Discord |
 | `src/screens/` | Écrans : accueil, tutoriels, salon, partie, aperçu, mentions légales |
-| `server/` | Serveur Express et Socket.IO : salons, médias en mémoire, relais Discord, pages et référencement |
+| `server/` | Serveur Express et Socket.IO : salons, médias en mémoire, relais Discord, pages et référencement. `app.js` est commun ; `index.js` démarre sous Node (local, Render), `worker.js` sur Cloudflare |
 | `tests/` | Tests Vitest |
 | `samples/` | Exports d'exemple inventés, aucune vraie conversation |
 
@@ -182,3 +184,23 @@ Le secret et le token ne vont jamais dans le dépôt. Avec un autre nom de domai
 Le fichier `render.yaml` est un blueprint Render : sur Render, **New → Blueprint**, choisir le dépôt, et le service web est créé avec la bonne configuration (build `npm ci && npm run build`, démarrage `npm start`, `HOST=0.0.0.0`, Node 22, offre gratuite à Francfort). `VITE_CONTACT` et les trois clés Discord sont facultatifs. Un push sur `main` met le site à jour.
 
 En offre gratuite, l'instance s'endort après 15 min sans visite (premier chargement lent ensuite) et les salons, gardés en mémoire, disparaissent à chaque veille ou redéploiement.
+
+## Hébergement (Cloudflare)
+
+Réglages dans `wrangler.jsonc`. Cloudflare sert les fichiers du build ; tout le reste va à un seul **Durable Object**, qui garde les salons en mémoire, dans l'Union européenne. Rien n'est écrit dans son stockage.
+
+```powershell
+npx wrangler login
+```
+
+```powershell
+npm run cf:deploy
+```
+
+- Un push sur `main` ne met **pas** cette version à jour : relancer `npm run cf:deploy`, qui coupe les parties en cours.
+- Offre gratuite : 100 000 requêtes et 13 000 Go-s par jour. Un seul objet actif 24 h sur 24 en consomme environ 10 800. Au-delà, le site répond par une erreur jusqu'à minuit UTC.
+- 128 Mo de mémoire en tout, d'où `MAX_MEDIA_MB` à 52 : une partie pleine de médias à la fois, ou plusieurs plus légères ; au-delà, « Serveur saturé ».
+- WebSocket obligatoire : pas de repli HTTP, contrairement à Render.
+- Adresse publique : celle de la première visite, ou la variable `SITE_URL` avec un nom de domaine à soi.
+- `VITE_CONTACT` (adresse des mentions légales) : à mettre dans `.env` avant le build.
+- Discord (facultatif) : `npx wrangler secret put` suivi de `DISCORD_CLIENT_ID`, puis de même pour `DISCORD_CLIENT_SECRET` et `DISCORD_BOT_TOKEN` ; ajouter l'adresse `/discord` du site aux Redirects du portail Discord.

@@ -290,7 +290,7 @@ export function registerDiscord(app, config, { trustProxy = false, fetch = globa
       session(req);
       const { url } = req.query;
       if (!isDiscordFile(url)) throw new DiscordError('access', 403);
-      const file = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, redirect: 'error', signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
+      const file = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, redirect: 'manual', signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
       if (!file.ok || !file.body || Number(file.headers.get('content-length')) > MAX_FILE_BYTES) {
         await file.body?.cancel();
         throw new DiscordError('access', 404);
