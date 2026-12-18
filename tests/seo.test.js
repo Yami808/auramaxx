@@ -1,5 +1,6 @@
+import express from 'express';
 import { describe, expect, it } from 'vitest';
-import { renderPage, robotsTxt, sitemapXml, siteUrl } from '../server/seo.js';
+import { registerPages, renderPage, robotsTxt, sitemapXml, siteUrl } from '../server/seo.js';
 import { DICTS } from '../src/i18n.js';
 import { SEO, langFromPath } from '../src/seo.js';
 
@@ -38,5 +39,22 @@ describe('référencement', () => {
     expect(sitemapXml(site).match(/<loc>/g)).toHaveLength(8);
     expect(siteUrl({ SITE_URL: 'https://a.fr/', RENDER_EXTERNAL_URL: 'https://b.fr' })).toBe('https://a.fr');
     expect(siteUrl({ RENDER_EXTERNAL_URL: 'https://b.fr' })).toBe('https://b.fr');
+  });
+  it('suit l’adresse de chaque requête quand elle est donnée par une fonction', async () => {
+    const app = express();
+    registerPages(app, html, (req) => `https://${req.get('x-site')}`);
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((ok) => server.once('listening', ok));
+    try {
+      const get = async (path, name) => (await fetch(`http://127.0.0.1:${server.address().port}${path}`, { headers: { 'x-site': name } })).text();
+      for (const path of ['/', '/robots.txt', '/sitemap.xml']) {
+        expect(await get(path, 'ancien.fr')).toContain('https://ancien.fr/');
+        const after = await get(path, 'nouveau.fr');
+        expect(after).toContain('https://nouveau.fr/');
+        expect(after).not.toContain('ancien.fr');
+      }
+    } finally {
+      server.close();
+    }
   });
 });

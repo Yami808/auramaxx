@@ -201,6 +201,6 @@ npm run cf:deploy
 - Offre gratuite : 100 000 requêtes et 13 000 Go-s par jour. Un seul objet actif 24 h sur 24 en consomme environ 10 800. Au-delà, le site répond par une erreur jusqu'à minuit UTC.
 - 128 Mo de mémoire en tout, d'où `MAX_MEDIA_MB` à 52 : une partie pleine de médias à la fois, ou plusieurs plus légères ; au-delà, « Serveur saturé ».
 - WebSocket obligatoire : pas de repli HTTP, contrairement à Render.
-- Adresse publique : celle de la première visite, ou la variable `SITE_URL` avec un nom de domaine à soi.
+- Adresse publique : celle que le visiteur utilise, ou la variable `SITE_URL` avec un nom de domaine à soi.
 - `VITE_CONTACT` (adresse des mentions légales) : à mettre dans `.env` avant le build.
 - Discord (facultatif) : `npx wrangler secret put` suivi de `DISCORD_CLIENT_ID`, puis de même pour `DISCORD_CLIENT_SECRET` et `DISCORD_BOT_TOKEN` ; ajouter l'adresse `/discord` du site aux Redirects du portail Discord.

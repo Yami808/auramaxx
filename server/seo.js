@@ -53,15 +53,17 @@ ${urls}
 `;
 }
 
+// `site` : adresse publique, ou fonction qui la donne pour une requête (Cloudflare, où elle peut changer sans redémarrage).
 export function registerPages(app, html, site) {
-  app.get('/robots.txt', (req, res) => res.type('text/plain').send(robotsTxt(site)));
-  app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(sitemapXml(site)));
+  const siteOf = typeof site === 'function' ? site : () => site;
+  app.get('/robots.txt', (req, res) => res.type('text/plain').send(robotsTxt(siteOf(req))));
+  app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(sitemapXml(siteOf(req))));
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     // Première langue du navigateur que le site connaît, anglais sinon (même règle que detectLang).
     const wanted = req.acceptsLanguages().map((l) => l.slice(0, 2).toLowerCase());
     const lang = langFromPath(req.path) ?? wanted.find((l) => LANGS.includes(l)) ?? 'en';
     res.set({ 'Cache-Control': 'no-cache', 'Content-Language': lang }).vary('Accept-Language');
-    res.type('html').send(renderPage(html, { path: req.path, site, lang }));
+    res.type('html').send(renderPage(html, { path: req.path, site: siteOf(req), lang }));
   });
 }

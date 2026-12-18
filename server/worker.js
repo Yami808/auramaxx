@@ -63,12 +63,13 @@ export class Game extends DurableObject {
     const media = mediaLimit(this.env.MAX_MEDIA_MB);
     if (media.warning) console.warn(media.warning);
 
+    const { protocol } = new URL(origin);
     const app = express();
     const server = http.createServer(app);
     this.io = new Server(server, { ...SOCKET_OPTIONS, transports: ['websocket'], serveClient: false, wsEngine: WsEngine });
     const trustProxy = 'render'; // même en-tête que sur Render : CF-Connecting-IP, posé par Cloudflare
     const roomHandlers = registerRoomHandlers(this.io, { maxMediaBytes: media.bytes, trustProxy });
-    setupApp(app, { roomHandlers, env: this.env, trustProxy, html, site: this.env.SITE_URL || origin });
+    setupApp(app, { roomHandlers, env: this.env, trustProxy, html, site: this.env.SITE_URL || ((req) => `${protocol}//${req.headers.host}`) });
     server.listen(PORT);
   }
 
