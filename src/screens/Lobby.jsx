@@ -35,10 +35,12 @@ export function HostControls({ conv, analysis, voteSeconds, onImport, onStart, l
   const [photos, setPhotos] = useState(true);
   const [videos, setVideos] = useState(true);
   const [audios, setAudios] = useState(true);
+  const [reels, setReels] = useState(true);
   const withPhotos = photos && !!analysis?.hasPhotos;
   const withVideos = videos && !!analysis?.hasVideos;
   const withAudios = audios && !!analysis?.hasAudios;
-  const max = analysis?.maxFor(withPhotos, withVideos, withAudios) ?? 0;
+  const withReels = reels && !!analysis?.hasReels;
+  const max = analysis?.maxFor(withPhotos, withVideos, withAudios, withReels) ?? 0;
   const min = Math.min(MIN_ROUNDS, max);
   const [count, setCount] = useState(DEFAULT_ROUNDS);
   const [seconds, setSeconds] = useState(voteSeconds);
@@ -81,6 +83,12 @@ export function HostControls({ conv, analysis, voteSeconds, onImport, onStart, l
           <input type="checkbox" checked={videos} onChange={(e) => setVideos(e.target.checked)} />
         </label>
       )}
+      {analysis.hasReels && (
+        <label className="card setting toggle">
+          <span className="grow">{t('lobby.reels')}</span>
+          <input type="checkbox" checked={reels} onChange={(e) => setReels(e.target.checked)} />
+        </label>
+      )}
       {analysis.hasAudios && (
         <label className="card setting toggle">
           <span className="grow">
@@ -102,6 +110,7 @@ export function HostControls({ conv, analysis, voteSeconds, onImport, onStart, l
               photos: withPhotos,
               videos: withVideos,
               audios: withAudios,
+              reels: withReels,
               compress: compressPhoto,
               prepareSticker,
               checkAudio: checkVoice,

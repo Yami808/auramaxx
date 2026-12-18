@@ -232,8 +232,8 @@ export function scoreConversation(conv, options = {}) {
   });
 }
 
-// Le type de manche est-il activé par l'hôte ? Les stickers suivent l'option des photos, les réels celle des vidéos.
-const allowed = (kind, { photos = true, videos = true, audios = true, reels = videos }) =>
+// Le type de manche est-il activé par l'hôte ? Les stickers suivent l'option des photos.
+const allowed = (kind, { photos = true, videos = true, audios = true, reels = true }) =>
   kind === 'text' || ((kind === 'photo' || kind === 'sticker') && photos) || (kind === 'video' && videos) || (kind === 'audio' && audios) || (kind === 'reel' && reels);
 
 // Candidats retenus (ayant vraiment fait réagir), du meilleur au moins bon.
@@ -258,7 +258,7 @@ export const messageKey = (m) => `${m.timestamp}|${m.author}`;
  */
 const MEDIA_SHARE_MAX = 0.4;
 
-export function pickRounds(scored, { rounds = 10, photos = true, videos = true, audios = true, reels = videos, random = Math.random, recent = new Set() } = {}) {
+export function pickRounds(scored, { rounds = 10, photos = true, videos = true, audios = true, reels = true, random = Math.random, recent = new Set() } = {}) {
   const pool = scored.filter((s) => s.kind && s.score > 0 && allowed(s.kind, { photos, videos, audios, reels }));
   const draw = new Map(pool.map((s) => [s, random()]));
   const picked = [];

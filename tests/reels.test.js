@@ -41,21 +41,24 @@ describe('réels partagés', () => {
   it('reçoivent les rires qui suivent et deviennent des manches, 5 au plus', async () => {
     const conv = conversation();
     const a = analyze(conv);
-    expect(a).toMatchObject({ reels: 12, hasVideos: true });
-    const game = await buildGame(conv, a.scored, { rounds: a.maxFor(true, true, true) });
+    expect(a).toMatchObject({ reels: 12, hasReels: true, hasVideos: false });
+    const game = await buildGame(conv, a.scored, { rounds: a.maxFor(true, false, false, true) });
     expect(game.rounds).toHaveLength(MAX_REELS);
     expect(game.rounds.every((r) => r.kind === 'reel' && r.reel.id)).toBe(true);
     expect(sanitizeGame(game).rounds).toHaveLength(MAX_REELS);
   });
 
-  it('suivent l’option vidéos', async () => {
+  it('suivent l’option réels, pas celle des vidéos', async () => {
     const conv = conversation();
     const a = analyze(conv);
-    expect((await buildGame(conv, a.scored, { rounds: 10, videos: false })).rounds).toEqual([]);
+    expect((await buildGame(conv, a.scored, { rounds: 10, reels: false })).rounds).toEqual([]);
+    // Les réels ne dépendent pas de l'option des vidéos.
+    expect(a.maxFor(true, true, true, false)).toBe(0);
+    expect((await buildGame(conv, a.scored, { rounds: 5, videos: false })).rounds).toHaveLength(5);
     const after = { sender_name: 'Noé', timestamp_ms: 2000, content: 'on dirait trop toi au ski mdrrrr' };
     const c = parse([{ share: reel('ABCdef123') }, { ...after, reactions: [{ actor: 'Jade', reaction: 'ð\u009f\u0098\u0082' }, { actor: 'Zoé', reaction: 'ð\u009f\u0098\u0082' }] }]);
     const conv2 = { ...c, participants: participantsOf(c.messages), readFile: () => null };
-    const build = async (videos) => (await buildGame(conv2, analyze(conv2).scored.filter((s) => s.kind === 'text'), { rounds: 1, videos })).rounds[0].before;
+    const build = async (reels) => (await buildGame(conv2, analyze(conv2).scored.filter((s) => s.kind === 'text'), { rounds: 1, reels })).rounds[0].before;
     expect(await build(true)).toEqual([{ author: 'Jade', text: '', reel: { id: 'ABCdef123', owner: '', caption: '' } }]);
     expect(await build(false)).toEqual([{ author: 'Jade', text: '[réel]' }]);
   });

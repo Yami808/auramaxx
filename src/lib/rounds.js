@@ -68,7 +68,7 @@ export function analyze(conv) {
 }
 
 // Faux si aucun message n'a fait réagir : rien à jouer, même avec tous les médias.
-export const playable = (analysis) => analysis.maxFor(true, true, true) > 0;
+export const playable = (analysis) => analysis.maxFor(true, true, true, true) > 0;
 
 function analyzeNow(conv) {
   const scored = scoreWithFunny(conv);
@@ -86,21 +86,22 @@ function analyzeNow(conv) {
   const photoPool = Math.min(MAX_PHOTOS, count(scored, 'photo')) + Math.min(MAX_STICKERS, count(scored, 'sticker'));
   const videoPool = Math.min(MAX_VIDEOS, count(scored, 'video'));
   const audioPool = Math.min(MAX_AUDIOS, count(scored, 'audio'));
-  const maxFor = (withPhotos, withVideos = false, withAudios = false) => {
+  const maxFor = (withPhotos, withVideos = false, withAudios = false, withReels = false) => {
     const good =
       texts +
       (withPhotos ? Math.min(photos, MAX_PHOTOS) + Math.min(stickers, MAX_STICKERS) : 0) +
-      (withVideos ? Math.min(videos, MAX_VIDEOS) + Math.min(reels, MAX_REELS) : 0) +
-      (withAudios ? Math.min(audios, MAX_AUDIOS) : 0);
+      (withVideos ? Math.min(videos, MAX_VIDEOS) : 0) +
+      (withAudios ? Math.min(audios, MAX_AUDIOS) : 0) +
+      (withReels ? Math.min(reels, MAX_REELS) : 0);
     const extra =
       count(weak, 'text') +
       (withPhotos ? count(weak, 'photo') + count(weak, 'sticker') : 0) +
-      (withVideos ? count(weak, 'video') + count(weak, 'reel') : 0) +
-      (withAudios ? count(weak, 'audio') : 0);
+      (withVideos ? count(weak, 'video') : 0) +
+      (withAudios ? count(weak, 'audio') : 0) +
+      (withReels ? count(weak, 'reel') : 0);
     return Math.min(MAX_ROUNDS, Math.max(good, Math.min(MIN_ROUNDS, good + extra)));
   };
-  const hasVideos = videoPool + count(scored, 'reel') > 0;
-  return { scored, texts, photos, videos, stickers, audios, reels, hasPhotos: photoPool > 0, hasVideos, hasAudios: audioPool > 0, maxFor };
+  return { scored, texts, photos, videos, stickers, audios, reels, hasPhotos: photoPool > 0, hasVideos: videoPool > 0, hasAudios: audioPool > 0, hasReels: count(scored, 'reel') > 0, maxFor };
 }
 
 const line = ({ author, text, photo, file, reel, caption }) =>
@@ -114,7 +115,7 @@ async function attachContextMedia(conv, rounds, prepare, { reels }) {
   const cache = new Map();
   const resolve = async (l) => {
     if (l.reel && !reels) {
-      const { reel, ...rest } = l; // vidéos refusées par l'hôte : libellé seul
+      const { reel, ...rest } = l; // réels refusés par l'hôte : libellé seul
       return { ...rest, text: l.text || '[réel]' };
     }
     if (!l.file) return l;
@@ -168,7 +169,7 @@ const toRound = (s) => {
  * @param {Set<string>} [recent] clés (messageKey) des manches jouées récemment : repassées derrière les autres
  */
 export async function buildGame(conv, scored, opts) {
-  const { rounds: count, photos = true, videos = true, audios = true, compress, compressContext, contextMedia = {}, checkVideo, checkAudio, prepareSticker } = opts;
+  const { rounds: count, photos = true, videos = true, audios = true, reels = true, compress, compressContext, contextMedia = {}, checkVideo, checkAudio, prepareSticker } = opts;
   const { recent = new Set(), random = Math.random } = opts;
   const draw = { random, recent };
   const videoData = videos && checkVideo ? await selectVideos(conv, scored, checkVideo, draw) : new Map();
@@ -176,7 +177,7 @@ export async function buildGame(conv, scored, opts) {
   const checked = new Map([...videoData, ...audioData]);
   // Sans préparation des stickers, ils ne peuvent pas servir de manche.
   const usable = prepareSticker ? scored : scored.filter((s) => s.kind !== 'sticker');
-  const picked = pickRounds(pool(usable, photos, checked, draw), { rounds: count, photos, videos: videoData.size > 0, audios: audioData.size > 0, reels: videos, random, recent });
+  const picked = pickRounds(pool(usable, photos, checked, draw), { rounds: count, photos, videos: videoData.size > 0, audios: audioData.size > 0, reels, random, recent });
   const rounds = await Promise.all(
     picked.map(async (s) => {
       const round = toRound(s);
@@ -193,7 +194,7 @@ export async function buildGame(conv, scored, opts) {
       return photo ? { ...round, photo } : null; // photo illisible : manche écartée
     }),
   );
-  await attachContextMedia(conv, rounds, { ...contextMedia, photo: compressContext }, { reels: videos });
+  await attachContextMedia(conv, rounds, { ...contextMedia, photo: compressContext }, { reels });
   return {
     played: picked.map((s) => messageKey(s.message)),
     platform: conv.platform,
