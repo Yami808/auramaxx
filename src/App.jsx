@@ -15,8 +15,8 @@ import Preview from './screens/Preview.jsx';
 
 const SEAT_KEY = 'qadc_seat'; // { code, token } pour retrouver sa place après un rechargement
 const NAME_KEY = 'qadc_name';
-const THEME_KEY = 'auramaxx_theme';
-const LANG_KEY = 'auramaxx_lang';
+const THEME_KEY = 'guesswho_theme';
+const LANG_KEY = 'guesswho_lang';
 
 // Codes d'erreur renvoyés par le serveur (traduits par les clés « err.* »).
 const ERRORS = ['noRoom', 'full', 'playing', 'name', 'tooMany', 'invalid', 'busy', 'closed', 'lost'];

@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useT } from './i18n.js';
 
-const SOUND_KEY = 'auramaxx_sound';
+const SOUND_KEY = 'guesswho_sound';
 const DEFAULT_SOUND = { volume: 0.8, muted: false };
 
 export const SoundContext = createContext(DEFAULT_SOUND);

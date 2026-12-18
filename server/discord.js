@@ -69,7 +69,7 @@ const canRead = (perms) => (perms & READ) === READ;
 
 // ---- Jeton de session ----
 
-const sign = (body, secret) => crypto.createHmac('sha256', `auramaxx-discord:${secret}`).update(body).digest('base64url');
+const sign = (body, secret) => crypto.createHmac('sha256', `guesswho-discord:${secret}`).update(body).digest('base64url');
 
 export function makeToken(session, secret, now = Date.now()) {
   const body = Buffer.from(JSON.stringify({ ...session, exp: now + SESSION_MS })).toString('base64url');

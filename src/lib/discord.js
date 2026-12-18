@@ -4,7 +4,7 @@ import { parseDiscord } from './parsers/discord.js';
 
 export const DISCORD_PATH = '/discord'; // adresse de retour, déclarée dans le portail développeur de Discord
 export const MAX_MESSAGES = 10_000; // les plus récents
-const STATE_KEY = 'auramaxx_discord_state';
+const STATE_KEY = 'guesswho_discord_state';
 const STATE_MS = 15 * 60_000;
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // comme le serveur
 
