@@ -26,7 +26,7 @@ export function renderPage(html, { path, site, lang }) {
         ]
       : ['<meta name="robots" content="noindex" />']),
     '<meta property="og:type" content="website" />',
-    '<meta property="og:site_name" content="Auramaxx" />',
+    '<meta property="og:site_name" content="guesswho" />',
     `<meta property="og:locale" content="${locale}" />`,
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,

@@ -114,5 +114,5 @@ app.use((err, req, res, _next) => {
 });
 
 server.listen(PORT, HOST, () =>
-  console.log(`auramaxx server on http://${HOST}:${PORT} (médias : ${Math.round(media.bytes / 1024 / 1024)} Mo max)`),
+  console.log(`guesswho server on http://${HOST}:${PORT} (médias : ${Math.round(media.bytes / 1024 / 1024)} Mo max)`),
 );

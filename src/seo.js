@@ -3,7 +3,7 @@
 export const SEO = {
   fr: {
     locale: 'fr_FR',
-    title: 'Auramaxx : qui a envoyé ce message ?',
+    title: 'guesswho : qui a envoyé ce message ?',
     description:
       'Importe un groupe WhatsApp, Instagram, Messenger, Telegram, Snapchat ou Discord. Le jeu en tire les messages les plus drôles, et chacun devine leur auteur.',
     heading: 'Qui a envoyé ce message ?',
@@ -13,7 +13,7 @@ export const SEO = {
   },
   en: {
     locale: 'en_US',
-    title: 'Auramaxx: who sent that message?',
+    title: 'guesswho: who sent that message?',
     description:
       'Import a WhatsApp, Instagram, Messenger, Telegram, Snapchat or Discord group chat. The game picks the funniest messages, everyone guesses who sent them.',
     heading: 'Who sent that message?',
@@ -23,7 +23,7 @@ export const SEO = {
   },
   de: {
     locale: 'de_DE',
-    title: 'Auramaxx: Wer hat das geschrieben?',
+    title: 'guesswho: Wer hat das geschrieben?',
     description:
       'Importiere einen Chat aus WhatsApp, Instagram, Messenger, Telegram, Snapchat oder Discord. Das Spiel zeigt die lustigsten Nachrichten, alle raten den Absender.',
     heading: 'Wer hat das geschrieben?',
@@ -33,7 +33,7 @@ export const SEO = {
   },
   es: {
     locale: 'es_ES',
-    title: 'Auramaxx: ¿quién envió este mensaje?',
+    title: 'guesswho: ¿quién envió este mensaje?',
     description:
       'Importa un chat de WhatsApp, Instagram, Messenger, Telegram, Snapchat o Discord. El juego elige los mensajes más graciosos y cada uno adivina quién los envió.',
     heading: '¿Quién envió este mensaje?',
@@ -43,7 +43,7 @@ export const SEO = {
   },
   it: {
     locale: 'it_IT',
-    title: 'Auramaxx: chi ha mandato questo messaggio?',
+    title: 'guesswho: chi ha mandato questo messaggio?',
     description:
       'Importa una chat di WhatsApp, Instagram, Messenger, Telegram, Snapchat o Discord. Il gioco sceglie i messaggi più divertenti e ognuno indovina l’autore.',
     heading: 'Chi ha mandato questo messaggio?',
@@ -53,7 +53,7 @@ export const SEO = {
   },
   pt: {
     locale: 'pt_BR',
-    title: 'Auramaxx: quem mandou essa mensagem?',
+    title: 'guesswho: quem mandou essa mensagem?',
     description:
       'Importe um grupo do WhatsApp, Instagram, Messenger, Telegram, Snapchat ou Discord. O jogo escolhe as mensagens mais engraçadas e cada um adivinha o autor.',
     heading: 'Quem mandou essa mensagem?',
@@ -63,7 +63,7 @@ export const SEO = {
   },
   ru: {
     locale: 'ru_RU',
-    title: 'Auramaxx: кто это написал?',
+    title: 'guesswho: кто это написал?',
     description:
       'Импортируй чат из WhatsApp, Instagram, Messenger, Telegram, Snapchat или Discord. Игра выберет самые смешные сообщения, а друзья угадают, кто их отправил.',
     heading: 'Кто это написал?',

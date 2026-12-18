@@ -35,7 +35,7 @@ h1{font-size:60px;line-height:1.1;font-weight:800;letter-spacing:-1px}
 .who{color:#a8a8a8;font-size:26px;font-weight:600;margin:0 0 8px 24px}
 .bubble{background:#ffd23f;color:#121212;border-radius:32px;border-bottom-left-radius:8px;padding:26px 32px;font-size:36px;line-height:1.25;font-weight:600;margin-bottom:32px}
 .choice{background:#1e1e1e;border:3px solid #2a2a2a;border-radius:20px;padding:16px 28px;font-size:30px;font-weight:600;margin-top:14px}
-</style><div><div class="brand">${logo}Auramaxx</div><h1>${SEO[lang].heading}</h1></div>
+</style><div><div class="brand">${logo}guesswho</div><h1>${SEO[lang].heading}</h1></div>
 <div><div class="who">???</div><div class="bubble">${message}</div>${names.map((n) => `<div class="choice">${n}</div>`).join('')}</div></html>`;
 };
 

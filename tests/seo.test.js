@@ -3,7 +3,7 @@ import { renderPage, robotsTxt, sitemapXml, siteUrl } from '../server/seo.js';
 import { DICTS } from '../src/i18n.js';
 import { SEO, langFromPath } from '../src/seo.js';
 
-const html = '<html lang="fr"><head><title>Auramaxx</title></head></html>';
+const html = '<html lang="fr"><head><title>guesswho</title></head></html>';
 const site = 'https://exemple.fr';
 
 describe('référencement', () => {
