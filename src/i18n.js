@@ -180,7 +180,7 @@ const fr = {
   'dc.err.busy': 'Discord reçoit trop de demandes, réessaie dans une minute.',
   'dc.err.failed': 'Discord ne répond pas, réessaie.',
   'dc.blocked': 'Le bot n’a pas accès à : {list}.',
-  'dc.unlock': 'Pour lui ouvrir un salon : Modifier le salon › Permissions › ajouter « guesswho », puis autoriser « Voir le salon » et « Voir les anciens messages ».',
+  'dc.unlock': 'Pour lui ouvrir un salon : Modifier le salon › Permissions › ajouter « GuessWho », puis autoriser « Voir le salon » et « Voir les anciens messages ».',
   'dc.refresh': 'Actualiser les salons',
 };
 
@@ -352,7 +352,7 @@ const en = {
   'dc.err.busy': 'Discord is getting too many requests, try again in a minute.',
   'dc.err.failed': 'Discord is not responding, try again.',
   'dc.blocked': 'The bot cannot access: {list}.',
-  'dc.unlock': 'To open a channel to it: Edit Channel › Permissions › add “guesswho”, then allow “View Channel” and “Read Message History”.',
+  'dc.unlock': 'To open a channel to it: Edit Channel › Permissions › add “GuessWho”, then allow “View Channel” and “Read Message History”.',
   'dc.refresh': 'Refresh channels',
 };
 
@@ -524,7 +524,7 @@ const de = {
   'dc.err.busy': 'Discord erhält zu viele Anfragen, versuche es in einer Minute erneut.',
   'dc.err.failed': 'Discord antwortet nicht, versuche es erneut.',
   'dc.blocked': 'Der Bot hat keinen Zugriff auf: {list}.',
-  'dc.unlock': 'So gibst du ihm Zugriff: Kanal bearbeiten › Berechtigungen › „guesswho“ hinzufügen, dann „Kanal ansehen“ und „Nachrichtenverlauf anzeigen“ erlauben.',
+  'dc.unlock': 'So gibst du ihm Zugriff: Kanal bearbeiten › Berechtigungen › „GuessWho“ hinzufügen, dann „Kanal ansehen“ und „Nachrichtenverlauf anzeigen“ erlauben.',
   'dc.refresh': 'Kanäle aktualisieren',
 };
 
@@ -696,7 +696,7 @@ const es = {
   'dc.err.busy': 'Discord recibe demasiadas solicitudes, inténtalo en un minuto.',
   'dc.err.failed': 'Discord no responde, inténtalo de nuevo.',
   'dc.blocked': 'El bot no tiene acceso a: {list}.',
-  'dc.unlock': 'Para darle acceso a un canal: Editar canal › Permisos › añadir «guesswho» y permitir «Ver canal» y «Leer el historial de mensajes».',
+  'dc.unlock': 'Para darle acceso a un canal: Editar canal › Permisos › añadir «GuessWho» y permitir «Ver canal» y «Leer el historial de mensajes».',
   'dc.refresh': 'Actualizar canales',
 };
 
@@ -868,7 +868,7 @@ const it = {
   'dc.err.busy': 'Discord riceve troppe richieste, riprova tra un minuto.',
   'dc.err.failed': 'Discord non risponde, riprova.',
   'dc.blocked': 'Il bot non ha accesso a: {list}.',
-  'dc.unlock': 'Per dargli accesso a un canale: Modifica canale › Permessi › aggiungi «guesswho», poi consenti «Visualizza canale» e «Leggi la cronologia dei messaggi».',
+  'dc.unlock': 'Per dargli accesso a un canale: Modifica canale › Permessi › aggiungi «GuessWho», poi consenti «Visualizza canale» e «Leggi la cronologia dei messaggi».',
   'dc.refresh': 'Aggiorna i canali',
 };
 
@@ -1040,7 +1040,7 @@ const pt = {
   'dc.err.busy': 'O Discord está recebendo pedidos demais, tente de novo em um minuto.',
   'dc.err.failed': 'O Discord não responde, tente de novo.',
   'dc.blocked': 'O bot não tem acesso a: {list}.',
-  'dc.unlock': 'Para dar acesso a um canal: Editar canal › Permissões › adicionar “guesswho” e permitir “Ver canal” e “Ver histórico de mensagens”.',
+  'dc.unlock': 'Para dar acesso a um canal: Editar canal › Permissões › adicionar “GuessWho” e permitir “Ver canal” e “Ver histórico de mensagens”.',
   'dc.refresh': 'Atualizar canais',
 };
 
@@ -1212,7 +1212,7 @@ const ru = {
   'dc.err.busy': 'Discord получает слишком много запросов, попробуйте через минуту.',
   'dc.err.failed': 'Discord не отвечает, попробуйте ещё раз.',
   'dc.blocked': 'У бота нет доступа к: {list}.',
-  'dc.unlock': 'Чтобы открыть ему канал: Настроить канал › Права доступа › добавьте «guesswho» и разрешите «Просматривать канал» и «Читать историю сообщений».',
+  'dc.unlock': 'Чтобы открыть ему канал: Настроить канал › Права доступа › добавьте «GuessWho» и разрешите «Просматривать канал» и «Читать историю сообщений».',
   'dc.refresh': 'Обновить каналы',
 };
 

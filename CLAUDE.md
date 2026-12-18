@@ -1,4 +1,4 @@
-# guesswho
+# GuessWho
 
 Fonctionnalités, commandes et organisation du code : voir `README.md`, à tenir à jour quand une fonctionnalité change.
 

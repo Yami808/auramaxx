@@ -1,4 +1,4 @@
-# guesswho
+# GuessWho
 
 Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en extrait les messages, photos, vidéos, stickers et vocaux qui ont le plus fait rire, et chacun devine **qui les a envoyés**.
 
@@ -34,7 +34,7 @@ Le détail est ci-dessous.
   - Photos, vidéos, vocaux et stickers sont repris, sauf les stickers animés Lottie ; les liens de GIF (Tenor, Giphy, Klipy) sont affichés « GIF ».
   - Réactions : Discord donne leur nombre, pas les noms. Un émoji de serveur dont le nom évoque un rire (`:kekw:`) compte comme un 😂.
   - Les salons que l'hôte lit mais pas le bot sont nommés, avec la façon de lui en donner l'accès et un bouton pour actualiser la liste.
-  - Pour retirer le bot : Paramètres du serveur › Intégrations › guesswho, ou clic droit sur le bot › Expulser.
+  - Pour retirer le bot : Paramètres du serveur › Intégrations › GuessWho, ou clic droit sur le bot › Expulser.
   - Ni fils, ni forums, ni salons vocaux ou à limite d'âge, ni groupes privés hors serveur.
 - Dans un dossier, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire.
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.
@@ -170,7 +170,7 @@ Le dépôt est public : `.gitignore` écarte `conversations/`, `apercu/`, les fi
 
 Mise en place, une seule fois, sur https://discord.com/developers/applications :
 
-1. **New Application**, nom « guesswho ».
+1. **New Application**, nom « GuessWho ».
 2. **OAuth2** : copier le **Client ID** et le **Client Secret** (Reset Secret), puis ajouter deux **Redirects** : `https://auramaxx-v94z.onrender.com/discord` et `http://127.0.0.1:5180/discord` (développement).
 3. **Bot** : copier le **Token** (Reset Token), laisser **Public Bot** activé, activer **Message Content Intent** (sans lui, tous les messages arrivent vides).
 4. Sur Render, service `auramaxx` › **Environment** : `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`.

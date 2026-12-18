@@ -39,7 +39,7 @@ export function fakeDiscord({ messages = [], files = {}, me = LEA } = {}) {
       if (code === 'ajout') return json({ access_token: 'x', guild });
       return code === 'bon' ? json({ access_token: 'x' }) : json({}, 400);
     }
-    if (path === '/users/@me') return json(asBot ? user(IDS.bot, 'guesswho') : me);
+    if (path === '/users/@me') return json(asBot ? user(IDS.bot, 'GuessWho') : me);
     if (path === '/users/@me/guilds') return json(asBot ? [guild] : [guild, { id: IDS.other, name: 'Sans le bot' }]);
     if (path === `/guilds/${IDS.guild}`) return json(guild);
     if (path === `/guilds/${IDS.guild}/channels`) return json(channels);

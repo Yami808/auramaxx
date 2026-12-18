@@ -238,7 +238,7 @@ export default function App() {
     <I18nContext.Provider value={t}>
       <div className="app">
         <header className="topbar">
-          <span className="logo">guesswho</span>
+          <span className="logo">GuessWho</span>
           <SoundControl sound={sound} onChange={setSound} />
         </header>
         <main>

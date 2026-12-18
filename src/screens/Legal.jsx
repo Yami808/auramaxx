@@ -10,7 +10,7 @@ const HOST = 'Render Services, Inc. — 525 Brannan Street, Suite 300, San Franc
 const TEXTS = {
   fr: {
     title: 'Confidentialité & mentions légales',
-    intro: 'guesswho est un jeu gratuit, sans publicité, sans compte et sans cookie. En résumé : ta conversation reste dans ton navigateur (sauf avec Discord, où elle passe par notre serveur sans y être gardée), et le peu qui part sur le serveur est oublié à la fin de la partie.',
+    intro: 'GuessWho est un jeu gratuit, sans publicité, sans compte et sans cookie. En résumé : ta conversation reste dans ton navigateur (sauf avec Discord, où elle passe par notre serveur sans y être gardée), et le peu qui part sur le serveur est oublié à la fin de la partie.',
     sections: [
       {
         title: 'Ce qui arrive à la conversation importée',
@@ -28,7 +28,7 @@ const TEXTS = {
           'Notre bot peut seulement lire. Il lit les 10 000 derniers messages au plus du salon choisi par l’hôte : textes, fichiers, réactions, et pseudo et identifiant des auteurs. Ils passent par notre serveur jusqu’au navigateur de l’hôte, sans y être gardés ; ensuite, tout se passe comme pour les autres messageries.',
           'Discord nous transmet l’identifiant et le pseudo de l’hôte, et la liste de ses serveurs ou celui où il ajoute le bot. Cela sert à vérifier qu’il a bien accès au salon. Ses droits restent environ une minute en mémoire vive, jamais sur disque. Nous n’avons ni son mot de passe, ni ses messages privés.',
           'Les autres joueurs n’ont pas besoin de compte Discord et leur navigateur ne contacte pas Discord. L’hôte, lui, se connecte sur le site de Discord, qui applique sa propre politique de confidentialité et ses propres cookies.',
-          'Le bot reste sur le serveur Discord tant que personne ne l’en retire. Pour le retirer : Paramètres du serveur › Intégrations › guesswho, ou clic droit sur le bot › Expulser. Pour retirer l’accès à ton compte : Paramètres utilisateur › Applications autorisées.',
+          'Le bot reste sur le serveur Discord tant que personne ne l’en retire. Pour le retirer : Paramètres du serveur › Intégrations › GuessWho, ou clic droit sur le bot › Expulser. Pour retirer l’accès à ton compte : Paramètres utilisateur › Applications autorisées.',
         ],
       },
       {
@@ -71,7 +71,7 @@ const TEXTS = {
   },
   en: {
     title: 'Privacy & legal notice',
-    intro: 'guesswho is a free game with no ads, no account and no cookies. In short: your chat stays in your browser (except with Discord, where it passes through our server without being kept), and the little that reaches the server is forgotten when the game ends.',
+    intro: 'GuessWho is a free game with no ads, no account and no cookies. In short: your chat stays in your browser (except with Discord, where it passes through our server without being kept), and the little that reaches the server is forgotten when the game ends.',
     sections: [
       {
         title: 'What happens to the imported chat',
@@ -89,7 +89,7 @@ const TEXTS = {
           'Our bot can only read. It reads at most the last 10,000 messages of the channel chosen by the host: texts, files, reactions, and the authors’ names and IDs. They pass through our server to the host’s browser without being kept there; after that, everything works as with the other messaging apps.',
           'Discord gives us the host’s ID and username, and the list of their servers or the one they add the bot to. This is used to check that they really have access to the channel. Their permissions stay in memory for about a minute, never on disk. We get neither their password nor their private messages.',
           'The other players do not need a Discord account and their browser does not contact Discord. The host logs in on Discord’s website, which applies its own privacy policy and cookies.',
-          'The bot stays on the Discord server until someone removes it. To remove it: Server Settings › Integrations › guesswho, or right-click the bot › Kick. To remove access to your account: User Settings › Authorized Apps.',
+          'The bot stays on the Discord server until someone removes it. To remove it: Server Settings › Integrations › GuessWho, or right-click the bot › Kick. To remove access to your account: User Settings › Authorized Apps.',
         ],
       },
       {
@@ -132,7 +132,7 @@ const TEXTS = {
   },
   de: {
     title: 'Datenschutz & Impressum',
-    intro: 'guesswho ist ein kostenloses Spiel ohne Werbung, ohne Konto und ohne Cookies. Kurz gesagt: Dein Chat bleibt in deinem Browser (außer bei Discord, wo er über unseren Server läuft, ohne dort gespeichert zu werden), und das Wenige, das auf den Server gelangt, wird am Ende des Spiels vergessen.',
+    intro: 'GuessWho ist ein kostenloses Spiel ohne Werbung, ohne Konto und ohne Cookies. Kurz gesagt: Dein Chat bleibt in deinem Browser (außer bei Discord, wo er über unseren Server läuft, ohne dort gespeichert zu werden), und das Wenige, das auf den Server gelangt, wird am Ende des Spiels vergessen.',
     sections: [
       {
         title: 'Was mit dem importierten Chat passiert',
@@ -150,7 +150,7 @@ const TEXTS = {
           'Unser Bot kann nur lesen. Er liest höchstens die letzten 10.000 Nachrichten des vom Host gewählten Kanals: Texte, Dateien, Reaktionen sowie Namen und IDs der Absender. Sie laufen über unseren Server zum Browser des Hosts, ohne dort gespeichert zu werden; danach läuft alles wie bei den anderen Messengern.',
           'Discord übermittelt uns die ID und den Nutzernamen des Hosts sowie die Liste seiner Server oder den Server, zu dem er den Bot hinzufügt. Damit prüfen wir, ob er wirklich Zugriff auf den Kanal hat. Seine Rechte bleiben etwa eine Minute im Arbeitsspeicher, nie auf einer Festplatte. Wir erhalten weder sein Passwort noch seine privaten Nachrichten.',
           'Die anderen Spieler brauchen kein Discord-Konto und ihr Browser kontaktiert Discord nicht. Der Host meldet sich auf der Website von Discord an, für die deren eigene Datenschutzrichtlinie und Cookies gelten.',
-          'Der Bot bleibt auf dem Discord-Server, bis ihn jemand entfernt. So geht es: Servereinstellungen › Integrationen › guesswho, oder Rechtsklick auf den Bot › Kicken. So entziehst du den Zugriff auf dein Konto: Benutzereinstellungen › Autorisierte Apps.',
+          'Der Bot bleibt auf dem Discord-Server, bis ihn jemand entfernt. So geht es: Servereinstellungen › Integrationen › GuessWho, oder Rechtsklick auf den Bot › Kicken. So entziehst du den Zugriff auf dein Konto: Benutzereinstellungen › Autorisierte Apps.',
         ],
       },
       {
@@ -193,7 +193,7 @@ const TEXTS = {
   },
   es: {
     title: 'Privacidad y aviso legal',
-    intro: 'guesswho es un juego gratuito, sin publicidad, sin cuenta y sin cookies. En resumen: tu chat se queda en tu navegador (salvo con Discord, donde pasa por nuestro servidor sin guardarse), y lo poco que llega al servidor se olvida al terminar la partida.',
+    intro: 'GuessWho es un juego gratuito, sin publicidad, sin cuenta y sin cookies. En resumen: tu chat se queda en tu navegador (salvo con Discord, donde pasa por nuestro servidor sin guardarse), y lo poco que llega al servidor se olvida al terminar la partida.',
     sections: [
       {
         title: 'Qué pasa con el chat importado',
@@ -211,7 +211,7 @@ const TEXTS = {
           'Nuestro bot solo puede leer. Lee como máximo los últimos 10 000 mensajes del canal elegido por el anfitrión: textos, archivos, reacciones, y el nombre y el identificador de los autores. Pasan por nuestro servidor hasta el navegador del anfitrión sin guardarse allí; después, todo funciona como con las demás aplicaciones.',
           'Discord nos transmite el identificador y el nombre de usuario del anfitrión, y la lista de sus servidores o aquel al que añade el bot. Sirve para comprobar que realmente tiene acceso al canal. Sus permisos se quedan alrededor de un minuto en memoria, nunca en disco. No recibimos ni su contraseña ni sus mensajes privados.',
           'Los demás jugadores no necesitan cuenta de Discord y su navegador no contacta con Discord. El anfitrión inicia sesión en el sitio de Discord, que aplica su propia política de privacidad y sus propias cookies.',
-          'El bot sigue en el servidor de Discord hasta que alguien lo retire. Para retirarlo: Ajustes del servidor › Integraciones › guesswho, o clic derecho en el bot › Expulsar. Para retirar el acceso a tu cuenta: Ajustes de usuario › Aplicaciones autorizadas.',
+          'El bot sigue en el servidor de Discord hasta que alguien lo retire. Para retirarlo: Ajustes del servidor › Integraciones › GuessWho, o clic derecho en el bot › Expulsar. Para retirar el acceso a tu cuenta: Ajustes de usuario › Aplicaciones autorizadas.',
         ],
       },
       {
@@ -254,7 +254,7 @@ const TEXTS = {
   },
   it: {
     title: 'Privacy e note legali',
-    intro: 'guesswho è un gioco gratuito, senza pubblicità, senza account e senza cookie. In breve: la tua chat resta nel tuo browser (tranne con Discord, dove passa dal nostro server senza essere conservata), e il poco che arriva al server viene dimenticato a fine partita.',
+    intro: 'GuessWho è un gioco gratuito, senza pubblicità, senza account e senza cookie. In breve: la tua chat resta nel tuo browser (tranne con Discord, dove passa dal nostro server senza essere conservata), e il poco che arriva al server viene dimenticato a fine partita.',
     sections: [
       {
         title: 'Cosa succede alla chat importata',
@@ -272,7 +272,7 @@ const TEXTS = {
           'Il nostro bot può solo leggere. Legge al massimo gli ultimi 10.000 messaggi del canale scelto dall’host: testi, file, reazioni, e nome e identificativo degli autori. Passano dal nostro server al browser dell’host senza essere conservati; poi tutto funziona come per le altre app.',
           'Discord ci trasmette l’identificativo e il nome utente dell’host, e l’elenco dei suoi server o quello a cui aggiunge il bot. Serve a verificare che abbia davvero accesso al canale. I suoi permessi restano in memoria per circa un minuto, mai su disco. Non riceviamo né la sua password né i suoi messaggi privati.',
           'Gli altri giocatori non hanno bisogno di un account Discord e il loro browser non contatta Discord. L’host accede sul sito di Discord, che applica la propria informativa sulla privacy e i propri cookie.',
-          'Il bot resta sul server Discord finché qualcuno non lo rimuove. Per rimuoverlo: Impostazioni server › Integrazioni › guesswho, oppure clic destro sul bot › Espelli. Per togliere l’accesso al tuo account: Impostazioni utente › App autorizzate.',
+          'Il bot resta sul server Discord finché qualcuno non lo rimuove. Per rimuoverlo: Impostazioni server › Integrazioni › GuessWho, oppure clic destro sul bot › Espelli. Per togliere l’accesso al tuo account: Impostazioni utente › App autorizzate.',
         ],
       },
       {
@@ -315,7 +315,7 @@ const TEXTS = {
   },
   pt: {
     title: 'Privacidade e aviso legal',
-    intro: 'guesswho é um jogo gratuito, sem publicidade, sem conta e sem cookies. Em resumo: a tua conversa fica no teu navegador (exceto com o Discord, em que passa pelo nosso servidor sem lá ficar guardada), e o pouco que chega ao servidor é esquecido no fim do jogo.',
+    intro: 'GuessWho é um jogo gratuito, sem publicidade, sem conta e sem cookies. Em resumo: a tua conversa fica no teu navegador (exceto com o Discord, em que passa pelo nosso servidor sem lá ficar guardada), e o pouco que chega ao servidor é esquecido no fim do jogo.',
     sections: [
       {
         title: 'O que acontece à conversa importada',
@@ -333,7 +333,7 @@ const TEXTS = {
           'O nosso bot só pode ler. Lê no máximo as últimas 10 000 mensagens do canal escolhido pelo anfitrião: textos, ficheiros, reações, e o nome e o identificador dos autores. Passam pelo nosso servidor até ao navegador do anfitrião sem lá ficarem guardadas; depois, tudo funciona como com as outras aplicações.',
           'O Discord transmite-nos o identificador e o nome de utilizador do anfitrião, e a lista dos seus servidores ou aquele a que adiciona o bot. Serve para verificar que tem mesmo acesso ao canal. As suas permissões ficam cerca de um minuto em memória, nunca em disco. Não recebemos nem a sua palavra-passe nem as suas mensagens privadas.',
           'Os outros jogadores não precisam de conta no Discord e o seu navegador não contacta o Discord. O anfitrião inicia sessão no site do Discord, que aplica a sua própria política de privacidade e os seus próprios cookies.',
-          'O bot fica no servidor do Discord até alguém o remover. Para o remover: Definições do servidor › Integrações › guesswho, ou clique direito no bot › Expulsar. Para retirar o acesso à tua conta: Definições de utilizador › Aplicações autorizadas.',
+          'O bot fica no servidor do Discord até alguém o remover. Para o remover: Definições do servidor › Integrações › GuessWho, ou clique direito no bot › Expulsar. Para retirar o acesso à tua conta: Definições de utilizador › Aplicações autorizadas.',
         ],
       },
       {
@@ -376,7 +376,7 @@ const TEXTS = {
   },
   ru: {
     title: 'Конфиденциальность и правовая информация',
-    intro: 'guesswho — бесплатная игра без рекламы, без регистрации и без cookie. Коротко: твоя переписка остаётся в твоём браузере (кроме Discord: там она проходит через наш сервер, но не сохраняется), а то немногое, что попадает на сервер, забывается в конце игры.',
+    intro: 'GuessWho — бесплатная игра без рекламы, без регистрации и без cookie. Коротко: твоя переписка остаётся в твоём браузере (кроме Discord: там она проходит через наш сервер, но не сохраняется), а то немногое, что попадает на сервер, забывается в конце игры.',
     sections: [
       {
         title: 'Что происходит с импортированной перепиской',
@@ -394,7 +394,7 @@ const TEXTS = {
           'Наш бот может только читать. Он читает не более 10 000 последних сообщений канала, выбранного ведущим: тексты, файлы, реакции, а также имена и идентификаторы авторов. Они проходят через наш сервер в браузер ведущего и там не сохраняются; дальше всё работает так же, как с другими мессенджерами.',
           'Discord передаёт нам идентификатор и имя пользователя ведущего, а также список его серверов или тот, куда он добавляет бота. Это нужно, чтобы проверить, что у него действительно есть доступ к каналу. Его права хранятся около минуты в оперативной памяти и никогда не записываются на диск. Мы не получаем ни его пароль, ни его личные сообщения.',
           'Другим игрокам не нужен аккаунт Discord, и их браузер не обращается к Discord. Ведущий входит на сайте Discord, где действуют собственная политика конфиденциальности и собственные cookie.',
-          'Бот остаётся на сервере Discord, пока его кто-нибудь не удалит. Как удалить: Настройки сервера › Интеграции › guesswho или правый клик по боту › Выгнать. Как отозвать доступ к своему аккаунту: Настройки пользователя › Авторизованные приложения.',
+          'Бот остаётся на сервере Discord, пока его кто-нибудь не удалит. Как удалить: Настройки сервера › Интеграции › GuessWho или правый клик по боту › Выгнать. Как отозвать доступ к своему аккаунту: Настройки пользователя › Авторизованные приложения.',
         ],
       },
       {
