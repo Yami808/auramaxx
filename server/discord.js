@@ -9,7 +9,7 @@ import express from 'express';
 import { clientAddress, rateLimiter } from './rooms.js';
 
 const API = 'https://discord.com/api/v10';
-const USER_AGENT = 'DiscordBot (https://auramaxx-v94z.onrender.com, 1.0)';
+const USER_AGENT = 'DiscordBot (https://guesswho-37v5.onrender.com, 1.0)';
 const TIMEOUT_MS = 15_000;
 const FILE_TIMEOUT_MS = 60_000;
 const SESSION_MS = 12 * 3600_000;

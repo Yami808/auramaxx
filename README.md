@@ -2,7 +2,7 @@
 
 Jeu multijoueur entre amis : on importe une conversation de groupe, l'app en extrait les messages, photos, vidéos, stickers et vocaux qui ont le plus fait rire, et chacun devine **qui les a envoyés**.
 
-En ligne : https://auramaxx-v94z.onrender.com — gratuit, sans compte, sans cookie ni publicité.
+En ligne : https://guesswho-37v5.onrender.com — gratuit, sans compte, sans cookie ni publicité.
 
 ## Fonctionnalités
 
@@ -171,7 +171,7 @@ Le dépôt est public : `.gitignore` écarte `conversations/`, `apercu/`, les fi
 Mise en place, une seule fois, sur https://discord.com/developers/applications :
 
 1. **New Application**, nom « GuessWho ».
-2. **OAuth2** : copier le **Client ID** et le **Client Secret** (Reset Secret), puis ajouter deux **Redirects** : `https://auramaxx-v94z.onrender.com/discord` et `http://127.0.0.1:5180/discord` (développement).
+2. **OAuth2** : copier le **Client ID** et le **Client Secret** (Reset Secret), puis ajouter deux **Redirects** : `https://guesswho-37v5.onrender.com/discord` et `http://127.0.0.1:5180/discord` (développement).
 3. **Bot** : copier le **Token** (Reset Token), laisser **Public Bot** activé, activer **Message Content Intent** (sans lui, tous les messages arrivent vides).
 4. Sur Render, service `guesswho` › **Environment** : `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`.
 
