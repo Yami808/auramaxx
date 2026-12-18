@@ -36,14 +36,14 @@ Le détail est ci-dessous.
   - Les salons que l'hôte lit mais pas le bot sont nommés, avec la façon de lui en donner l'accès et un bouton pour actualiser la liste.
   - Pour retirer le bot : Paramètres du serveur › Intégrations › GuessWho, ou clic droit sur le bot › Expulser.
   - Ni fils, ni forums, ni salons vocaux ou à limite d'âge, ni groupes privés hors serveur.
-- Dans un dossier, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire.
+- Dans un dossier comme dans un `.zip`, les médias ne sont lus qu'au lancement d'une partie, pour ne pas charger des gigaoctets en mémoire. Un `.zip` de plus de 2 Go est donc accepté.
 - Détection automatique de la plateforme et du format ; glisser-déposer ou sélection de fichiers.
 - Choix de la conversation quand l'export en contient plusieurs : triées par nombre de messages, avec une **barre de recherche** (sans tenir compte des majuscules, des accents ni des polices fantaisie).
 - Après une partie (bouton « Quitter », en salon ou en jeu), l'hôte revient au choix de la conversation du même export (ou du salon, sur Discord) au lieu de devoir réimporter ; « Changer de conversation » fait de même avant de créer le salon, « Changer de fichier » repart de zéro.
 - **Résumé de la conversation** après l'import : participants, messages, et photos, vidéos, réels et vocaux retenus.
 - Correction de l'encodage cassé des exports Meta (« Ã© » → « é »).
 - Filtrage des messages système (ajouts, départs, appels, messages supprimés, sondages, réactions automatiques…).
-- Message d'erreur clair si l'export est au format HTML, non reconnu, ou si les `.zip` Meta n'ont que les médias sans les `message_N.json`.
+- Message d'erreur clair si l'export est au format HTML, non reconnu, illisible (téléchargement incomplet, fichier déplacé), ou si les `.zip` Meta n'ont que les médias sans les `message_N.json`.
 - Une conversation sans aucun message qui a fait réagir est signalée dès qu'on la choisit (« rien à jouer »), au lieu d'ouvrir un salon impossible à lancer.
 
 ### Guides d'export intégrés

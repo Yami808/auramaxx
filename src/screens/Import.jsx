@@ -5,7 +5,7 @@ import { analyze, playable } from '../lib/rounds.js';
 import { searchConversations } from '../lib/search.js';
 
 // Codes d'erreur de l'import (traduits par les clés « import.* »).
-const ERRORS = ['html', 'empty', 'media', 'dull', 'unknown'];
+const ERRORS = ['html', 'empty', 'media', 'dull', 'unreadable', 'unknown'];
 const errorKey = (e) => `import.${ERRORS.includes(e?.code) ? e.code : 'unknown'}`;
 
 // Dernier import, gardé par App pour revenir au choix de la conversation après une partie :

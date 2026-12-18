@@ -6,11 +6,12 @@ import { isMetaJson, parseMeta } from './parsers/meta.js';
 import { isSnapchatJson, parseSnapchat, snapchatMedia, snapchatNames } from './parsers/snapchat.js';
 import { isTelegramJson, parseTelegram, telegramChats } from './parsers/telegram.js';
 import { parseWhatsApp, whatsAppScore } from './parsers/whatsapp.js';
+import { openZip } from './zip.js';
 
 export class ImportError extends Error {
   constructor(code) {
     super(code);
-    this.code = code; // 'html' | 'unknown' | 'empty' | 'media'
+    this.code = code; // 'html' | 'unknown' | 'empty' | 'media' | 'unreadable'
   }
 }
 
@@ -154,10 +155,12 @@ function jsonConversations(entries, files, readFile) {
 
 // Un ou plusieurs zips (Facebook coupe les gros exports : facebook-…-1.zip, facebook-…-2.zip, avec
 // parfois les photos d'une conversation dans une autre partie que ses message_N.json).
+const wanted = (p) => /\.txt$/i.test(p) || [THREAD_JSON, TELEGRAM_JSON, SNAPCHAT_JSON, SNAPCHAT_FRIENDS, SNAPCHAT_ACCOUNT].some((r) => r.test(p));
+
+// Zips déjà en mémoire.
 function openZips(zips) {
   const content = {};
   const where = new Map(); // chemin -> données du zip qui le contient
-  const wanted = (p) => /\.txt$/i.test(p) || [THREAD_JSON, TELEGRAM_JSON, SNAPCHAT_JSON, SNAPCHAT_FRIENDS, SNAPCHAT_ACCOUNT].some((r) => r.test(p));
   for (const { data } of zips) {
     const part = unzipSync(data, {
       filter: (f) => {
@@ -172,8 +175,27 @@ function openZips(zips) {
     const data = where.get(path);
     return data ? (unzipSync(data, { filter: (f) => f.name === path })[path] ?? null) : null;
   };
-  const name = zips[0].name;
+  return zipConversations(zips[0].name, content, files, readFile);
+}
 
+// Zips du navigateur, lus par morceaux : les textes tout de suite, les médias au besoin.
+async function openZipBlobs(zips) {
+  const content = {};
+  const where = new Map(); // chemin -> zip qui le contient
+  for (const { blob } of zips) {
+    const zip = await readable(openZip(blob));
+    for (const p of zip.names) {
+      if (where.has(p)) continue;
+      where.set(p, zip);
+      if (wanted(p)) content[p] = await readable(zip.read(p));
+    }
+  }
+  const readFile = async (path) => (await where.get(path)?.read(path).catch(() => null)) ?? null;
+  return zipConversations(zips[0].name, content, [...where.keys()], readFile);
+}
+
+// Conversations d'un export zippé. `content` : ses textes et JSON utiles ; `files` : les chemins de tous ses fichiers.
+function zipConversations(name, content, files, readFile) {
   const jsonEntries = Object.keys(content)
     .filter((p) => /\.json$/.test(p))
     .map((path) => ({ path, json: parseJson(content[path]) }));
@@ -229,20 +251,30 @@ export function openExport(files) {
 }
 
 const readBytes = async (file) => new Uint8Array(await file.arrayBuffer());
-const READ_NOW = /\.(?:zip|txt|json|html?)$/i;
+const READ_NOW = /\.(?:txt|json|html?)$/i;
 
-// Version navigateur : lit les File choisis ou déposés. Dans un dossier, seuls les textes et archives sont lus tout de suite :
-// un export Telegram peut contenir des gigaoctets de médias.
+// Fichier trop gros pour le navigateur, déplacé entre-temps, ou zip incomplet : à ne pas confondre avec un format inconnu.
+const readable = (promise) =>
+  promise.catch((e) => {
+    console.error(e);
+    throw new ImportError('unreadable');
+  });
+
+// Version navigateur : lit les File choisis ou déposés. Seuls les textes sont lus tout de suite, dans un dossier comme dans un zip :
+// un export peut contenir des gigaoctets de médias.
 export async function openExportFromFiles(fileList) {
   const list = [...fileList];
   const files = await Promise.all(
     list.map(async (f) => {
       const name = f.path ?? (f.webkitRelativePath || f.name);
       const file = f.file ?? f;
-      if (list.length === 1 || READ_NOW.test(name)) return { name, data: await readBytes(file) };
+      if (READ_NOW.test(name)) return { name, data: await readable(readBytes(file)) };
+      if ((list.length === 1 || /\.zip$/i.test(name)) && isZip(await readable(readBytes(file.slice(0, 2))))) return { name, blob: file };
+      if (list.length === 1) return { name, data: await readable(readBytes(file)) };
       return { name, read: () => readBytes(file).catch(() => null) }; // fichier déplacé ou effacé entre-temps
     }),
   );
+  if (files.length && files.every((f) => f.blob)) return openZipBlobs(files);
   return openExport(files);
 }
 
