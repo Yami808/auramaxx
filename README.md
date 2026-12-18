@@ -173,7 +173,7 @@ Mise en place, une seule fois, sur https://discord.com/developers/applications :
 1. **New Application**, nom « GuessWho ».
 2. **OAuth2** : copier le **Client ID** et le **Client Secret** (Reset Secret), puis ajouter deux **Redirects** : `https://auramaxx-v94z.onrender.com/discord` et `http://127.0.0.1:5180/discord` (développement).
 3. **Bot** : copier le **Token** (Reset Token), laisser **Public Bot** activé, activer **Message Content Intent** (sans lui, tous les messages arrivent vides).
-4. Sur Render, service `auramaxx` › **Environment** : `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`.
+4. Sur Render, service `guesswho` › **Environment** : `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`.
 
 Le secret et le token ne vont jamais dans le dépôt. Avec un autre nom de domaine, ajouter son adresse `/discord` aux Redirects. Discord demande une vérification à partir de 100 serveurs, et une validation de l'accès aux messages à partir de 10 000 utilisateurs (règles lues en décembre 2026).
 

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: auramaxx
+    name: guesswho
     runtime: node
     plan: free
     region: frankfurt
