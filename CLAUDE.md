@@ -10,4 +10,6 @@ Ce qu'il ne voit pas (optimisation, nettoyage du code, tests, documentation) : p
 
 ## Après un push
 
-Un push sur `main` met le site à jour tout seul (Render). **Ne pas vérifier le déploiement après un push** : ni ouvrir le site, ni attendre ou surveiller Render. S'arrêter une fois le push réussi.
+Un push sur `main` met à jour tout seul le site hébergé sur Render, mais pas la version Cloudflare. **À chaque push, redéployer aussi sur Cloudflare** : `npm run cf:deploy` (build compris ; coupe les parties en cours).
+
+**Ne pas vérifier le déploiement ensuite** : ni ouvrir le site, ni attendre ou surveiller Render. S'arrêter une fois le push et `cf:deploy` réussis.
